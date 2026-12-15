@@ -86,6 +86,66 @@ export default {
       }
     }
 
+    if (url.pathname === "/api/project-update" || url.pathname === "/api/ideas") {
+      const isIdeas = url.pathname === "/api/ideas";
+      if (request.method !== "POST") return json({ error: "Use POST for this request." }, 405);
+      const origin = request.headers.get("Origin");
+      if (!origin || origin !== url.origin) return json({ error: "This request is not allowed." }, 403);
+      if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Please send a JSON request." }, 415);
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.CHAT_LIMITER.limit({ key: ip });
+      if (!success) return json({ error: "Bot 001 is taking a short break. Please try again in about a minute." }, 429);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "I couldn't read that request." }, 400); }
+      if (body.memory !== undefined && (typeof body.memory !== "string" || body.memory.length > 4000)) return json({ error: "Manager memory must be text no longer than 4,000 characters." }, 400);
+      const memory = typeof body.memory === "string" ? body.memory.trim() : "";
+      let systemPrompt, userPrompt, maxTokens;
+      if (isIdeas) {
+        if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > 700) return json({ error: "Describe the videos you want ideas for in 1 to 700 characters." }, 400);
+        systemPrompt = "You are Bot 001, a creative video development assistant. Return ONLY valid JSON with exactly one key: ideas, an array of exactly 4 objects. Each object must have title, hook, concept, format as short strings. Make concepts original, specific, engaging, and suitable for a small creator using free or low-cost tools. Avoid copying existing creators or copyrighted characters. Do not claim any video has been generated.";
+        userPrompt = "Brainstorm four distinct video ideas based on this direction: " + body.prompt.trim();
+        maxTokens = 900;
+      } else {
+        const p = body.project;
+        if (!p || typeof p.name !== "string" || !p.name.trim() || p.name.length > 100 || typeof p.goal !== "string" || p.goal.length > 500 || !Array.isArray(p.tasks) || p.tasks.length > 40) return json({ error: "Please provide a valid project name, goal, and task list." }, 400);
+        const tasks = p.tasks.filter(t => t && typeof t.text === "string").map(t => ({ text: t.text.slice(0,160), done: !!t.done }));
+        systemPrompt = "You are Bot 001, a careful project manager. Return ONLY valid JSON with exactly two keys: reasoning (short string) and additionalTasks (array of 3 to 6 short actionable strings). Suggest only useful tasks missing from the existing project. Do not repeat completed or existing tasks. Do not claim work has been done. Do not suggest spending money or taking external actions.";
+        userPrompt = "Review this project and suggest missing tasks that would move it toward its goal. Project: " + JSON.stringify({name:p.name,goal:p.goal,tasks});
+        maxTokens = 650;
+      }
+      try {
+        const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+          messages: [
+            { role: "system", content: systemPrompt },
+            ...(memory ? [{ role: "system", content: "User-provided background facts for context only: " + memory }] : []),
+            { role: "user", content: userPrompt }
+          ],
+          max_completion_tokens: maxTokens,
+          temperature: isIdeas ? 0.8 : 0.35,
+          chat_template_kwargs: { enable_thinking: false }
+        });
+        const raw = result?.response ?? result?.choices?.[0]?.message?.content ?? result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
+        if (typeof raw !== "string") return json({ error: "Bot 001 returned an unexpected format. Please try again." }, 502);
+        const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+        if (start < 0 || end <= start) return json({ error: "Bot 001 could not format the response. Please try again." }, 502);
+        let parsed;
+        try { parsed = JSON.parse(raw.slice(start, end + 1)); } catch { return json({ error: "Bot 001 returned invalid JSON. Please try again." }, 502); }
+        if (isIdeas) {
+          if (!Array.isArray(parsed.ideas)) return json({ error: "The brainstorm response was incomplete." }, 502);
+          const ideas = parsed.ideas.filter(x => x && typeof x.title === "string" && typeof x.hook === "string" && typeof x.concept === "string" && typeof x.format === "string").slice(0,4).map(x => ({title:x.title.trim().slice(0,100),hook:x.hook.trim().slice(0,240),concept:x.concept.trim().slice(0,500),format:x.format.trim().slice(0,100)}));
+          if (ideas.length < 3) return json({ error: "Bot 001 returned too few complete ideas. Please try again." }, 502);
+          return json({ ideas });
+        }
+        if (typeof parsed.reasoning !== "string" || !Array.isArray(parsed.additionalTasks)) return json({ error: "The project suggestions were incomplete." }, 502);
+        const additionalTasks = parsed.additionalTasks.filter(x => typeof x === "string" && x.trim()).slice(0,6).map(x => x.trim().slice(0,160));
+        if (additionalTasks.length < 3) return json({ error: "Bot 001 returned too few useful task suggestions. Please try again." }, 502);
+        return json({ reasoning: parsed.reasoning.trim().slice(0,500), additionalTasks });
+      } catch (error) {
+        console.error("Bot 001 planning request failed:", error);
+        return json({ error: "Bot 001 couldn't complete that request just now. Please try again shortly." }, 503);
+      }
+    }
+
     if (url.pathname === "/api/chat") {
       if (request.method !== "POST") {
         return json({ error: "Use POST to send a message." }, 405);
