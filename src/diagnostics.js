@@ -87,7 +87,7 @@ export async function handleDiagnostics(request, env) {
       const visualEvidence = [];
       for (const frame of reportImages.slice(0, 3)) {
         if (!frame || typeof frame.data !== "string" ||
-            !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(frame.data) || frame.data.length > 75000) continue;
+            !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(frame.data) || frame.data.length > 75000) continue;
         try {
           const visionResult = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", {
             messages: [
