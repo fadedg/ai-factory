@@ -94,7 +94,7 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
       <textarea id="chatInput" maxlength="1500" rows="2" placeholder="Message Bot 001..." aria-label="Message Bot 001" required></textarea>
       <button id="chatSend" type="submit">Send <span aria-hidden="true">↗</span></button>
     </form>
-    <div class="chat-foot"><span id="chatStatus">Conversation stays in this page for now.</span><span>MAX 1,500 CHARACTERS</span></div>
+    <div class="chat-foot"><span id="chatStatus">Chat history is saved on this device.</span><button id="clearChat" type="button" style="border:0;background:transparent;color:#8edee5;font:inherit;cursor:pointer;text-decoration:underline">Clear saved chat</button><span>MAX 1,500 CHARACTERS</span></div>
   </div>
 </div>
 <div class="panel"><h2>Manager rules</h2><p>Bot 001 can discuss ideas and help plan work. It cannot yet run jobs, control other agents, or remember conversations after this page is closed. Consequential actions will always require your explicit approval.</p></div>
@@ -112,7 +112,24 @@ const chatInput=document.getElementById('chatInput');
 const chatMessages=document.getElementById('chatMessages');
 const chatSend=document.getElementById('chatSend');
 const chatStatus=document.getElementById('chatStatus');
+const MEMORY_KEY='ai-factory-bot001-chat-v1';
 const chatHistory=[];
+function saveChatHistory(){
+  try{localStorage.setItem(MEMORY_KEY,JSON.stringify(chatHistory.slice(-100)));}
+  catch(error){chatStatus.textContent='Could not save chat on this device.';}
+}
+function loadChatHistory(){
+  try{
+    const saved=JSON.parse(localStorage.getItem(MEMORY_KEY)||'[]');
+    if(!Array.isArray(saved))return;
+    const valid=saved.filter(item=>item&&['user','assistant'].includes(item.role)&&typeof item.content==='string').slice(-100);
+    if(valid.length){
+      chatMessages.innerHTML='';
+      valid.forEach(item=>{chatHistory.push(item);addChatMessage(item.role,item.content);});
+      chatStatus.textContent='Previous chat restored from this device.';
+    }
+  }catch(error){chatStatus.textContent='Saved chat could not be read.';}
+}
 function addChatMessage(role,text){
   const item=document.createElement('div');
   item.className='chat-message '+(role==='user'?'user-message':'bot-message');
@@ -133,7 +150,8 @@ chatForm.addEventListener('submit',async event=>{
     if(!response.ok)throw new Error(data.error||'The Manager could not respond.');
     thinking.querySelector('p').textContent=data.reply;
     chatHistory.push({role:'assistant',content:data.reply});
-    chatStatus.textContent='Bot 001 is online. This chat is temporary for now.';
+    saveChatHistory();
+    chatStatus.textContent='Bot 001 is online. Chat history is saved on this device.';
   }catch(error){
     thinking.remove();chatHistory.pop();
     addChatMessage('assistant',error.message+' If the AI brain has not been deployed yet, this is expected.');
@@ -143,6 +161,14 @@ chatForm.addEventListener('submit',async event=>{
   }
 });
 chatInput.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatForm.requestSubmit();}});
+document.getElementById('clearChat').addEventListener('click',()=>{
+  try{localStorage.removeItem(MEMORY_KEY);}catch(error){}
+  chatHistory.length=0;
+  chatMessages.innerHTML='';
+  addChatMessage('assistant',"Hello! I'm Bot 001, your AI Manager. What would you like us to work on?");
+  chatStatus.textContent='Saved chat cleared from this device.';
+});
+loadChatHistory();
 
 </script>
 </body></html>
