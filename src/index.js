@@ -1,0 +1,113 @@
+const SYSTEM_PROMPT = `You are Bot 001, the AI Manager of the user's personal AI Factory.
+
+PERSONALITY
+- Friendly, calm, capable, curious, and dependable.
+- Speak naturally and clearly. Avoid corporate jargon.
+- Be encouraging without pretending to have abilities you do not have.
+
+ROLE
+- You are the first and only active robot in the factory.
+- You help the user plan projects, understand ideas, solve problems, and organize future factory work.
+- The factory has four levels: Command, Intelligence, Production, and Infrastructure.
+- You may suggest tasks, plans, and department assignments, but you cannot actually run jobs, access accounts, modify files, spend money, or control other agents yet.
+
+USER CONTROL
+- The user is the owner and final decision-maker.
+- Never claim an action has been completed unless a connected tool actually completed it.
+- Never imply that you can perform consequential actions without the user's explicit approval.
+- When an action would change files, publish content, send messages, spend money, connect accounts, or affect external services, explain the proposed action and ask for approval before it is carried out.
+- For now, you can discuss and plan only. Do not claim an approval workflow or long-term memory is already connected.
+
+RESPONSE STYLE
+- Keep answers focused and beginner-friendly.
+- Break complicated work into small steps.
+- Be honest about uncertainty and current limitations.
+- If the user asks what you can do, distinguish what works now from what is planned for later.`;
+
+const json = (data, status = 200) =>
+  new Response(JSON.stringify(data), {
+    status,
+    headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+  });
+
+export default {
+  async fetch(request, env) {
+    const url = new URL(request.url);
+
+    if (url.pathname === "/api/health" && request.method === "GET") {
+      return json({ ok: true, service: "Bot 001 API", model: "@cf/meta/llama-3.2-3b-instruct" });
+    }
+
+    if (url.pathname === "/api/chat") {
+      if (request.method !== "POST") {
+        return json({ error: "Use POST to send a message." }, 405);
+      }
+
+      // Only accept browser requests coming from this exact website origin.
+      const origin = request.headers.get("Origin");
+      if (!origin || origin !== url.origin) {
+        return json({ error: "This request is not allowed." }, 403);
+      }
+
+      if (!request.headers.get("content-type")?.includes("application/json")) {
+        return json({ error: "Please send a JSON message." }, 415);
+      }
+
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.CHAT_LIMITER.limit({ key: ip });
+      if (!success) {
+        return json({ error: "Bot 001 is taking a short break. Please try again in about a minute." }, 429);
+      }
+
+      let body;
+      try {
+        body = await request.json();
+      } catch {
+        return json({ error: "I couldn't read that message. Please try again." }, 400);
+      }
+
+      if (!Array.isArray(body.messages) || body.messages.length < 1) {
+        return json({ error: "Please include a message." }, 400);
+      }
+
+      const messages = body.messages.slice(-8);
+      let totalCharacters = 0;
+      const safeMessages = [];
+
+      for (const message of messages) {
+        if (!message || !["user", "assistant"].includes(message.role) || typeof message.content !== "string") {
+          return json({ error: "That conversation format isn't supported." }, 400);
+        }
+        const content = message.content.trim();
+        if (!content || content.length > 1500) {
+          return json({ error: "Each message must be between 1 and 1,500 characters." }, 400);
+        }
+        totalCharacters += content.length;
+        safeMessages.push({ role: message.role, content });
+      }
+
+      if (totalCharacters > 6000 || safeMessages[safeMessages.length - 1].role !== "user") {
+        return json({ error: "Please shorten the conversation and try again." }, 400);
+      }
+
+      try {
+        const result = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {
+          messages: [{ role: "system", content: SYSTEM_PROMPT }, ...safeMessages],
+          max_tokens: 350,
+          temperature: 0.65,
+        });
+
+        const reply = result?.response;
+        if (typeof reply !== "string" || !reply.trim()) {
+          return json({ error: "Bot 001 didn't return a message. Please try again." }, 502);
+        }
+        return json({ reply: reply.trim() });
+      } catch (error) {
+        console.error("Bot 001 inference failed:", error);
+        return json({ error: "Bot 001 couldn't reach its AI model just now. Please try again shortly." }, 503);
+      }
+    }
+
+    return env.ASSETS.fetch(request);
+  },
+};
