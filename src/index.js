@@ -41,6 +41,51 @@ export default {
       return json({ ok: true, service: "Bot 001 API", model: "@cf/google/gemma-4-26b-a4b-it" });
     }
 
+    if (url.pathname === "/api/plan") {
+      if (request.method !== "POST") return json({ error: "Use POST to request a project plan." }, 405);
+      const origin = request.headers.get("Origin");
+      if (!origin || origin !== url.origin) return json({ error: "This request is not allowed." }, 403);
+      if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Please send a JSON request." }, 415);
+      const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+      const { success } = await env.CHAT_LIMITER.limit({ key: ip });
+      if (!success) return json({ error: "Bot 001 is taking a short break. Please try again in about a minute." }, 429);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "I couldn't read that request." }, 400); }
+      if (typeof body.goal !== "string" || !body.goal.trim() || body.goal.length > 700) return json({ error: "Please describe your project in 1 to 700 characters." }, 400);
+      if (body.memory !== undefined && (typeof body.memory !== "string" || body.memory.length > 4000)) return json({ error: "Manager memory must be text no longer than 4,000 characters." }, 400);
+      const memory = typeof body.memory === "string" ? body.memory.trim() : "";
+      try {
+        const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+          messages: [
+            { role: "system", content: "You are Bot 001, a careful project-planning assistant. Return ONLY one valid JSON object, with no markdown or extra text, using exactly these keys: title (string), goal (string), department (string), tasks (array of 3 to 8 short actionable strings). Keep plans realistic and beginner-friendly. Do not claim tasks have been performed. Do not include external actions or spending." },
+            ...(memory ? [{ role: "system", content: "User-provided background facts for planning only: " + memory }] : []),
+            { role: "user", content: "Create a project proposal from this goal: " + body.goal.trim() }
+          ],
+          max_completion_tokens: 500,
+          temperature: 0.3,
+          chat_template_kwargs: { enable_thinking: false }
+        });
+        const raw = result?.response ?? result?.choices?.[0]?.message?.content ?? result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
+        if (typeof raw !== "string") return json({ error: "Bot 001 returned an unexpected plan format. Please try again." }, 502);
+        const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+        if (start < 0 || end <= start) return json({ error: "Bot 001 couldn't format that plan. Please try again." }, 502);
+        let plan;
+        try { plan = JSON.parse(raw.slice(start, end + 1)); } catch { return json({ error: "Bot 001 returned an invalid plan. Please try again." }, 502); }
+        if (typeof plan.title !== "string" || typeof plan.goal !== "string" || typeof plan.department !== "string" || !Array.isArray(plan.tasks)) return json({ error: "Bot 001's plan was missing required fields. Please try again." }, 502);
+        plan = {
+          title: plan.title.trim().slice(0, 80),
+          goal: plan.goal.trim().slice(0, 500),
+          department: plan.department.trim().slice(0, 80),
+          tasks: plan.tasks.filter(task => typeof task === "string" && task.trim()).slice(0, 8).map(task => task.trim().slice(0, 160))
+        };
+        if (!plan.title || !plan.goal || plan.tasks.length < 3) return json({ error: "Bot 001's plan was incomplete. Please try again." }, 502);
+        return json({ plan });
+      } catch (error) {
+        console.error("Bot 001 planning failed:", error);
+        return json({ error: "Bot 001 couldn't create a plan just now. Please try again shortly." }, 503);
+      }
+    }
+
     if (url.pathname === "/api/chat") {
       if (request.method !== "POST") {
         return json({ error: "Use POST to send a message." }, 405);
