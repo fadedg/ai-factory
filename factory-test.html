@@ -1,0 +1,149 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AI Factory 3D</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#050814;color:#eafaff;font-family:Arial,sans-serif;overflow:hidden}
+header{position:absolute;top:0;left:0;right:0;padding:18px;z-index:2;background:linear-gradient(#050814dd,transparent)}
+h2{margin:0;font-size:18px;letter-spacing:3px}
+p{color:#79b8d0;font-size:12px;margin:7px 0}
+#scene{width:100vw;height:100dvh;display:block}
+</style>
+</head>
+<body>
+<header>
+<h2>AI FACTORY // 3D</h2>
+<p>CYBERPUNK HEADQUARTERS · INITIAL BUILD</p>
+</header>
+<div id="scene"></div>
+
+<script type="module">
+import * as THREE from
+'https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js';
+
+const container=document.getElementById('scene');
+
+const scene=new THREE.Scene();
+scene.background=new THREE.Color(0x050814);
+scene.fog=new THREE.Fog(0x050814,18,45);
+
+const camera=new THREE.PerspectiveCamera(
+45,window.innerWidth/window.innerHeight,0.1,100
+);
+camera.position.set(13,12,17);
+camera.lookAt(0,1,0);
+
+const renderer=new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(window.devicePixelRatio,1.5));
+renderer.setSize(window.innerWidth,window.innerHeight);
+renderer.outputColorSpace=THREE.SRGBColorSpace;
+container.appendChild(renderer.domElement);
+
+scene.add(new THREE.AmbientLight(0x8299c7,1.5));
+
+const blueLight=new THREE.PointLight(0x00ccff,90,30);
+blueLight.position.set(-5,7,5);
+scene.add(blueLight);
+
+const purpleLight=new THREE.PointLight(0x913bff,100,30);
+purpleLight.position.set(6,5,-5);
+scene.add(purpleLight);
+
+function box(w,h,d,x,y,z,color,glow=0){
+const material=new THREE.MeshStandardMaterial({
+color:color,
+metalness:.65,
+roughness:.35,
+emissive:color,
+emissiveIntensity:glow
+});
+const mesh=new THREE.Mesh(
+new THREE.BoxGeometry(w,h,d),material
+);
+mesh.position.set(x,y,z);
+scene.add(mesh);
+return mesh;
+}
+
+// Main floating factory platform
+box(15,.7,11,0,-.4,0,0x101d35);
+box(14.7,.12,10.7,0,0,0,0x163a55,.4);
+
+// Neon platform border
+const borderMat=new THREE.MeshBasicMaterial({color:0x00ddff});
+function line(x1,z1,x2,z2){
+const points=[
+new THREE.Vector3(x1,.08,z1),
+new THREE.Vector3(x2,.08,z2)
+];
+const geometry=new THREE.BufferGeometry().setFromPoints(points);
+scene.add(new THREE.Line(geometry,borderMat));
+}
+line(-7,-5,7,-5);
+line(7,-5,7,5);
+line(7,5,-7,5);
+line(-7,5,-7,-5);
+
+// Central command headquarters
+box(4,2.8,3.5,0,1.5,0,0x152e4c);
+box(4.2,.12,3.7,0,2.95,0,0x00bde8,.8);
+
+// Glowing command core
+const core=new THREE.Mesh(
+new THREE.CylinderGeometry(.8,.8,.18,48),
+new THREE.MeshBasicMaterial({color:0x00eaff})
+);
+core.position.set(0,3.1,0);
+scene.add(core);
+
+// Department buildings
+const departments=[
+[-4.5,1,-3.1,0x123b58],
+[4.5,1,-3.1,0x25204f],
+[-4.5,1,3.1,0x163c50],
+[4.5,1,3.1,0x31204f],
+[0,1,-4.2,0x17334a]
+];
+
+departments.forEach(([x,y,z,color])=>{
+box(2.5,2,2,x,y,z,color);
+box(2.6,.09,2.1,x,2.05,z,0x00cfff,.9);
+
+// Glowing front window
+box(1.5,.8,.06,x,1.25,z+1.03,0x087caa,1);
+});
+
+// Floor grid
+const grid=new THREE.GridHelper(30,30,0x176c92,0x12304a);
+grid.position.y=-.04;
+scene.add(grid);
+
+// Animated energy ring
+const ring=new THREE.Mesh(
+new THREE.TorusGeometry(1.15,.035,8,80),
+new THREE.MeshBasicMaterial({color:0xb04dff})
+);
+ring.rotation.x=Math.PI/2;
+ring.position.set(0,3.35,0);
+scene.add(ring);
+
+function animate(time){
+requestAnimationFrame(animate);
+ring.rotation.z=time*.0005;
+core.rotation.y=time*.0004;
+renderer.render(scene,camera);
+}
+animate(0);
+
+window.addEventListener('resize',()=>{
+camera.aspect=window.innerWidth/window.innerHeight;
+camera.updateProjectionMatrix();
+renderer.setSize(window.innerWidth,window.innerHeight);
+});
+</script>
+</body>
+</html>
