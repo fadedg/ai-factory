@@ -189,8 +189,9 @@ function loadManagerMemory(){
 }
 function refreshMemoryEditor(){
   if(!managerMemoryInput)return;
-  managerMemoryInput.value=loadManagerMemory();
-  memoryStatus.textContent=managerMemoryInput.value?'Saved memory loaded from this device.':'No saved memory yet.';
+  const savedMemory=loadManagerMemory();
+  managerMemoryInput.value=savedMemory||"My main project is a personal AI Factory website. Keep the current workflow free and iPhone-friendly. Explain things in small, beginner-friendly steps. The factory is a dark futuristic 2D environment with four levels: Command, Intelligence, Production, and Infrastructure. Bot 001 is the AI Manager and first active agent. I own the factory and must approve every consequential action before it happens. Do not add a crypto mining department or agent. Future agents should be friendly robots with expressive screen eyes and department-specific accessories. Build Bot 001's memory, project planning, task organization, and safe approval process before adding more agents.";
+  memoryStatus.textContent=savedMemory?'Saved memory loaded from this device.':'Starter notes are shown but not saved yet. Review and tap Save Manager Memory to activate them.';
 }
 document.getElementById('saveMemory').addEventListener('click',()=>{
   try{
