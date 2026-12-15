@@ -95,6 +95,9 @@ export default {
           messages: [{ role: "system", content: SYSTEM_PROMPT }, ...safeMessages],
           max_completion_tokens: 350,
           temperature: 0.65,
+          chat_template_kwargs: {
+            enable_thinking: false,
+          },
         });
 
         // Support both Workers AI text-generation output and chat-completion-shaped output.
