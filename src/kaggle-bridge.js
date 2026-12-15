@@ -82,7 +82,7 @@ export async function handleKaggleBridge(request, env) {
     if (!Array.isArray(images) || images.length > 3 || images.some(image =>
       !image || typeof image.name !== "string" || image.name.length > 120 ||
       typeof image.data !== "string" || image.data.length > 75000 ||
-      !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image.data)
+      !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image.data)
     ) || images.reduce((total, image) => total + (typeof image?.data === "string" ? image.data.length : 0), 0) > 180000) {
       return json({ error: "images must contain up to 3 small JPEG, PNG, or WebP data images (180 KB combined maximum)." }, 400);
     }
