@@ -88,7 +88,7 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
   <div class="chat-panel">
     <div class="chat-heading"><div><h2>Talk to your Manager</h2><p>Ask questions, discuss ideas, or plan factory projects.</p></div><span class="chat-model">AI BRAIN · GEMMA 4</span></div>
     <div class="chat-messages" id="chatMessages" aria-live="polite">
-      <div class="chat-message bot-message"><span class="chat-speaker">BOT 001</span><p>Hello! I'm Bot 001, your AI Manager. My brain is coming online. What would you like us to work on first?</p></div>
+      <div class="chat-message bot-message"><span class="chat-speaker">BOT 001</span><p>Hello! I'm Bot 001, your AI Manager. I can help you plan projects, break goals into tasks, and think through decisions. What shall we work on?</p></div>
     </div>
     <form class="chat-form" id="chatForm">
       <textarea id="chatInput" maxlength="1500" rows="2" placeholder="Message Bot 001..." aria-label="Message Bot 001" required></textarea>
@@ -97,10 +97,10 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
     <div class="chat-foot"><span id="chatStatus">Chat history is saved on this device.</span><button id="clearChat" type="button" style="border:0;background:transparent;color:#8edee5;font:inherit;cursor:pointer;text-decoration:underline">Clear saved chat</button><span>MAX 1,500 CHARACTERS</span></div>
   </div>
 </div>
-<div class="panel"><h2>Manager rules</h2><p>Bot 001 can discuss ideas and help plan work. It cannot yet run jobs, control other agents, or remember conversations after this page is closed. Consequential actions will always require your explicit approval.</p></div>
+<div class="panel"><h2>Manager rules</h2><p>Bot 001 can discuss ideas, use the Manager Memory you save in Settings, and help break projects into milestones and tasks. Chat history and Manager Memory are stored locally in this browser. It cannot yet run jobs, control other agents, or carry out consequential actions. Those capabilities must be connected to a real approval workflow first.</p></div>
 </section>
 <section class="page" id="projects"><h1>Projects</h1><p class="sub">Work managed across the factory.</p><div class="panel"><h2>Current project</h2><p>Build the detailed 2D factory world, then bring Bot 001 to life before adding more agents.</p></div></section>
-<section class="page" id="approvals"><h1>Approvals</h1><p class="sub">You remain in control of important decisions.</p><div class="panel"><h2>Approval center</h2><p>The approval workflow is not connected yet. It will be required before the Manager can perform consequential actions.</p></div></section>
+<section class="page" id="approvals"><h1>Approvals</h1><p class="sub">You remain in control of important decisions.</p><div class="panel"><h2>Approval center</h2><p>No actions are currently waiting for approval. The approval workflow is not connected to execution yet. Before Bot 001 can change files, publish content, send messages, spend money, or affect external services, we will build a real review step that shows exactly what will happen and waits for your explicit approval.</p></div></section>
 <section class="page" id="settings">
 <h1>Manager Memory</h1><p class="sub">Give Bot 001 useful facts about your goals, projects, and preferences. This memory stays in this browser on this device.</p>
 <div class="panel">
@@ -164,7 +164,7 @@ chatForm.addEventListener('submit',async event=>{
     chatStatus.textContent='Bot 001 is online. Chat history is saved on this device.';
   }catch(error){
     thinking.remove();saveChatHistory();
-    addChatMessage('assistant',error.message+' If the AI brain has not been deployed yet, this is expected.');
+    addChatMessage('assistant',error.message);
     chatStatus.textContent='Connection unavailable.';
   }finally{
     chatSend.disabled=false;chatInput.disabled=false;chatInput.focus();
