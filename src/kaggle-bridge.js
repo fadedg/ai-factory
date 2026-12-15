@@ -1,6 +1,5 @@
 // Bot 001 <-> Kaggle diagnostic bridge.
-// This module is intentionally not wired into src/index.js yet.
-// It becomes active only after the Worker explicitly routes /api/kaggle/* here.
+// Routed from src/index.js for authenticated Kaggle diagnostic reports.
 //
 // Required Cloudflare Worker secret: KAGGLE_BRIDGE_TOKEN
 // The Kaggle notebook must send: Authorization: Bearer <token>
@@ -34,6 +33,10 @@ async function ensureReportsTable(db) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
+  const columns = await db.prepare("PRAGMA table_info(kaggle_reports)").all();
+  if (!(columns.results || []).some(column => column.name === "images")) {
+    await db.prepare("ALTER TABLE kaggle_reports ADD COLUMN images TEXT").run();
+  }
   await db.prepare(
     "CREATE INDEX IF NOT EXISTS idx_kaggle_reports_created ON kaggle_reports(created_at)"
   ).run();
@@ -55,7 +58,7 @@ export async function handleKaggleBridge(request, env) {
     let body;
     try {
       const raw = await request.text();
-      if (raw.length > 120000) return json({ error: "Report is too large (120 KB maximum)." }, 413);
+      if (raw.length > 250000) return json({ error: "Report is too large (250 KB maximum)." }, 413);
       body = JSON.parse(raw);
     } catch {
       return json({ error: "Invalid JSON report." }, 400);
@@ -75,11 +78,20 @@ export async function handleKaggleBridge(request, env) {
       }
     }
 
+    const images = body.images === undefined ? [] : body.images;
+    if (!Array.isArray(images) || images.length > 3 || images.some(image =>
+      !image || typeof image.name !== "string" || image.name.length > 120 ||
+      typeof image.data !== "string" || image.data.length > 75000 ||
+      !/^data:image\\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image.data)
+    ) || images.reduce((total, image) => total + (typeof image?.data === "string" ? image.data.length : 0), 0) > 180000) {
+      return json({ error: "images must contain up to 3 small JPEG, PNG, or WebP data images (180 KB combined maximum)." }, 400);
+    }
+
     const id = crypto.randomUUID();
     try {
       await ensureReportsTable(env.DB);
       await env.DB.prepare(
-        "INSERT INTO kaggle_reports (id, run_id, status, summary, error, code, logs) VALUES (?, ?, ?, ?, ?, ?, ?)"
+        "INSERT INTO kaggle_reports (id, run_id, status, summary, error, code, logs, images) VALUES (?, ?, ?, ?, ?, ?, ?, ?)"
       ).bind(
         id,
         body.run_id || null,
@@ -87,7 +99,8 @@ export async function handleKaggleBridge(request, env) {
         body.summary || null,
         body.error || null,
         body.code || null,
-        body.logs || null
+        body.logs || null,
+        images.length ? JSON.stringify(images) : null
       ).run();
 
       await env.DB.prepare(
