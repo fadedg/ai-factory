@@ -142,7 +142,7 @@ chatForm.addEventListener('submit',async event=>{
   const message=chatInput.value.trim();
   if(!message||chatSend.disabled)return;
   chatHistory.push({role:'user',content:message});
-  addChatMessage('user',message);chatInput.value='';chatSend.disabled=true;chatInput.disabled=true;chatStatus.textContent='Bot 001 is thinking...';
+  addChatMessage('user',message);saveChatHistory();chatInput.value='';chatSend.disabled=true;chatInput.disabled=true;chatStatus.textContent='Message saved on this device. Bot 001 is thinking...';
   const thinking=addChatMessage('assistant','Thinking...');
   try{
     const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatHistory})});
@@ -153,7 +153,7 @@ chatForm.addEventListener('submit',async event=>{
     saveChatHistory();
     chatStatus.textContent='Bot 001 is online. Chat history is saved on this device.';
   }catch(error){
-    thinking.remove();chatHistory.pop();
+    thinking.remove();saveChatHistory();
     addChatMessage('assistant',error.message+' If the AI brain has not been deployed yet, this is expected.');
     chatStatus.textContent='Connection unavailable.';
   }finally{
