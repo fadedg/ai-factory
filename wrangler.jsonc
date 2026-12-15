@@ -33,5 +33,13 @@
     "crons": [
       "0 5,17 * * *"
     ]
+  },
+  "previews": {
+    "d1_databases": [
+      {
+        "binding": "DB",
+        "database_id": "92b48979-b02c-4485-ae3c-505dd2e44331"
+      }
+    ]
   }
 }
