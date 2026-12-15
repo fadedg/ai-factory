@@ -101,7 +101,17 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 </section>
 <section class="page" id="projects"><h1>Projects</h1><p class="sub">Work managed across the factory.</p><div class="panel"><h2>Current project</h2><p>Build the detailed 2D factory world, then bring Bot 001 to life before adding more agents.</p></div></section>
 <section class="page" id="approvals"><h1>Approvals</h1><p class="sub">You remain in control of important decisions.</p><div class="panel"><h2>Approval center</h2><p>The approval workflow is not connected yet. It will be required before the Manager can perform consequential actions.</p></div></section>
-<section class="page" id="settings"><h1>Settings</h1><p class="sub">Factory configuration.</p><div class="panel"><h2>System setup</h2><p>Agent connections, model settings and preferences will be added in later stages.</p></div></section>
+<section class="page" id="settings">
+<h1>Manager Memory</h1><p class="sub">Give Bot 001 useful facts about your goals, projects, and preferences. This memory stays in this browser on this device.</p>
+<div class="panel">
+<h2>What Bot 001 should remember</h2>
+<p style="margin-bottom:12px">Add durable facts and decisions you want the Manager to use in future chats. Avoid passwords, private keys, or sensitive personal information.</p>
+<textarea id="managerMemory" maxlength="4000" rows="8" style="width:100%;resize:vertical;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:12px;font:inherit;font-size:12px;line-height:1.6" placeholder="Example: My main goal is to build the AI Factory with free tools. I prefer small, beginner-friendly steps. Bot 001 must ask before consequential actions."></textarea>
+<div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px"><button id="saveMemory" type="button" style="border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Save Manager Memory</button><button id="clearMemory" type="button" style="border:1px solid #476175;border-radius:8px;background:#132b3c;color:#b9d1dc;font:inherit;font-size:11px;padding:10px 14px;cursor:pointer">Clear Memory</button><span id="memoryStatus" style="font-size:10px;color:#8fb4c5">No saved memory loaded.</span></div>
+</div>
+<div class="panel"><h2>What this memory does</h2><p>When you chat with Bot 001, this saved note is sent along as background context. You can review, edit, or clear it at any time. It is separate from saved chat history and is not synced across devices.</p></div>
+<div class="panel"><h2>System setup</h2><p>External tools, other agents, and real task execution are not connected yet. Bot 001 can plan and organize work, but it cannot independently change files, publish content, send messages, spend money, or control accounts.</p></div>
+</section>
 </main>
 <script>
 const tabs=document.querySelectorAll('nav button');
@@ -145,7 +155,7 @@ chatForm.addEventListener('submit',async event=>{
   addChatMessage('user',message);saveChatHistory();chatInput.value='';chatSend.disabled=true;chatInput.disabled=true;chatStatus.textContent='Message saved on this device. Bot 001 is thinking...';
   const thinking=addChatMessage('assistant','Thinking...');
   try{
-    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatHistory})});
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatHistory,memory:loadManagerMemory()})});
     const data=await response.json();
     if(!response.ok)throw new Error(data.error||'The Manager could not respond.');
     thinking.querySelector('p').textContent=data.reply;
@@ -169,6 +179,31 @@ document.getElementById('clearChat').addEventListener('click',()=>{
   chatStatus.textContent='Saved chat cleared from this device.';
 });
 loadChatHistory();
+
+const MANAGER_MEMORY_KEY='ai-factory-manager-memory-v1';
+const managerMemoryInput=document.getElementById('managerMemory');
+const memoryStatus=document.getElementById('memoryStatus');
+function loadManagerMemory(){
+  try{return localStorage.getItem(MANAGER_MEMORY_KEY)||'';}
+  catch(error){return '';}
+}
+function refreshMemoryEditor(){
+  if(!managerMemoryInput)return;
+  managerMemoryInput.value=loadManagerMemory();
+  memoryStatus.textContent=managerMemoryInput.value?'Saved memory loaded from this device.':'No saved memory yet.';
+}
+document.getElementById('saveMemory').addEventListener('click',()=>{
+  try{
+    localStorage.setItem(MANAGER_MEMORY_KEY,managerMemoryInput.value.trim());
+    memoryStatus.textContent='Manager memory saved on this device.';
+  }catch(error){memoryStatus.textContent='Could not save memory in this browser.';}
+});
+document.getElementById('clearMemory').addEventListener('click',()=>{
+  try{localStorage.removeItem(MANAGER_MEMORY_KEY);managerMemoryInput.value='';memoryStatus.textContent='Manager memory cleared from this device.';}
+  catch(error){memoryStatus.textContent='Could not clear memory.';}
+});
+refreshMemoryEditor();
+
 
 </script>
 </body></html>
