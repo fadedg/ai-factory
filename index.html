@@ -49,6 +49,8 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 @media(max-width:650px){.manager-layout{grid-template-columns:1fr}.manager-identity{min-height:110px;flex-direction:row;gap:18px;padding:10px}.manager-bot{transform:scale(1.15);margin:8px 0}.manager-identity>div:last-of-type{align-items:flex-start}.chat-messages{height:280px}.chat-heading{align-items:flex-start}.chat-model{font-size:7px}.chat-foot{font-size:7px}}
 @media(max-width:650px){header{height:58px;padding:0 13px}nav{padding:8px 10px}nav button{padding:8px 10px;font-size:11px}.world{padding:7px}.level{grid-template-columns:39px repeat(3,minmax(0,1fr));gap:4px;min-height:146px}.level-label b{font-size:17px}.level-label span{font-size:7px}.room{min-height:146px;padding:7px 5px}.room-name{font-size:9px}.room-desc{font-size:8px}.scene{height:61px;gap:3px}.glass{width:25px;height:27px}.console{transform:scale(.76)}.machine{transform:scale(.76)}.rack{transform:scale(.78)}.bot{transform:scale(.83);transform-origin:bottom center}.bridge,.base{margin-left:43px}.topline{font-size:7px;padding:10px}.legend{font-size:9px;gap:9px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+.workspace-card{border:1px solid #2c4d62;border-radius:12px;background:linear-gradient(145deg,#11283a,#0b1a27);padding:14px;margin-top:12px}.workspace-card h2{font-size:14px;margin:0 0 6px}.workspace-card p{font-size:11px;line-height:1.55;color:#a5bdcb;margin:0 0 10px;white-space:pre-wrap}.workspace-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.workspace-row input{flex:1;min-width:150px;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:9px;font:inherit;font-size:11px}.workspace-button{border:1px solid #42677a;border-radius:7px;background:#153347;color:#d9f3fa;padding:8px 10px;font:inherit;font-size:10px;cursor:pointer}.workspace-button.primary{border-color:#4b9eae;background:#17475c}.workspace-button.danger{border-color:#80505b;color:#ffc5c5;background:#3a202a}.workspace-task{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-top:1px solid #28475a;font-size:11px;color:#c4d9e3}.workspace-task input{margin-top:2px;accent-color:#71e5e9}.workspace-task.done span{text-decoration:line-through;color:#7896a6}.workspace-status{font-size:9px;letter-spacing:.08em;color:#80dfe4;margin-left:auto}.workspace-empty{border:1px dashed #35566b;border-radius:10px;padding:17px;color:#89a8b9;font-size:11px;text-align:center;margin-top:12px}
 </style>
 </head>
 <body>
@@ -99,8 +101,32 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 </div>
 <div class="panel"><h2>Manager rules</h2><p>Bot 001 can discuss ideas, use the Manager Memory you save in Settings, and help break projects into milestones and tasks. Chat history and Manager Memory are stored locally in this browser. It cannot yet run jobs, control other agents, or carry out consequential actions. Those capabilities must be connected to a real approval workflow first.</p></div>
 </section>
-<section class="page" id="projects"><h1>Projects</h1><p class="sub">Work managed across the factory.</p><div class="panel"><h2>Current project</h2><p>Build the detailed 2D factory world, then bring Bot 001 to life before adding more agents.</p></div></section>
-<section class="page" id="approvals"><h1>Approvals</h1><p class="sub">You remain in control of important decisions.</p><div class="panel"><h2>Approval center</h2><p>No actions are currently waiting for approval. The approval workflow is not connected to execution yet. Before Bot 001 can change files, publish content, send messages, spend money, or affect external services, we will build a real review step that shows exactly what will happen and waits for your explicit approval.</p></div></section>
+<section class="page" id="projects">
+<h1>Project Workspace</h1><p class="sub">Create projects, break them into tasks, and track progress. Your workspace is saved in this browser.</p>
+<div class="panel">
+<h2>Create a project</h2>
+<form id="projectForm" style="display:grid;gap:9px">
+<input id="projectName" maxlength="80" required placeholder="Project name" style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px">
+<textarea id="projectGoal" maxlength="500" rows="2" placeholder="What are you trying to achieve?" style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px"></textarea>
+<button type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Create Project</button>
+</form>
+</div>
+<div id="projectList" aria-live="polite"></div>
+<div class="panel"><h2>How this workspace works</h2><p>Projects and tasks are stored locally in this browser. Creating or completing a task updates your workspace only; it does not launch external jobs or change files.</p></div>
+</section>
+<section class="page" id="approvals">
+<h1>Approval Center</h1><p class="sub">Review proposed actions and record your decision. Nothing is executed from this page yet.</p>
+<div class="panel">
+<h2>Add a proposal for review</h2>
+<form id="approvalForm" style="display:grid;gap:9px">
+<input id="approvalTitle" maxlength="100" required placeholder="What action is being proposed?" style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px">
+<textarea id="approvalDetails" maxlength="1000" rows="3" required placeholder="Describe exactly what would happen, including any cost, risks, or external effects." style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px"></textarea>
+<button type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Add for Review</button>
+</form>
+</div>
+<div id="approvalList" aria-live="polite"></div>
+<div class="panel"><h2>Important safety boundary</h2><p>Approving or rejecting here only records your decision in this browser. It does not run the proposed action. Bot 001 currently has no tools to change files, publish content, send messages, spend money, or control external services. We will connect execution only after a separate, explicit approval step is in place.</p></div>
+</section>
 <section class="page" id="settings">
 <h1>Manager Memory</h1><p class="sub">Give Bot 001 useful facts about your goals, projects, and preferences. This memory stays in this browser on this device.</p>
 <div class="panel">
@@ -205,6 +231,89 @@ document.getElementById('clearMemory').addEventListener('click',()=>{
 });
 refreshMemoryEditor();
 
+
+
+const PROJECTS_KEY='ai-factory-projects-v1';
+const APPROVALS_KEY='ai-factory-approvals-v1';
+let projects=readWorkspaceData(PROJECTS_KEY);
+let approvals=readWorkspaceData(APPROVALS_KEY);
+function readWorkspaceData(key){
+  try{const value=JSON.parse(localStorage.getItem(key)||'[]');return Array.isArray(value)?value:[];}
+  catch(error){return [];}
+}
+function saveWorkspaceData(key,value){
+  try{localStorage.setItem(key,JSON.stringify(value));return true;}
+  catch(error){alert('Could not save this change in your browser. Check available site storage.');return false;}
+}
+function makeWorkspaceButton(label,action,extra=''){
+  const button=document.createElement('button');button.type='button';button.className='workspace-button '+extra;button.textContent=label;button.addEventListener('click',action);return button;
+}
+function renderProjects(){
+  const root=document.getElementById('projectList');root.innerHTML='';
+  if(!projects.length){const empty=document.createElement('div');empty.className='workspace-empty';empty.textContent='No projects yet. Create your first project above.';root.append(empty);return;}
+  projects.forEach(project=>{
+    const card=document.createElement('article');card.className='workspace-card';
+    const heading=document.createElement('div');heading.className='workspace-row';
+    const title=document.createElement('h2');title.textContent=project.name;
+    const status=document.createElement('span');status.className='workspace-status';status.textContent=(project.tasks||[]).filter(task=>task.done).length+' / '+(project.tasks||[]).length+' TASKS DONE';
+    heading.append(title,status);card.append(heading);
+    if(project.goal){const goal=document.createElement('p');goal.textContent=project.goal;card.append(goal);}
+    const taskForm=document.createElement('form');taskForm.className='workspace-row';taskForm.style.margin='10px 0';
+    const taskInput=document.createElement('input');taskInput.maxLength=160;taskInput.placeholder='Add a task to this project';taskInput.required=true;taskForm.append(taskInput);
+    const addTask=makeWorkspaceButton('Add Task',()=>{} ,'primary');addTask.type='submit';taskForm.append(addTask);
+    taskForm.addEventListener('submit',event=>{event.preventDefault();const text=taskInput.value.trim();if(!text)return;project.tasks=project.tasks||[];project.tasks.push({id:Date.now()+'-'+Math.random().toString(36).slice(2),text,done:false});if(saveWorkspaceData(PROJECTS_KEY,projects))renderProjects();});
+    card.append(taskForm);
+    (project.tasks||[]).forEach(task=>{
+      const row=document.createElement('label');row.className='workspace-task'+(task.done?' done':'');
+      const checkbox=document.createElement('input');checkbox.type='checkbox';checkbox.checked=!!task.done;
+      checkbox.addEventListener('change',()=>{task.done=checkbox.checked;if(saveWorkspaceData(PROJECTS_KEY,projects))renderProjects();});
+      const text=document.createElement('span');text.textContent=task.text;row.append(checkbox,text);card.append(row);
+    });
+    const actions=document.createElement('div');actions.className='workspace-row';actions.style.marginTop='10px';
+    actions.append(makeWorkspaceButton('Delete Project',()=>{if(confirm('Delete this project and its tasks from this device?')){projects=projects.filter(item=>item.id!==project.id);if(saveWorkspaceData(PROJECTS_KEY,projects))renderProjects();}},'danger'));
+    card.append(actions);root.append(card);
+  });
+}
+document.getElementById('projectForm').addEventListener('submit',event=>{
+  event.preventDefault();const name=document.getElementById('projectName').value.trim();const goal=document.getElementById('projectGoal').value.trim();if(!name)return;
+  projects.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2),name,goal,tasks:[],createdAt:new Date().toISOString()});
+  if(saveWorkspaceData(PROJECTS_KEY,projects)){event.target.reset();renderProjects();}
+});
+function renderApprovals(){
+  const root=document.getElementById('approvalList');root.innerHTML='';
+  if(!approvals.length){const empty=document.createElement('div');empty.className='workspace-empty';empty.textContent='No proposals yet. Add a proposal above when there is something to review.';root.append(empty);return;}
+  approvals.forEach(item=>{
+    const card=document.createElement('article');card.className='workspace-card';
+    const heading=document.createElement('div');heading.className='workspace-row';
+    const title=document.createElement('h2');title.textContent=item.title;
+    const status=document.createElement('span');status.className='workspace-status';status.textContent=item.status.toUpperCase();
+    heading.append(title,status);card.append(heading);
+    const details=document.createElement('p');details.textContent=item.details;card.append(details);
+    if(item.status==='pending'){
+      const actions=document.createElement('div');actions.className='workspace-row';
+      actions.append(makeWorkspaceButton('Record Approval',()=>updateApproval(item.id,'approved'),'primary'));
+      actions.append(makeWorkspaceButton('Reject',()=>updateApproval(item.id,'rejected'),'danger'));
+      card.append(actions);
+    }else{
+      const note=document.createElement('p');note.textContent='Decision recorded on this device only. No action was executed.';card.append(note);
+    }
+    root.append(card);
+  });
+}
+function updateApproval(id,status){
+  const item=approvals.find(entry=>entry.id===id);if(!item||item.status!=='pending')return;
+  const verb=status==='approved'?'approve':'reject';
+  if(!confirm('Record your decision to '+verb+' this proposal? This only records the decision; it will NOT execute the action.'))return;
+  item.status=status;item.decidedAt=new Date().toISOString();
+  if(saveWorkspaceData(APPROVALS_KEY,approvals))renderApprovals();
+}
+document.getElementById('approvalForm').addEventListener('submit',event=>{
+  event.preventDefault();const title=document.getElementById('approvalTitle').value.trim();const details=document.getElementById('approvalDetails').value.trim();if(!title||!details)return;
+  approvals.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2),title,details,status:'pending',createdAt:new Date().toISOString()});
+  if(saveWorkspaceData(APPROVALS_KEY,approvals)){event.target.reset();renderApprovals();}
+});
+renderProjects();
+renderApprovals();
 
 </script>
 </body></html>
