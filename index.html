@@ -37,6 +37,16 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 .base{height:18px;margin-left:80px;border:1px solid #315267;border-radius:0 0 8px 8px;background:linear-gradient(#284b5e,#0c1e2c);box-shadow:0 10px 18px #0008}
 .legend{display:flex;gap:15px;flex-wrap:wrap;padding:12px 15px;border-top:1px solid #29475b;background:#0d1d2a;font-size:10px;color:#a2bdcc}.legend i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#72e9bd;box-shadow:0 0 7px #72e9bd;margin-right:6px}
 .detail,.panel{border:1px solid #2c4d62;border-radius:12px;background:linear-gradient(145deg,#11283a,#0b1a27);padding:16px;margin-top:14px}.hint{font-size:9px;letter-spacing:.16em;color:#72e4ed;margin-bottom:7px}.detail h2,.panel h2{font-size:15px;margin:0 0 6px}.detail p,.panel p{font-size:12px;line-height:1.6;color:#a5bdcb;margin:0}.note{font-size:10px;color:#809bad;line-height:1.6;margin:12px 2px}
+.manager-layout{display:grid;grid-template-columns:190px minmax(0,1fr);gap:13px;margin-top:14px;align-items:start}
+.manager-identity{border:1px solid #3b6479;border-radius:12px;background:linear-gradient(145deg,#1a3b50,#0d2030);padding:18px 12px;min-height:170px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;position:relative}
+.manager-identity>div:last-of-type{display:flex;flex-direction:column;align-items:center;gap:3px}.manager-identity strong{font-size:12px;letter-spacing:.15em}.manager-identity span{font-size:9px;color:#88b3c5;letter-spacing:.16em}
+.manager-bot{transform:scale(1.5);margin:10px 0 13px}.manager-online{position:absolute;top:13px;right:13px;width:7px;height:7px;border-radius:50%;background:#73edbd;box-shadow:0 0 9px #73edbd}
+.chat-panel{border:1px solid #31556a;border-radius:12px;background:linear-gradient(145deg,#102638,#0a1926);overflow:hidden;min-width:0}
+.chat-heading{padding:15px 16px;border-bottom:1px solid #29495e;display:flex;justify-content:space-between;align-items:center;gap:10px}.chat-heading h2{font-size:14px;margin:0 0 4px}.chat-heading p{font-size:10px;color:#91adbd;margin:0;line-height:1.5}.chat-model{font-size:8px;letter-spacing:.12em;color:#79e5e9;border:1px solid #326a7c;background:#0d2b3a;padding:6px 8px;border-radius:99px;white-space:nowrap}
+.chat-messages{height:310px;overflow:auto;padding:15px;display:flex;flex-direction:column;gap:12px}
+.chat-message{max-width:88%;border:1px solid #294c60;border-radius:11px;padding:10px 12px;background:#122d40}.chat-message.user-message{align-self:flex-end;background:#16394a;border-color:#39778a}.chat-speaker{font-size:8px;letter-spacing:.14em;color:#75e4e9}.user-message .chat-speaker{color:#b5a8ff}.chat-message p{font-size:12px;line-height:1.6;color:#e2f1f7;margin:5px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.chat-form{display:flex;gap:8px;padding:12px;border-top:1px solid #29495e;background:#0d1e2c}.chat-form textarea{flex:1;min-width:0;resize:vertical;max-height:120px;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:10px;font:inherit;font-size:12px;line-height:1.5;outline:none}.chat-form textarea:focus{border-color:#70e8ed;box-shadow:0 0 0 2px #70e8ed1c}.chat-form button{border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:0 15px;cursor:pointer}.chat-form button:disabled{opacity:.55;cursor:wait}.chat-foot{display:flex;justify-content:space-between;gap:8px;padding:0 13px 11px;color:#7796a8;font-size:8px;letter-spacing:.08em}
+@media(max-width:650px){.manager-layout{grid-template-columns:1fr}.manager-identity{min-height:110px;flex-direction:row;gap:18px;padding:10px}.manager-bot{transform:scale(1.15);margin:8px 0}.manager-identity>div:last-of-type{align-items:flex-start}.chat-messages{height:280px}.chat-heading{align-items:flex-start}.chat-model{font-size:7px}.chat-foot{font-size:7px}}
 @media(max-width:650px){header{height:58px;padding:0 13px}nav{padding:8px 10px}nav button{padding:8px 10px;font-size:11px}.world{padding:7px}.level{grid-template-columns:39px repeat(3,minmax(0,1fr));gap:4px;min-height:146px}.level-label b{font-size:17px}.level-label span{font-size:7px}.room{min-height:146px;padding:7px 5px}.room-name{font-size:9px}.room-desc{font-size:8px}.scene{height:61px;gap:3px}.glass{width:25px;height:27px}.console{transform:scale(.76)}.machine{transform:scale(.76)}.rack{transform:scale(.78)}.bot{transform:scale(.83);transform-origin:bottom center}.bridge,.base{margin-left:43px}.topline{font-size:7px;padding:10px}.legend{font-size:9px;gap:9px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
@@ -71,7 +81,24 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 <div class="detail" id="detail" aria-live="polite"><div class="hint">FACTORY DIRECTORY</div><h2>Meet Bot 001</h2><p>Your first robot lives in Manager HQ. The other rooms are being built as spaces for future agents—we'll add those robots one at a time.</p></div>
 <p class="note">Visual foundation only: Bot 001 is currently a CSS illustration, not a connected AI agent. The rooms and indicator lights are placeholders until we connect real systems. Important actions will always remain under your control.</p>
 </section>
-<section class="page" id="manager"><h1>Manager</h1><p class="sub">Bot 001 — the first member of the factory.</p><div class="panel"><h2>Manager headquarters</h2><p>Bot 001 will eventually coordinate the departments, organize tasks and communicate with you. It will never carry out consequential actions without your explicit approval.</p></div></section>
+<section class="page" id="manager">
+<h1>Manager</h1><p class="sub">Bot 001 — your AI Manager and the first active mind in the factory.</p>
+<div class="manager-layout">
+  <div class="manager-identity"><div class="bot manager-bot"><i class="antenna"></i><i class="arm left"></i><i class="arm right"></i><i class="feet"></i><i class="badge"></i></div><div><strong>BOT 001</strong><span>AI MANAGER</span></div><i class="manager-online"></i></div>
+  <div class="chat-panel">
+    <div class="chat-heading"><div><h2>Talk to your Manager</h2><p>Ask questions, discuss ideas, or plan factory projects.</p></div><span class="chat-model">AI BRAIN · BETA</span></div>
+    <div class="chat-messages" id="chatMessages" aria-live="polite">
+      <div class="chat-message bot-message"><span class="chat-speaker">BOT 001</span><p>Hello! I'm Bot 001, your AI Manager. My brain is coming online. What would you like us to work on first?</p></div>
+    </div>
+    <form class="chat-form" id="chatForm">
+      <textarea id="chatInput" maxlength="1500" rows="2" placeholder="Message Bot 001..." aria-label="Message Bot 001" required></textarea>
+      <button id="chatSend" type="submit">Send <span aria-hidden="true">↗</span></button>
+    </form>
+    <div class="chat-foot"><span id="chatStatus">Conversation stays in this page for now.</span><span>MAX 1,500 CHARACTERS</span></div>
+  </div>
+</div>
+<div class="panel"><h2>Manager rules</h2><p>Bot 001 can discuss ideas and help plan work. It cannot yet run jobs, control other agents, or remember conversations after this page is closed. Consequential actions will always require your explicit approval.</p></div>
+</section>
 <section class="page" id="projects"><h1>Projects</h1><p class="sub">Work managed across the factory.</p><div class="panel"><h2>Current project</h2><p>Build the detailed 2D factory world, then bring Bot 001 to life before adding more agents.</p></div></section>
 <section class="page" id="approvals"><h1>Approvals</h1><p class="sub">You remain in control of important decisions.</p><div class="panel"><h2>Approval center</h2><p>The approval workflow is not connected yet. It will be required before the Manager can perform consequential actions.</p></div></section>
 <section class="page" id="settings"><h1>Settings</h1><p class="sub">Factory configuration.</p><div class="panel"><h2>System setup</h2><p>Agent connections, model settings and preferences will be added in later stages.</p></div></section>
@@ -80,5 +107,42 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 const tabs=document.querySelectorAll('nav button');
 tabs.forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));tabs.forEach(t=>t.classList.remove('active'));document.getElementById(tab.dataset.page).classList.add('active');tab.classList.add('active')}));
 document.querySelectorAll('.room').forEach(room=>room.addEventListener('click',()=>{const d=document.getElementById('detail');d.innerHTML='<div class="hint">ROOM DETAILS</div><h2></h2><p></p>';d.querySelector('h2').textContent=room.dataset.title;d.querySelector('p').textContent=room.dataset.desc}));
+const chatForm=document.getElementById('chatForm');
+const chatInput=document.getElementById('chatInput');
+const chatMessages=document.getElementById('chatMessages');
+const chatSend=document.getElementById('chatSend');
+const chatStatus=document.getElementById('chatStatus');
+const chatHistory=[];
+function addChatMessage(role,text){
+  const item=document.createElement('div');
+  item.className='chat-message '+(role==='user'?'user-message':'bot-message');
+  const speaker=document.createElement('span');speaker.className='chat-speaker';speaker.textContent=role==='user'?'YOU':'BOT 001';
+  const paragraph=document.createElement('p');paragraph.textContent=text;
+  item.append(speaker,paragraph);chatMessages.appendChild(item);chatMessages.scrollTop=chatMessages.scrollHeight;return item;
+}
+chatForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const message=chatInput.value.trim();
+  if(!message||chatSend.disabled)return;
+  chatHistory.push({role:'user',content:message});
+  addChatMessage('user',message);chatInput.value='';chatSend.disabled=true;chatInput.disabled=true;chatStatus.textContent='Bot 001 is thinking...';
+  const thinking=addChatMessage('assistant','Thinking...');
+  try{
+    const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatHistory})});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'The Manager could not respond.');
+    thinking.querySelector('p').textContent=data.reply;
+    chatHistory.push({role:'assistant',content:data.reply});
+    chatStatus.textContent='Bot 001 is online. This chat is temporary for now.';
+  }catch(error){
+    thinking.remove();chatHistory.pop();
+    addChatMessage('assistant',error.message+' If the AI brain has not been deployed yet, this is expected.');
+    chatStatus.textContent='Connection unavailable.';
+  }finally{
+    chatSend.disabled=false;chatInput.disabled=false;chatInput.focus();
+  }
+});
+chatInput.addEventListener('keydown',event=>{if(event.key==='Enter'&&!event.shiftKey){event.preventDefault();chatForm.requestSubmit();}});
+
 </script>
 </body></html>
