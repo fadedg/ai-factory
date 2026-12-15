@@ -3,405 +3,282 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>AI Factory | Command Center</title>
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="theme-color" content="#080e19">
+<title>AI Factory</title>
+
 <style>
-* { box-sizing: border-box; }
-
-body {
-  margin: 0;
-  background: #080d18;
-  color: #eaf2ff;
-  font-family: Arial, sans-serif;
+*{box-sizing:border-box}
+body{
+ margin:0;
+ background:#080e19;
+ color:#eaf6ff;
+ font-family:Arial,sans-serif;
 }
-
-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 18px 22px;
-  background: #101a2b;
-  border-bottom: 1px solid #253550;
+header{
+ padding:18px;
+ display:flex;
+ justify-content:space-between;
+ align-items:center;
+ background:#101c2c;
+ border-bottom:1px solid #203b55;
+ position:sticky;top:0;z-index:5;
 }
-
-.logo {
-  font-size: 19px;
-  font-weight: bold;
-  letter-spacing: 2px;
+.logo{font-size:21px;font-weight:bold;letter-spacing:2px}
+.status{color:#64eacb;font-size:12px}
+nav{
+ display:flex;gap:8px;padding:12px;
+ overflow-x:auto;background:#0d1725;
 }
-
-.online {
-  color: #5ce6ad;
-  font-size: 12px;
+nav button{
+ flex-shrink:0;background:#17283c;color:#b9d9ee;
+ border:1px solid #29445e;padding:11px 15px;
+ border-radius:10px;font-size:13px;
 }
-
-nav {
-  display: flex;
-  gap: 8px;
-  padding: 12px;
-  overflow-x: auto;
-  background: #0d1524;
-  border-bottom: 1px solid #253550;
+nav button.active{background:#164b60;color:white;border-color:#36c9d5}
+main{padding:16px;max-width:1100px;margin:auto}
+.page{display:none}
+.page.active{display:block}
+h1{font-size:25px;margin:12px 0 5px}
+.subtitle{color:#8daabe;font-size:13px;margin-bottom:22px}
+.factory{
+ position:relative;
+ overflow:hidden;
+ padding:17px;
+ border:1px solid #24445f;
+ border-radius:18px;
+ background:
+ radial-gradient(ellipse at 50% 35%,#173d51 0%,transparent 65%),
+ linear-gradient(145deg,#12283a,#091321 70%);
+ box-shadow:0 15px 50px #0008;
 }
-
-nav button {
-  flex-shrink: 0;
-  background: transparent;
-  color: #aabbd3;
-  border: 1px solid #293b56;
-  padding: 10px 14px;
-  border-radius: 9px;
+.factory:before{
+ content:"";
+ position:absolute;inset:0;
+ background-image:
+ linear-gradient(#24465b22 1px,transparent 1px),
+ linear-gradient(90deg,#24465b22 1px,transparent 1px);
+ background-size:30px 30px;
+ pointer-events:none;
 }
-
-nav button.active {
-  background: #243e61;
-  color: white;
-  border-color: #63baff;
+.factory-title{
+ position:relative;text-align:center;
+ color:#6ee9ed;letter-spacing:3px;
+ font-size:12px;margin-bottom:18px;
 }
-
-main {
-  max-width: 1100px;
-  margin: auto;
-  padding: 22px;
+.floor{
+ position:relative;
+ display:grid;
+ grid-template-columns:repeat(2,minmax(0,1fr));
+ gap:12px;
 }
-
-h1 {
-  font-size: 27px;
-  margin-bottom: 6px;
+.station{
+ min-height:155px;
+ position:relative;
+ border:1px solid #31536a;
+ border-radius:13px;
+ background:linear-gradient(145deg,#1a3043,#101d2b);
+ display:flex;flex-direction:column;
+ align-items:center;justify-content:center;
+ text-align:center;padding:12px 6px;
+ box-shadow:inset 0 0 20px #1cabc011;
 }
-
-.muted {
-  color: #91a3bd;
-  font-size: 14px;
+.station.manager{
+ grid-column:1/-1;
+ min-height:205px;
+ background:linear-gradient(145deg,#17465a,#10283b);
+ border-color:#43c8d3;
+ box-shadow:inset 0 0 35px #22c8df20,0 0 20px #22bcd322;
 }
-
-.factory {
-  margin-top: 24px;
-  padding: 20px;
-  border: 1px solid #2b4567;
-  border-radius: 18px;
-  background: radial-gradient(ellipse at center, #193653, #111d32 48%, #0b1220);
-  box-shadow: 0 0 35px #102c4b55;
+.robot{
+ width:66px;height:58px;
+ background:linear-gradient(145deg,#e5f6ff,#8bbbd2);
+ border-radius:19px 19px 14px 14px;
+ position:relative;
+ margin-bottom:14px;
+ box-shadow:0 7px 18px #0007,0 0 15px #5ce7ed33;
 }
-
-.factory-title {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
+.manager .robot{width:83px;height:72px}
+.robot:before{
+ content:"";
+ position:absolute;left:12px;right:12px;top:14px;
+ height:23px;border-radius:9px;
+ background:#102b43;
+ box-shadow:inset 0 0 9px #07101c;
 }
-
-.floor {
-  margin-top: 22px;
-  min-height: 370px;
-  padding: 22px 12px;
-  border: 1px solid #385779;
-  border-radius: 15px;
-  background:
-    linear-gradient(90deg, transparent 49%, #31516c33 50%, transparent 51%),
-    linear-gradient(0deg, transparent 49%, #31516c33 50%, transparent 51%),
-    #101d30;
-  background-size: 45px 45px;
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 18px;
-  align-items: center;
+.robot:after{
+ content:"••";
+ white-space:pre;
+ position:absolute;top:12px;left:0;right:0;
+ color:#6af4ed;font-size:20px;letter-spacing:9px;
+ text-align:center;
 }
-
-.station {
-  min-height: 135px;
-  padding: 12px;
-  border: 1px solid #42658a;
-  border-radius: 13px;
-  background: #192c43ee;
-  text-align: center;
-  box-shadow: inset 0 0 20px #2d649122;
+.manager .robot:after{font-size:24px;top:13px}
+.robot .antenna{
+ position:absolute;width:4px;height:12px;
+ background:#59dbe5;top:-11px;left:31px;
 }
-
-.manager-station {
-  grid-column: 1 / -1;
-  background: linear-gradient(135deg, #203e5d, #15243a);
-  border-color: #59c9ff;
-  box-shadow: 0 0 20px #42bfff22;
+.station h3{font-size:14px;margin:0 0 5px}
+.station p{font-size:11px;color:#8eafc4;margin:0}
+.station .light{
+ width:6px;height:6px;border-radius:50%;
+ background:#58efbd;position:absolute;top:10px;right:11px;
+ box-shadow:0 0 9px #58efbd;
 }
-
-.robot {
-  width: 53px;
-  height: 49px;
-  margin: 8px auto;
-  border: 3px solid #a5d9ef;
-  border-radius: 15px;
-  background: linear-gradient(145deg, #d6f1ff, #668eac);
-  position: relative;
-  box-shadow: 0 0 15px #62caff66;
+.station.manager .robot{transform:scale(1.04)}
+.floor-footer{
+ position:relative;text-align:center;
+ color:#5c849e;font-size:10px;
+ padding-top:17px;letter-spacing:2px;
 }
-
-.robot::before {
-  content: "••";
-  position: absolute;
-  color: #1a4262;
-  font-size: 23px;
-  letter-spacing: 6px;
-  left: 10px;
-  top: 5px;
+.panel{
+ background:#111f30;border:1px solid #29445c;
+ border-radius:14px;padding:17px;margin:12px 0;
 }
-
-.robot::after {
-  content: "";
-  position: absolute;
-  width: 17px;
-  height: 3px;
-  border-radius: 4px;
-  background: #1a4262;
-  left: 15px;
-  bottom: 8px;
+.panel h3{margin-top:0}
+.muted{color:#8daabe;font-size:13px;line-height:1.6}
+.stat-grid{
+ display:grid;grid-template-columns:repeat(2,1fr);gap:10px;
 }
-
-.manager-robot {
-  width: 65px;
-  height: 59px;
-  border-color: #9bceff;
-  background: linear-gradient(145deg, #e4edff, #7895c5);
+.stat{
+ background:#14283b;border:1px solid #29445c;
+ border-radius:12px;padding:15px;
 }
-
-.manager-robot::before {
-  left: 16px;
-  top: 7px;
-  font-size: 25px;
-}
-
-.manager-robot::after {
-  left: 21px;
-  bottom: 10px;
-}
-
-.station h3 {
-  margin: 8px 0 5px;
-  font-size: 14px;
-}
-
-.station p {
-  margin: 0;
-  color: #a6bad2;
-  font-size: 11px;
-}
-
-.status {
-  display: inline-block;
-  margin-top: 8px;
-  font-size: 10px;
-  color: #69e6ad;
-}
-
-.dashboard {
-  display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 13px;
-  margin-top: 20px;
-}
-
-.panel {
-  padding: 18px;
-  border: 1px solid #263b58;
-  border-radius: 14px;
-  background: #111c2e;
-}
-
-.panel h3 {
-  margin-top: 0;
-  font-size: 14px;
-  color: #a9c9ec;
-}
-
-.big-number {
-  font-size: 27px;
-  font-weight: bold;
-}
-
-.section {
-  display: none;
-  margin-top: 22px;
-}
-
-.section.visible {
-  display: block;
-}
-
-.action-button {
-  border: 0;
-  padding: 11px 15px;
-  border-radius: 9px;
-  color: white;
-  background: #3979b7;
-  margin-top: 10px;
-  cursor: pointer;
-}
-
-.action-button:active {
-  transform: scale(.97);
-}
-
-footer {
-  text-align: center;
-  color: #657b98;
-  font-size: 11px;
-  padding: 30px;
-}
-
-@media (max-width: 500px) {
-  main { padding: 15px; }
-  .floor { padding: 12px 8px; gap: 10px; }
-  .station { padding: 9px 5px; }
+.stat strong{display:block;font-size:23px;color:#6de4e9}
+.stat span{font-size:11px;color:#9bb4c7}
+@media(min-width:700px){
+ .floor{grid-template-columns:repeat(3,minmax(0,1fr))}
+ .station.manager{grid-column:1/-1}
+ .station.manager{min-height:210px}
+ .stat-grid{grid-template-columns:repeat(4,1fr)}
 }
 </style>
 </head>
-<body>
 
+<body>
 <header>
-  <div class="logo">🤖 AI FACTORY</div>
-  <div class="online">● FACTORY ONLINE</div>
+ <div class="logo">🤖 AI FACTORY</div>
+ <div class="status">● SYSTEM ONLINE</div>
 </header>
 
 <nav>
-  <button class="active" onclick="openSection('home',this)">Factory Floor</button>
-  <button onclick="openSection('manager',this)">Manager</button>
-  <button onclick="openSection('projects',this)">Projects</button>
-  <button onclick="openSection('approvals',this)">Approvals</button>
-  <button onclick="openSection('settings',this)">Settings</button>
+ <button class="active" onclick="showPage('factory',this)">Factory Floor</button>
+ <button onclick="showPage('manager',this)">Manager</button>
+ <button onclick="showPage('projects',this)">Projects</button>
+ <button onclick="showPage('approvals',this)">Approvals</button>
+ <button onclick="showPage('settings',this)">Settings</button>
 </nav>
 
 <main>
 
-<section id="home" class="section visible">
-  <h1>Factory Command Center</h1>
-  <p class="muted">Welcome to your personal AI factory.</p>
+<section class="page active" id="factory">
+ <h1>Factory Floor</h1>
+ <p class="subtitle">Your miniature AI headquarters.</p>
 
-  <div class="factory">
-    <div class="factory-title">
-      <h2>🏭 Factory Floor</h2>
-      <span class="online">● Systems ready</span>
-    </div>
+ <div class="factory">
+  <div class="factory-title">✦ CENTRAL OPERATIONS COMPLEX ✦</div>
 
-    <p class="muted">Your AI departments and their workstations.</p>
+  <div class="floor">
 
-    <div class="floor">
-      <div class="station manager-station">
-        <div class="robot manager-robot"></div>
-        <h3>⭐ Factory Manager</h3>
-        <p>Central intelligence and coordination</p>
-        <span class="status">● IDLE</span>
-      </div>
+   <div class="station manager">
+    <div class="light"></div>
+    <div class="robot"><div class="antenna"></div></div>
+    <h3>FACTORY MANAGER</h3>
+    <p>Central intelligence · Supervising operations</p>
+   </div>
 
-      <div class="station">
-        <div class="robot"></div>
-        <h3>🎬 Creator</h3>
-        <p>Video production department</p>
-        <span class="status">● IDLE</span>
-      </div>
+   <div class="station">
+    <div class="light"></div>
+    <div class="robot"></div>
+    <h3>VIDEO STUDIO</h3>
+    <p>Creator · Video production</p>
+   </div>
 
-      <div class="station">
-        <div class="robot"></div>
-        <h3>💻 Developer</h3>
-        <p>Programming department</p>
-        <span class="status">● IDLE</span>
-      </div>
+   <div class="station">
+    <div class="light"></div>
+    <div class="robot"></div>
+    <h3>DEVELOPMENT LAB</h3>
+    <p>Developer · Building systems</p>
+   </div>
 
-      <div class="station">
-        <div class="robot"></div>
-        <h3>🔬 Researcher</h3>
-        <p>Research department</p>
-        <span class="status">● IDLE</span>
-      </div>
+   <div class="station">
+    <div class="light"></div>
+    <div class="robot"></div>
+    <h3>RESEARCH CENTER</h3>
+    <p>Researcher · Finding information</p>
+   </div>
 
-      <div class="station">
-        <div class="robot"></div>
-        <h3>🔍 Inspector</h3>
-        <p>Quality control department</p>
-        <span class="status">● IDLE</span>
-      </div>
-    </div>
+   <div class="station">
+    <div class="light"></div>
+    <div class="robot"></div>
+    <h3>QUALITY CONTROL</h3>
+    <p>Inspector · Checking results</p>
+   </div>
+
+   <div class="station">
+    <div class="light"></div>
+    <div class="robot"></div>
+    <h3>ENGINEERING</h3>
+    <p>Engineer · Improving systems</p>
+   </div>
+
   </div>
 
-  <div class="dashboard">
-    <div class="panel">
-      <h3>ACTIVE TASKS</h3>
-      <div class="big-number">0</div>
-      <p class="muted">No active tasks</p>
-    </div>
-
-    <div class="panel">
-      <h3>WAITING APPROVAL</h3>
-      <div class="big-number">0</div>
-      <p class="muted">Nothing awaiting approval</p>
-    </div>
+  <div class="floor-footer">
+   POWERED BY YOUR AI FACTORY
   </div>
+ </div>
 </section>
 
-<section id="manager" class="section">
-  <h1>Factory Manager</h1>
-  <p class="muted">Your central AI assistant.</p>
-  <div class="panel">
-    <div class="robot manager-robot"></div>
-    <h3>Manager is waiting for instructions.</h3>
-    <p class="muted">The AI connection has not been configured yet.</p>
-    <button class="action-button" onclick="alert('AI Manager connection will be added in a later stage.')">
-      Open Manager
-    </button>
-  </div>
+<section class="page" id="manager">
+ <h1>Factory Manager</h1>
+ <p class="subtitle">Your central AI coordinator.</p>
+ <div class="panel">
+  <h3>🤖 Manager's Office</h3>
+  <p class="muted">The Manager's AI connection has not been configured yet. This is where task planning, research, decisions and approvals will eventually happen.</p>
+ </div>
 </section>
 
-<section id="projects" class="section">
-  <h1>Projects</h1>
-  <div class="panel">
-    <h3>🎬 AI Video Generator</h3>
-    <p class="muted">Wan 2.1 video generation project.</p>
-    <span class="status">● BASELINE WORKING</span>
-  </div>
-  <div class="panel">
-    <h3>🏭 AI Factory Website</h3>
-    <p class="muted">Building the factory command center.</p>
-    <span class="status">● IN DEVELOPMENT</span>
-  </div>
+<section class="page" id="projects">
+ <h1>Projects</h1>
+ <p class="subtitle">Your factory's active projects.</p>
+ <div class="panel">
+  <h3>🎬 AI Video Generator</h3>
+  <p class="muted">Status: Development in progress</p>
+ </div>
+ <div class="panel">
+  <h3>🏭 AI Factory Website</h3>
+  <p class="muted">Status: Building the factory environment</p>
+ </div>
 </section>
 
-<section id="approvals" class="section">
-  <h1>Approval Center</h1>
-  <div class="panel">
-    <h3>Nothing needs your approval yet.</h3>
-    <p class="muted">Future important AI actions will appear here for your review.</p>
-  </div>
+<section class="page" id="approvals">
+ <h1>Approvals</h1>
+ <p class="subtitle">You remain in control of important decisions.</p>
+ <div class="panel">
+  <h3>✓ Approval Center</h3>
+  <p class="muted">Important Manager actions will appear here for your approval before execution. No real approval system is connected yet.</p>
+ </div>
 </section>
 
-<section id="settings" class="section">
-  <h1>Factory Settings</h1>
-  <div class="panel">
-    <h3>Factory configuration</h3>
-    <p class="muted">Security, AI connections, preferences and account settings will be developed here.</p>
-  </div>
+<section class="page" id="settings">
+ <h1>Settings</h1>
+ <p class="subtitle">Factory configuration.</p>
+ <div class="panel">
+  <h3>⚙ Factory Settings</h3>
+  <p class="muted">System configuration and AI connections will be added here later.</p>
+ </div>
 </section>
 
 </main>
 
-<footer>
-  AI FACTORY • YOUR PERSONAL AI WORKSPACE
-</footer>
-
 <script>
-function openSection(sectionId, button) {
-  document.querySelectorAll(".section").forEach(section => {
-    section.classList.remove("visible");
-  });
-
-  document.getElementById(sectionId).classList.add("visible");
-
-  document.querySelectorAll("nav button").forEach(item => {
-    item.classList.remove("active");
-  });
-
-  button.classList.add("active");
+function showPage(id,button){
+ document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+ document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+ document.getElementById(id).classList.add('active');
+ button.classList.add('active');
 }
 </script>
-
 </body>
 </html>
