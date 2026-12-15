@@ -27,6 +27,98 @@ RESPONSE STYLE
 - Be honest about uncertainty and current limitations.
 - If the user asks what you can do, distinguish what works now from what is planned for later.`;
 
+
+async function runAutonomousCycle(controller, env) {
+  if (!env.DB || !env.AI) {
+    console.error("Autonomous cycle skipped: DB or AI binding is missing.");
+    return;
+  }
+
+  const runId = "scheduled-" + String(controller.scheduledTime || Date.now());
+  const started = await env.DB.prepare(
+    "INSERT OR IGNORE INTO autonomous_runs (id, status, summary) VALUES (?, 'running', ?)"
+  ).bind(runId, "Bot 001 started its scheduled creative planning cycle.").run();
+
+  // A scheduled event can be retried. The run ID prevents duplicate work.
+  if (!started.meta || started.meta.changes === 0) return;
+
+  try {
+    const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        {
+          role: "system",
+          content: "You are Bot 001, the autonomous creative development manager for a small creator's original What If? storytelling YouTube channel. Generate exactly 3 distinct, original hypothetical story video concepts. Do not use copyrighted characters, franchises, or imitate a specific creator. Keep ideas feasible for a solo creator using free tools. Return ONLY valid JSON with one key, ideas, containing exactly 3 objects with string fields title, hook, concept, format. Do not claim research, production, or publishing was performed."
+        },
+        {
+          role: "user",
+          content: "Independently brainstorm three fresh What If? story concepts. Favor surprising consequences, clear escalation, strong visual storytelling, and an ending that pays off the premise. Avoid repeating generic premises. This is a creative planning cycle only; do not spend money, contact anyone, publish anything, or change external services."
+        }
+      ],
+      max_completion_tokens: 1000,
+      temperature: 0.85,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+
+    const raw = result?.response ?? result?.choices?.[0]?.message?.content ??
+      result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
+    if (typeof raw !== "string") throw new Error("AI returned an unexpected response format.");
+
+    const start = raw.indexOf("{");
+    const end = raw.lastIndexOf("}");
+    if (start < 0 || end <= start) throw new Error("AI did not return valid JSON.");
+    const parsed = JSON.parse(raw.slice(start, end + 1));
+    if (!Array.isArray(parsed.ideas)) throw new Error("AI response did not contain an ideas list.");
+
+    const ideas = parsed.ideas
+      .filter(item => item && typeof item.title === "string" &&
+        typeof item.hook === "string" && typeof item.concept === "string" &&
+        typeof item.format === "string")
+      .slice(0, 3)
+      .map(item => ({
+        title: item.title.trim().slice(0, 100),
+        hook: item.hook.trim().slice(0, 240),
+        concept: item.concept.trim().slice(0, 500),
+        format: item.format.trim().slice(0, 100)
+      }));
+
+    if (ideas.length !== 3 || ideas.some(item => !item.title || !item.concept)) {
+      throw new Error("AI returned fewer than three complete ideas.");
+    }
+
+    const statements = ideas.map(idea => env.DB.prepare(
+      "INSERT INTO ideas (id, title, description, category, status) VALUES (?, ?, ?, ?, 'new')"
+    ).bind(crypto.randomUUID(), idea.title, idea.concept + "\\nHook: " + idea.hook, idea.format));
+
+    statements.push(env.DB.prepare(
+      "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
+    ).bind(
+      crypto.randomUUID(),
+      "autonomous_brainstorm",
+      "Bot 001 completed a scheduled creative cycle and saved 3 new video concepts.",
+      JSON.stringify({ runId, count: ideas.length, titles: ideas.map(item => item.title) })
+    ));
+
+    statements.push(env.DB.prepare(
+      "UPDATE autonomous_runs SET status = 'completed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?"
+    ).bind("Generated and saved 3 original What If? video concepts.", runId));
+
+    await env.DB.batch(statements);
+  } catch (error) {
+    console.error("Bot 001 autonomous cycle failed:", error);
+    await env.DB.prepare(
+      "UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?"
+    ).bind("The scheduled cycle failed. Check Worker logs for details.", runId).run();
+    await env.DB.prepare(
+      "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
+    ).bind(
+      crypto.randomUUID(),
+      "autonomous_error",
+      "Bot 001 could not complete its scheduled creative cycle.",
+      JSON.stringify({ runId, error: String(error).slice(0, 500) })
+    ).run();
+  }
+}
+
 const json = (data, status = 200) =>
   new Response(JSON.stringify(data), {
     status,
@@ -34,6 +126,10 @@ const json = (data, status = 200) =>
   });
 
 export default {
+  async scheduled(controller, env, ctx) {
+    ctx.waitUntil(runAutonomousCycle(controller, env));
+  },
+
   async fetch(request, env) {
     const url = new URL(request.url);
 
