@@ -55,7 +55,7 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 </head>
 <body>
 <header><div class="brand"><div class="mark">✦</div><span>AI FACTORY</span></div><div class="status">WORLD BLUEPRINT</div></header>
-<nav aria-label="Main navigation"><button class="active" data-page="factory">Factory World</button><button data-page="manager">Manager</button><button data-page="projects">Projects</button><button data-page="approvals">Approvals</button><button data-page="settings">Settings</button></nav>
+<nav aria-label="Main navigation"><button class="active" data-page="factory">Factory World</button><button data-page="manager">Manager</button><button data-page="projects">Projects</button><button data-page="videoStudio">Video Studio</button><button data-page="approvals">Approvals</button><button data-page="settings">Settings</button></nav>
 <main>
 <section class="page active" id="factory">
 <div class="world-head"><div><h1>The Factory World</h1><p class="sub">A miniature headquarters, with four connected levels and one robot to start.</p></div><div class="tag">2D HYBRID ISOMETRIC · 001 BOT</div></div>
@@ -123,6 +123,19 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 </div>
 <div id="projectList" aria-live="polite"></div>
 <div class="panel"><h2>How this workspace works</h2><p>Projects and tasks are stored locally in this browser. Creating or completing a task updates your workspace only; it does not launch external jobs or change files.</p></div>
+</section>
+<section class="page" id="videoStudio">
+<h1>Video Idea Lab</h1><p class="sub">Brainstorm original video concepts with Bot 001, review the hooks and formats, and save the ideas worth developing.</p>
+<div class="panel">
+<h2>What kind of videos should we explore?</h2>
+<p>Describe a topic, channel direction, audience, or simply ask Bot 001 to surprise you with ideas.</p>
+<form id="ideaForm" style="display:grid;gap:9px;margin-top:10px">
+<textarea id="ideaPrompt" maxlength="700" rows="3" required placeholder="Example: Give me original What If? story ideas that could become engaging 8–10 minute YouTube videos." style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px"></textarea>
+<button id="ideaButton" type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Brainstorm video ideas</button>
+</form><div id="ideaPreview" aria-live="polite"></div>
+</div>
+<div class="panel"><h2>Saved video ideas</h2><p>Ideas you save stay in this browser. Saving an idea does not generate or publish a video.</p><div id="savedIdeas" aria-live="polite"></div></div>
+<div class="panel"><h2>Production pipeline status</h2><p>Idea development is the first stage. Script generation, visual and voice generation, video assembly, subtitles, quality checks, and publishing automation will be connected in later stages. No video-generation service is connected yet.</p></div>
 </section>
 <section class="page" id="approvals">
 <h1>Approval Center</h1><p class="sub">Review proposed actions and record your decision. Nothing is executed from this page yet.</p>
@@ -279,6 +292,30 @@ function renderProjects(){
       checkbox.addEventListener('change',()=>{task.done=checkbox.checked;if(saveWorkspaceData(PROJECTS_KEY,projects))renderProjects();});
       const text=document.createElement('span');text.textContent=task.text;row.append(checkbox,text);card.append(row);
     });
+    const improvementArea=document.createElement('div');improvementArea.style.marginTop='10px';
+    const improveButton=makeWorkspaceButton('Ask Bot 001 to improve this project',async()=>{
+      improveButton.disabled=true;improveButton.textContent='Reviewing project...';improvementArea.textContent='Bot 001 is reviewing this project and preparing suggested tasks.';
+      try{
+        const response=await fetch('/api/project-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:{name:project.name,goal:project.goal||'',tasks:(project.tasks||[]).map(task=>({text:task.text,done:!!task.done}))},memory:loadManagerMemory()})});
+        const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not prepare project suggestions.');
+        improvementArea.innerHTML='';
+        const preview=document.createElement('div');preview.className='workspace-card';
+        const why=document.createElement('p');why.textContent=data.reasoning||'Suggested additions for this project.';preview.append(why);
+        const list=document.createElement('ol');list.style.paddingLeft='22px';
+        data.additionalTasks.forEach(taskText=>{const li=document.createElement('li');li.textContent=taskText;li.style.margin='7px 0';li.style.fontSize='11px';list.append(li);});preview.append(list);
+        const note=document.createElement('p');note.textContent='Nothing changes until you approve. Approval only adds these tasks to this local project.';preview.append(note);
+        const approve=makeWorkspaceButton('Approve & Add Tasks',()=>{
+          if(!confirm('Add these suggested tasks to this project on this device? No external work will be performed.'))return;
+          const existing=new Set((project.tasks||[]).map(task=>task.text.trim().toLowerCase()));
+          data.additionalTasks.forEach((text,index)=>{if(!existing.has(text.trim().toLowerCase()))project.tasks.push({id:Date.now()+'-'+index+'-'+Math.random().toString(36).slice(2),text,done:false});});
+          if(saveWorkspaceData(PROJECTS_KEY,projects)){improvementArea.textContent='Approved. The suggested tasks have been added to this project.';renderProjects();}
+        },'primary');
+        const discard=makeWorkspaceButton('Discard Suggestions',()=>{improvementArea.textContent='Suggestions discarded. No project changes were made.';});
+        const buttons=document.createElement('div');buttons.className='workspace-row';buttons.append(approve,discard);preview.append(buttons);improvementArea.append(preview);
+      }catch(error){improvementArea.textContent=error.message;}
+      finally{improveButton.disabled=false;improveButton.textContent='Ask Bot 001 to improve this project';}
+    });
+    improvementArea.append(improveButton);card.append(improvementArea);
     const actions=document.createElement('div');actions.className='workspace-row';actions.style.marginTop='10px';
     actions.append(makeWorkspaceButton('Delete Project',()=>{if(confirm('Delete this project and its tasks from this device?')){projects=projects.filter(item=>item.id!==project.id);if(saveWorkspaceData(PROJECTS_KEY,projects))renderProjects();}},'danger'));
     card.append(actions);root.append(card);
@@ -333,6 +370,49 @@ document.getElementById('projectForm').addEventListener('submit',event=>{
   projects.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2),name,goal,tasks:[],createdAt:new Date().toISOString()});
   if(saveWorkspaceData(PROJECTS_KEY,projects)){event.target.reset();renderProjects();}
 });
+const VIDEO_IDEAS_KEY='ai-factory-video-ideas-v1';
+let savedIdeas=readWorkspaceData(VIDEO_IDEAS_KEY);
+let pendingIdeas=[];
+const ideaForm=document.getElementById('ideaForm');
+const ideaPrompt=document.getElementById('ideaPrompt');
+const ideaButton=document.getElementById('ideaButton');
+const ideaPreview=document.getElementById('ideaPreview');
+ideaForm.addEventListener('submit',async event=>{
+  event.preventDefault();const prompt=ideaPrompt.value.trim();if(!prompt)return;
+  ideaButton.disabled=true;ideaButton.textContent='Brainstorming...';ideaPreview.textContent='Bot 001 is developing original concepts. This may take a moment.';pendingIdeas=[];
+  try{
+    const response=await fetch('/api/ideas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,memory:loadManagerMemory()})});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'Bot 001 could not brainstorm ideas.');
+    pendingIdeas=data.ideas;renderIdeaPreview();
+  }catch(error){ideaPreview.textContent=error.message;}
+  finally{ideaButton.disabled=false;ideaButton.textContent='Brainstorm video ideas';}
+});
+function renderIdeaPreview(){
+  ideaPreview.innerHTML='';
+  pendingIdeas.forEach((idea,index)=>{
+    const card=document.createElement('article');card.className='workspace-card';
+    const title=document.createElement('h2');title.textContent=idea.title;card.append(title);
+    [['Opening hook',idea.hook],['Concept',idea.concept],['Format',idea.format]].forEach(([label,value])=>{const p=document.createElement('p');p.textContent=label+': '+value;card.append(p);});
+    const save=makeWorkspaceButton('Save this idea',()=>{
+      if(savedIdeas.some(item=>item.title===idea.title)){card.append(Object.assign(document.createElement('p'),{textContent:'This idea is already saved.'}));return;}
+      savedIdeas.unshift({...idea,id:Date.now()+'-'+index+'-'+Math.random().toString(36).slice(2),savedAt:new Date().toISOString()});
+      if(saveWorkspaceData(VIDEO_IDEAS_KEY,savedIdeas)){save.textContent='Saved';save.disabled=true;renderSavedIdeas();}
+    },'primary');card.append(save);ideaPreview.append(card);
+  });
+}
+function renderSavedIdeas(){
+  const root=document.getElementById('savedIdeas');root.innerHTML='';
+  if(!savedIdeas.length){const empty=document.createElement('div');empty.className='workspace-empty';empty.textContent='No saved ideas yet. Brainstorm above and save the concepts you like.';root.append(empty);return;}
+  savedIdeas.forEach(idea=>{
+    const card=document.createElement('article');card.className='workspace-card';
+    const title=document.createElement('h2');title.textContent=idea.title;card.append(title);
+    [['Opening hook',idea.hook],['Concept',idea.concept],['Format',idea.format]].forEach(([label,value])=>{const p=document.createElement('p');p.textContent=label+': '+value;card.append(p);});
+    card.append(makeWorkspaceButton('Remove saved idea',()=>{if(confirm('Remove this idea from saved ideas on this device?')){savedIdeas=savedIdeas.filter(item=>item.id!==idea.id);if(saveWorkspaceData(VIDEO_IDEAS_KEY,savedIdeas))renderSavedIdeas();}},'danger'));
+    root.append(card);
+  });
+}
+renderSavedIdeas();
+
 function renderApprovals(){
   const root=document.getElementById('approvalList');root.innerHTML='';
   if(!approvals.length){const empty=document.createElement('div');empty.className='workspace-empty';empty.textContent='No proposals yet. Add a proposal above when there is something to review.';root.append(empty);return;}
