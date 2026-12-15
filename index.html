@@ -1,0 +1,134 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI Factory</title>
+  <style>
+    * { box-sizing: border-box; }
+
+    body {
+      margin: 0;
+      font-family: Arial, sans-serif;
+      background: #090d18;
+      color: #eaf1ff;
+    }
+
+    header {
+      padding: 22px;
+      border-bottom: 1px solid #202b40;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+    }
+
+    .logo { font-size: 22px; font-weight: bold; }
+    .status { color: #69e6a5; font-size: 13px; }
+
+    main { padding: 24px; max-width: 1000px; margin: auto; }
+
+    h1 { font-size: 30px; margin-bottom: 8px; }
+    .subtitle { color: #8997b1; }
+
+    .factory {
+      margin-top: 28px;
+      padding: 24px;
+      border: 1px solid #263652;
+      border-radius: 18px;
+      background: linear-gradient(145deg, #151f35, #0d1424);
+    }
+
+    .robots {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 14px;
+      margin-top: 24px;
+    }
+
+    .robot {
+      flex: 1 1 130px;
+      padding: 20px 12px;
+      text-align: center;
+      background: #1b2941;
+      border: 1px solid #344765;
+      border-radius: 14px;
+    }
+
+    .face { font-size: 42px; }
+    .robot h3 { margin: 10px 0 5px; }
+    .robot p { color: #9baac2; font-size: 13px; }
+
+    button {
+      background: #6c75ff;
+      color: white;
+      border: 0;
+      border-radius: 10px;
+      padding: 12px 18px;
+      font-size: 15px;
+      cursor: pointer;
+    }
+
+    button:active { transform: scale(.97); }
+
+    .panel {
+      margin-top: 20px;
+      padding: 20px;
+      background: #111a2b;
+      border: 1px solid #263652;
+      border-radius: 14px;
+    }
+
+    #message { color: #9baac2; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="logo">🤖 AI FACTORY</div>
+    <div class="status">● SYSTEM ONLINE</div>
+  </header>
+
+  <main>
+    <h1>Welcome to your factory</h1>
+    <p class="subtitle">Your personal AI workspace starts here.</p>
+
+    <section class="factory">
+      <h2>🏭 Factory Floor</h2>
+      <p class="subtitle">Meet your factory robots.</p>
+
+      <div class="robots">
+        <div class="robot">
+          <div class="face">🤖</div>
+          <h3>Manager</h3>
+          <p>Central AI Manager</p>
+        </div>
+
+        <div class="robot">
+          <div class="face">🤖</div>
+          <h3>Creator</h3>
+          <p>Video Production</p>
+        </div>
+
+        <div class="robot">
+          <div class="face">🤖</div>
+          <h3>Developer</h3>
+          <p>Programming</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="panel">
+      <h2>Factory Control</h2>
+      <p id="message">Your factory is ready for its first task.</p>
+      <button onclick="showStatus()">Check Factory Status</button>
+    </section>
+  </main>
+
+  <script>
+    function showStatus() {
+      document.getElementById("message").textContent =
+        "Factory interface is working! More AI capabilities coming soon.";
+    }
+  </script>
+</body>
+</html>
