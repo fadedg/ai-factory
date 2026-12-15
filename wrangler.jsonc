@@ -12,6 +12,13 @@
   "ai": {
     "binding": "AI"
   },
+  "d1_databases": [
+    {
+      "binding": "DB",
+      "database_name": "ai-factory-db",
+      "database_id": "92b48979-b02c-4485-ae3c-505dd2e44331"
+    }
+  ],
   "ratelimits": [
     {
       "name": "CHAT_LIMITER",
