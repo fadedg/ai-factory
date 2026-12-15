@@ -85,9 +85,14 @@ export async function handleDiagnostics(request, env) {
       try { reportImages = report.images ? JSON.parse(report.images) : []; } catch { reportImages = []; }
       if (!Array.isArray(reportImages)) reportImages = [];
       const visualEvidence = [];
+      let framesInspected = 0;
+      let framesFailed = 0;
       for (const frame of reportImages.slice(0, 3)) {
         if (!frame || typeof frame.data !== "string" ||
-            !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(frame.data) || frame.data.length > 75000) continue;
+            !/^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(frame.data) || frame.data.length > 75000) {
+          framesFailed += 1;
+          continue;
+        }
         try {
           const visionResult = await env.AI.run("@cf/meta/llama-3.2-11b-vision-instruct", {
             messages: [
@@ -99,8 +104,15 @@ export async function handleDiagnostics(request, env) {
             temperature: 0.1
           });
           const description = extractText(visionResult);
-          if (typeof description === "string" && description.trim()) visualEvidence.push({ frame: String(frame.name || "unnamed frame").slice(0, 120), observations: description.trim().slice(0, 1500) });
+          if (typeof description === "string" && description.trim()) {
+            framesInspected += 1;
+            visualEvidence.push({ frame: String(frame.name || "unnamed frame").slice(0, 120), observations: description.trim().slice(0, 1500) });
+          } else {
+            framesFailed += 1;
+            visualEvidence.push({ frame: String(frame.name || "unnamed frame").slice(0, 120), observations: "Visual inspection returned no usable description." });
+          }
         } catch (visionError) {
+          framesFailed += 1;
           console.error("Frame visual inspection failed:", visionError);
           visualEvidence.push({ frame: String(frame.name || "unnamed frame").slice(0, 120), observations: "Visual inspection failed for this frame." });
         }
@@ -190,7 +202,7 @@ export async function handleDiagnostics(request, env) {
         report_id: report.id,
         status: "proposed",
         diagnosis,
-        visual_inspection: { frames_received: reportImages.length, frames_inspected: visualEvidence.length },
+        visual_inspection: { frames_received: reportImages.length, frames_inspected: framesInspected, frames_failed: framesFailed },
         note: "This is an unexecuted proposal. No notebook code was changed or run."
       });
     } catch (error) {
