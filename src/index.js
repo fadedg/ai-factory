@@ -1,3 +1,5 @@
+import { handleKaggleBridge } from "./kaggle-bridge.js";
+
 const SYSTEM_PROMPT = `You are Bot 001, the AI Manager of the user's personal AI Factory.
 
 PERSONALITY
@@ -132,6 +134,10 @@ export default {
 
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    // Authenticated Kaggle diagnostic bridge; unrelated routes continue below.
+    const kaggleResponse = await handleKaggleBridge(request, env);
+    if (kaggleResponse) return kaggleResponse;
 
     if (url.pathname === "/api/health" && request.method === "GET") {
       return json({ ok: true, service: "Bot 001 API", model: "@cf/google/gemma-4-26b-a4b-it" });
