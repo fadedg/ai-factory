@@ -1,185 +1,84 @@
 <!doctype html>
 <html lang="en">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111c">
-<title>AI Factory — Living Operations World</title>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#07111d"><title>AI Factory — Living Operations World</title>
 <style>
-:root{color-scheme:dark;--bg:#07111c;--panel:#0d1c2a;--line:#25445a;--cyan:#67e8ef;--blue:#63aef8;--violet:#b39aff;--muted:#9ab1c2;--text:#e8f5fb}
-*{box-sizing:border-box}
-body{margin:0;background:radial-gradient(ellipse at 50% -15%,#17384c 0,transparent 48%),var(--bg);color:var(--text);font-family:Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
-header{height:68px;padding:0 clamp(14px,3vw,34px);display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #244052;background:#091522eF;position:sticky;top:0;z-index:10;backdrop-filter:blur(12px)}
-.brand{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:.13em;font-size:14px}
-.brand-mark{width:34px;height:34px;border:1px solid #3a9cac;border-radius:10px;display:grid;place-items:center;color:var(--cyan);background:linear-gradient(145deg,#173d50,#102536);box-shadow:0 0 22px #35c5d52a}
-.status{font-size:11px;color:#7fe6c4;letter-spacing:.12em}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#64e5b6;margin-right:8px;box-shadow:0 0 10px #64e5b6}
-nav{display:flex;gap:7px;padding:10px clamp(12px,3vw,34px);overflow-x:auto;border-bottom:1px solid #1a3346;background:#0a1724}
-nav button{white-space:nowrap;border:1px solid transparent;border-radius:9px;padding:9px 13px;background:transparent;color:#a9c0cf;font:inherit;font-size:12px;cursor:pointer}
-nav button.active,nav button:hover{color:#e8fbff;background:#123247;border-color:#286477}
-main{max-width:1450px;margin:auto;padding:clamp(15px,3vw,30px)}
-.page{display:none}.page.active{display:block}
-h1{font-size:clamp(23px,3vw,32px);margin:0 0 6px;letter-spacing:-.03em}
-.sub{color:var(--muted);font-size:13px;margin:0 0 22px;line-height:1.5}
-.world-head{display:flex;justify-content:space-between;gap:16px;align-items:end;margin-bottom:16px;flex-wrap:wrap}
-.world-tag{font-size:10px;letter-spacing:.18em;color:#70dce7;border:1px solid #286174;border-radius:99px;padding:7px 10px;background:#0d2836}
-.world-shell{border:1px solid #2b4a60;border-radius:18px;overflow:hidden;background:linear-gradient(145deg,#112638,#091522 72%);box-shadow:0 24px 70px #0007;position:relative}
-.world-topline{height:35px;display:flex;align-items:center;justify-content:space-between;padding:0 15px;background:#102537;border-bottom:1px solid #315168;color:#9fc3d4;font-size:10px;letter-spacing:.16em}
-.world-topline span:last-child{color:#67d9e4}
-.factory{padding:16px;position:relative;background-image:linear-gradient(#2b53651c 1px,transparent 1px),linear-gradient(90deg,#2b53651c 1px,transparent 1px);background-size:28px 28px}
-.floor{display:grid;grid-template-columns:78px repeat(3,minmax(0,1fr));gap:8px;min-height:164px;margin-bottom:9px;position:relative}
-.floor:last-child{margin-bottom:0}
-.floor-label{border:1px solid #29485d;border-radius:10px;background:linear-gradient(180deg,#183246,#102334);display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;padding:8px}
-.floor-label b{font-size:22px;color:var(--cyan);line-height:1}.floor-label span{font-size:9px;color:#9ab7c8;letter-spacing:.1em;margin-top:7px;writing-mode:vertical-rl;transform:rotate(180deg)}
-.room{min-width:0;position:relative;overflow:hidden;border:1px solid #31546a;border-radius:10px;background:linear-gradient(180deg,#1a3548 0%,#12283a 62%,#0c1c2a 63%,#112638 100%);padding:11px 10px 10px;cursor:pointer;text-align:left;color:var(--text);font:inherit;display:flex;flex-direction:column;justify-content:space-between;isolation:isolate;transition:border-color .2s,transform .2s,box-shadow .2s}
-.room:before{content:"";position:absolute;inset:0 0 37% 0;background:repeating-linear-gradient(90deg,transparent 0 27px,#7dd8e70b 28px 29px),linear-gradient(180deg,#7bd8ef0c,transparent);z-index:-1}
-.room:after{content:"";height:4px;position:absolute;bottom:0;left:0;right:0;background:linear-gradient(90deg,#28637a,#54d7e4,#397b9c);opacity:.75}
-.room:hover,.room:focus-visible{border-color:#6ce7ef;box-shadow:0 0 0 1px #54d8e44a,0 0 25px #37bfd51e;transform:translateY(-2px);outline:none}
-.room-top{display:flex;justify-content:space-between;align-items:center;gap:5px}
-.room-code{font-size:9px;letter-spacing:.13em;color:#8eafc2}
-.lamp{width:6px;height:6px;border-radius:50%;background:#64e5b6;box-shadow:0 0 9px #64e5b6;flex:none}
-.room-title{font-size:clamp(11px,1.1vw,14px);font-weight:750;margin-top:5px;line-height:1.2}
-.room-desc{font-size:10px;color:#9ab5c6;margin-top:3px;line-height:1.35}
-.room-scene{height:58px;display:flex;align-items:end;justify-content:center;gap:8px;padding:0 3px;position:relative}
-.window{width:39px;height:32px;border:2px solid #39728a;border-radius:4px;background:linear-gradient(145deg,#173e58,#1a6680);box-shadow:inset 0 0 12px #52cfe52a;position:relative}
-.window:before,.window:after{content:"";position:absolute;background:#4a94aa55}.window:before{width:2px;top:0;bottom:0;left:50%}.window:after{height:2px;left:0;right:0;top:50%}
-.desk{width:48px;height:20px;border-radius:4px 4px 2px 2px;background:linear-gradient(#66899b,#34576b);position:relative;box-shadow:0 7px 0 -5px #83a8b8}
-.desk:before{content:"";position:absolute;width:31px;height:18px;left:8px;top:-20px;border:2px solid #6a9eb1;border-radius:3px;background:linear-gradient(135deg,#163e56,#0a1d2b);box-shadow:0 0 10px #49c9e52b}
-.desk:after{content:"";position:absolute;width:4px;height:9px;background:#47758a;bottom:-8px;left:8px;box-shadow:28px 0 #47758a}
-.server{width:21px;height:45px;border:1px solid #47748a;border-radius:4px;background:repeating-linear-gradient(180deg,#23475a 0 8px,#10293a 9px 12px);box-shadow:inset 0 0 9px #42d5e622;position:relative}
-.server:after{content:"";position:absolute;width:4px;height:4px;border-radius:50%;background:#5de7d0;top:5px;left:5px;box-shadow:0 10px #65bdf0,0 20px #5de7d0}
-.machine{width:54px;height:37px;border:2px solid #50788c;border-radius:7px 7px 3px 3px;background:linear-gradient(145deg,#31586d,#142b3b);position:relative;box-shadow:inset 0 0 12px #5bd9e522}
-.machine:before{content:"";position:absolute;width:23px;height:12px;left:13px;top:7px;border:1px solid #69dce4;background:#0d2838;box-shadow:0 0 9px #55d8e4}
-.machine:after{content:"";position:absolute;left:7px;right:7px;bottom:5px;height:3px;background:#6c9aab}
-.bot{width:31px;height:35px;border-radius:10px 10px 8px 8px;background:linear-gradient(145deg,#f1fbff,#87b9cc);position:relative;box-shadow:0 5px 9px #0007,0 0 13px #5ed9e51c;animation:bot-idle 3.8s ease-in-out infinite;flex:none}
-.bot:before{content:"";position:absolute;left:5px;right:5px;top:8px;height:12px;border-radius:5px;background:#102b40;box-shadow:inset 0 0 5px #000}
-.bot:after{content:"••";position:absolute;top:7px;left:0;right:0;text-align:center;color:#72f5ed;font-size:11px;letter-spacing:3px}
-.bot i{position:absolute;width:3px;height:7px;top:-6px;left:14px;background:#5fdbe7;border-radius:3px}
-.bot.alt{background:linear-gradient(145deg,#e6e2ff,#9a8bd4)}.bot.alt i{background:#b9a6ff}
-@keyframes bot-idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-3px)}}
-.room[data-kind="command"]{background:linear-gradient(180deg,#24475b,#16354a 62%,#102536 63%,#153448);border-color:#4d9aaa}
-.room[data-kind="command"] .room-scene{height:66px}
-.room[data-kind="command"] .bot{transform:scale(1.12);animation-duration:4.4s}
-.floor-structure{height:7px;margin:0 0 9px 86px;border-radius:0 0 5px 5px;background:linear-gradient(90deg,#1b4055,#527d90 20%,#274f65 50%,#527d90 80%,#1b4055);box-shadow:0 4px 9px #0008}
-.foundation{margin-left:86px;height:22px;border:1px solid #294b60;border-radius:0 0 8px 8px;background:linear-gradient(180deg,#203e51,#0b1c2a);box-shadow:0 12px 20px #0006}
-.world-legend{display:flex;gap:15px;flex-wrap:wrap;padding:12px 16px;border-top:1px solid #244257;background:#0c1b29;color:#9ab4c4;font-size:10px}
-.world-legend span:before{content:"";display:inline-block;width:6px;height:6px;border-radius:50%;background:#62e3bc;margin-right:6px;box-shadow:0 0 7px #62e3bc}
-.detail{margin-top:15px;border:1px solid #2a4b60;border-radius:13px;background:linear-gradient(145deg,#102537,#0b1926);padding:16px;min-height:104px}
-.detail h2{font-size:16px;margin:0 0 6px}.detail p{font-size:12px;color:#a5bdcb;line-height:1.6;margin:0}
-.detail .hint{color:#67dce6;font-size:10px;letter-spacing:.1em;margin-bottom:8px}
-.note{font-size:11px;color:#7f9cad;line-height:1.6;margin:13px 2px 0}
-.panel{border:1px solid #29475c;border-radius:13px;background:#0e1e2c;padding:17px;margin:12px 0}
-.panel h2{font-size:16px;margin:0 0 8px}.panel p{font-size:12px;color:#9ab1c2;line-height:1.6;margin:0}
-@media(max-width:680px){header{height:60px}.factory{padding:9px}.floor{grid-template-columns:42px repeat(3,minmax(0,1fr));gap:5px;min-height:140px;margin-bottom:6px}.floor-label{padding:4px}.floor-label b{font-size:17px}.floor-label span{font-size:8px}.room{padding:8px 5px 8px;min-height:140px}.room-title{font-size:10px}.room-desc{font-size:9px}.room-scene{height:48px;gap:4px}.window{width:27px;height:25px}.desk{transform:scale(.78)}.machine{transform:scale(.78)}.server{transform:scale(.8)}.bot{transform:scale(.82);transform-origin:bottom center}.room[data-kind="command"] .bot{transform:scale(.9)}.world-topline{font-size:8px;padding:0 9px}.world-legend{gap:9px;padding:10px;font-size:9px}.floor-structure,.foundation{margin-left:47px}}
+:root{color-scheme:dark;--bg:#07111d;--panel:#102334;--line:#294b61;--cyan:#72edf2;--blue:#6bb8ff;--violet:#b7a2ff;--muted:#9bb4c5;--text:#eaf7fc}
+*{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -12%,#1a4054 0,transparent 48%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
+header{height:64px;padding:0 22px;display:flex;align-items:center;justify-content:space-between;background:#091724ed;border-bottom:1px solid #29485b;position:sticky;top:0;z-index:5;backdrop-filter:blur(12px)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:850;letter-spacing:.16em;font-size:13px}.mark{width:34px;height:34px;border:1px solid #4ba6b8;border-radius:10px;display:grid;place-items:center;color:var(--cyan);background:linear-gradient(145deg,#1c4558,#102536);box-shadow:0 0 22px #4bd8e32b}
+.status{font-size:10px;color:#77e8c2;letter-spacing:.13em}.status:before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#70e8b8;margin-right:8px;box-shadow:0 0 9px #70e8b8}
+nav{display:flex;gap:6px;padding:9px 22px;overflow:auto;background:#0a1926;border-bottom:1px solid #203c50}nav button{white-space:nowrap;border:1px solid transparent;border-radius:8px;padding:9px 13px;background:transparent;color:#a8bfce;font:inherit;font-size:12px}nav button.active{background:#15374b;color:#eafaff;border-color:#36758a}
+main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:none}.page.active{display:block}h1{font-size:clamp(23px,3vw,32px);letter-spacing:-.03em;margin:0 0 5px}.sub{font-size:13px;color:var(--muted);margin:0 0 20px;line-height:1.5}
+.world-head{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:15px}.tag{border:1px solid #32677b;border-radius:99px;padding:7px 10px;color:#7ce4ed;background:#0d2938;font-size:9px;letter-spacing:.16em}
+.shell{border:1px solid #31556a;border-radius:17px;overflow:hidden;background:#0a1926;box-shadow:0 25px 70px #0008}.topline{display:flex;justify-content:space-between;padding:11px 15px;background:#102638;border-bottom:1px solid #315267;font-size:9px;letter-spacing:.16em;color:#a9c6d5}.topline span:last-child{color:#75e2e8}
+.world{padding:clamp(9px,2vw,19px);background:radial-gradient(ellipse at 50% 50%,#173448 0,transparent 70%),linear-gradient(#2c53651a 1px,transparent 1px),linear-gradient(90deg,#2c53651a 1px,transparent 1px);background-size:auto,26px 26px,26px 26px}
+.level{display:grid;grid-template-columns:72px repeat(3,minmax(0,1fr));gap:8px;min-height:174px;position:relative}.level-label{border:1px solid #31536a;border-radius:9px;background:linear-gradient(145deg,#1b3c50,#102536);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:5px}.level-label b{font-size:23px;color:var(--cyan)}.level-label span{font-size:8px;letter-spacing:.12em;color:#a9c2d1;writing-mode:vertical-rl;transform:rotate(180deg)}
+.room{position:relative;min-width:0;min-height:174px;text-align:left;color:var(--text);font:inherit;cursor:pointer;overflow:hidden;border:1px solid #3b6378;border-radius:8px;background:linear-gradient(180deg,#24475b 0%,#19384c 67%,#122b3d 68%,#183447 100%);padding:9px;display:flex;flex-direction:column;justify-content:space-between;box-shadow:inset 0 0 22px #65cde50a,0 7px 13px #0004;transition:.2s}
+.room:before{content:"";position:absolute;inset:0 0 33%;background:repeating-linear-gradient(90deg,transparent 0 31px,#a0e9f00c 32px 33px),linear-gradient(180deg,#85eaff12,transparent);pointer-events:none}
+.room:after{content:"";position:absolute;bottom:0;left:0;right:0;height:5px;background:linear-gradient(90deg,#244d62,#61dce7,#315f7b)}
+.room:hover,.room:focus-visible{outline:none;border-color:#83f3f1;box-shadow:0 0 0 1px #72edf255,0 0 24px #51d9e52b;transform:translateY(-2px)}
+.room-head,.room-copy,.scene{position:relative;z-index:1}.room-head{display:flex;justify-content:space-between;align-items:center}.code{font-size:8px;letter-spacing:.13em;color:#a3c4d4}.light{width:6px;height:6px;border-radius:50%;background:#72e9bd;box-shadow:0 0 8px #72e9bd}.room-name{font-size:clamp(10px,1vw,13px);font-weight:800;margin-top:5px;line-height:1.15}.room-desc{font-size:9px;color:#a9c3d1;margin-top:4px;line-height:1.3}
+.scene{height:75px;display:flex;align-items:end;justify-content:center;gap:7px;padding-bottom:3px;position:relative}.scene:after{content:"";position:absolute;bottom:2px;left:8%;right:8%;height:8px;border-radius:50%;background:#06121c88;filter:blur(5px)}
+.glass{width:38px;height:36px;border:2px solid #51879a;border-radius:3px;background:linear-gradient(145deg,#19415a,#24718a);box-shadow:inset 0 0 13px #67e6f12b;position:relative}.glass:before{content:"";position:absolute;top:0;bottom:0;left:50%;width:2px;background:#75c8d566}.glass:after{content:"";position:absolute;left:0;right:0;top:50%;height:2px;background:#75c8d566}
+.console{width:49px;height:22px;border-radius:4px;background:linear-gradient(#7899a7,#365c70);position:relative;box-shadow:0 4px 0 -2px #9abac6}.console:before{content:"";position:absolute;left:8px;top:-22px;width:32px;height:19px;border:2px solid #74a7b8;border-radius:3px;background:linear-gradient(135deg,#16415a,#091b2a);box-shadow:0 0 12px #57d7e32c}.console:after{content:"";position:absolute;left:10px;top:-16px;width:5px;height:3px;background:#7df1e9;box-shadow:8px 0 #7df1e9,16px 0 #7df1e9}
+.rack{width:22px;height:57px;border:1px solid #578196;border-radius:4px;background:repeating-linear-gradient(180deg,#315b70 0 9px,#102b3c 10px 14px);position:relative;box-shadow:inset 0 0 12px #5de3e51c}.rack:after{content:"";position:absolute;left:5px;top:6px;width:4px;height:4px;border-radius:50%;background:#72f0cf;box-shadow:0 12px #69c9ff,0 24px #72f0cf,0 36px #69c9ff}
+.machine{width:57px;height:43px;border:2px solid #60879a;border-radius:7px 7px 3px 3px;background:linear-gradient(145deg,#3d6679,#142f40);position:relative;box-shadow:inset 0 0 12px #63dfe523}.machine:before{content:"";position:absolute;left:15px;top:7px;width:24px;height:15px;border:1px solid #72e6ed;background:#0a2638;box-shadow:0 0 10px #57d7e4}.machine:after{content:"";position:absolute;left:7px;right:7px;bottom:6px;height:3px;background:#7ba8b8}
+.bot{width:37px;height:43px;flex:none;position:relative;border-radius:12px 12px 10px 10px;background:linear-gradient(145deg,#f5fdff,#9bc5d4 65%,#648fa3);border:1px solid #c6f5f8;box-shadow:0 7px 12px #0008,0 0 18px #5be7ed35;animation:idle 3.5s ease-in-out infinite;z-index:2}
+.bot:before{content:"";position:absolute;left:6px;right:6px;top:10px;height:15px;border-radius:6px;background:#102d42;border:1px solid #39728b;box-shadow:inset 0 0 8px #000}
+.bot:after{content:"••";position:absolute;top:9px;left:0;right:0;text-align:center;color:#75fff0;font-size:14px;letter-spacing:4px;text-shadow:0 0 7px #72fff3}
+.bot .antenna{position:absolute;left:17px;top:-9px;width:3px;height:10px;background:#70e7ed;border-radius:4px}.bot .antenna:after{content:"";position:absolute;top:-4px;left:-2px;width:7px;height:7px;border-radius:50%;background:#8ffff4;box-shadow:0 0 9px #71fff4}
+.bot .arm{position:absolute;top:22px;width:6px;height:17px;border-radius:5px;background:#8bb8c8}.bot .arm.left{left:-5px;transform:rotate(12deg)}.bot .arm.right{right:-5px;transform:rotate(-12deg)}.bot .feet{position:absolute;bottom:-5px;left:7px;width:8px;height:7px;border-radius:2px;background:#527d91;box-shadow:14px 0 #527d91}
+.bot .badge{position:absolute;right:-4px;bottom:3px;width:11px;height:11px;border-radius:50%;background:#9e8bff;border:2px solid #c8bdff}
+@keyframes idle{0%,100%{transform:translateY(0)}50%{transform:translateY(-4px)}}
+.command{border-color:#4d9cad;background:linear-gradient(180deg,#2a5267,#1b4056 67%,#153247 68%,#1b3d52)}.command .bot{transform:scale(1.12);transform-origin:bottom center}
+.bridge{height:9px;margin:0 0 8px 80px;border-radius:2px;background:linear-gradient(90deg,#19384c,#60889a 18%,#294f65 50%,#60889a 82%,#19384c);box-shadow:0 5px 10px #0008;position:relative}.bridge:after{content:"";position:absolute;left:8%;right:8%;top:2px;height:1px;background:#a0dce755}
+.base{height:18px;margin-left:80px;border:1px solid #315267;border-radius:0 0 8px 8px;background:linear-gradient(#284b5e,#0c1e2c);box-shadow:0 10px 18px #0008}
+.legend{display:flex;gap:15px;flex-wrap:wrap;padding:12px 15px;border-top:1px solid #29475b;background:#0d1d2a;font-size:10px;color:#a2bdcc}.legend i{display:inline-block;width:6px;height:6px;border-radius:50%;background:#72e9bd;box-shadow:0 0 7px #72e9bd;margin-right:6px}
+.detail,.panel{border:1px solid #2c4d62;border-radius:12px;background:linear-gradient(145deg,#11283a,#0b1a27);padding:16px;margin-top:14px}.hint{font-size:9px;letter-spacing:.16em;color:#72e4ed;margin-bottom:7px}.detail h2,.panel h2{font-size:15px;margin:0 0 6px}.detail p,.panel p{font-size:12px;line-height:1.6;color:#a5bdcb;margin:0}.note{font-size:10px;color:#809bad;line-height:1.6;margin:12px 2px}
+@media(max-width:650px){header{height:58px;padding:0 13px}nav{padding:8px 10px}nav button{padding:8px 10px;font-size:11px}.world{padding:7px}.level{grid-template-columns:39px repeat(3,minmax(0,1fr));gap:4px;min-height:146px}.level-label b{font-size:17px}.level-label span{font-size:7px}.room{min-height:146px;padding:7px 5px}.room-name{font-size:9px}.room-desc{font-size:8px}.scene{height:61px;gap:3px}.glass{width:25px;height:27px}.console{transform:scale(.76)}.machine{transform:scale(.76)}.rack{transform:scale(.78)}.bot{transform:scale(.83);transform-origin:bottom center}.bridge,.base{margin-left:43px}.topline{font-size:7px;padding:10px}.legend{font-size:9px;gap:9px}}
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header>
- <div class="brand"><div class="brand-mark">✦</div><span>AI FACTORY</span></div>
- <div class="status">WORLD BLUEPRINT</div>
-</header>
-<nav aria-label="Main navigation">
- <button class="active" data-page="factory">Factory World</button>
- <button data-page="manager">Manager</button>
- <button data-page="projects">Projects</button>
- <button data-page="approvals">Approvals</button>
- <button data-page="settings">Settings</button>
-</nav>
+<header><div class="brand"><div class="mark">✦</div><span>AI FACTORY</span></div><div class="status">WORLD BLUEPRINT</div></header>
+<nav aria-label="Main navigation"><button class="active" data-page="factory">Factory World</button><button data-page="manager">Manager</button><button data-page="projects">Projects</button><button data-page="approvals">Approvals</button><button data-page="settings">Settings</button></nav>
 <main>
 <section class="page active" id="factory">
- <div class="world-head"><div><h1>The Factory World</h1><p class="sub">A first look at the four-level home of your AI teams.</p></div><div class="world-tag">2D CUTAWAY · FOUR LEVELS</div></div>
- <div class="world-shell">
-  <div class="world-topline"><span>✦ CENTRAL OPERATIONS COMPLEX</span><span>FACTORY BLUEPRINT / 001</span></div>
-  <div class="factory">
-   <div class="floor">
-    <div class="floor-label"><b>04</b><span>COMMAND</span></div>
-    <button class="room" data-kind="command" data-title="Manager Headquarters" data-desc="The central AI Manager's office, operations wall, planning desk and your approval hub. The Manager will coordinate teams here, but consequential actions will always require your explicit approval.">
-     <div class="room-top"><span class="room-code">HQ · 04-A</span><i class="lamp"></i></div><div><div class="room-title">MANAGER HQ</div><div class="room-desc">Central command · Planning</div></div>
-     <div class="room-scene"><div class="window"></div><div class="desk"></div><div class="bot"><i></i></div></div>
-    </button>
-    <button class="room" data-kind="command" data-title="Operations & Approval Room" data-desc="A future control room for reviewing plans, monitoring work and approving important actions before the Manager can carry them out.">
-     <div class="room-top"><span class="room-code">OPS · 04-B</span><i class="lamp"></i></div><div><div class="room-title">OPERATIONS</div><div class="room-desc">Live overview · Decisions</div></div>
-     <div class="room-scene"><div class="window"></div><div class="machine"></div><div class="bot alt"><i></i></div></div>
-    </button>
-    <button class="room" data-kind="command" data-title="Planning Observatory" data-desc="A space for mapping projects, assigning tasks and seeing how work moves between departments.">
-     <div class="room-top"><span class="room-code">PLAN · 04-C</span><i class="lamp"></i></div><div><div class="room-title">PLANNING DECK</div><div class="room-desc">Projects · Task routing</div></div>
-     <div class="room-scene"><div class="window"></div><div class="desk"></div><div class="bot"><i></i></div></div>
-    </button>
-   </div>
-   <div class="floor-structure"></div>
-   <div class="floor">
-    <div class="floor-label"><b>03</b><span>INTELLIGENCE</span></div>
-    <button class="room" data-title="Research Center" data-desc="Research agents will gather information, compare sources and prepare useful findings for the Manager and other departments.">
-     <div class="room-top"><span class="room-code">R&D · 03-A</span><i class="lamp"></i></div><div><div class="room-title">RESEARCH</div><div class="room-desc">Discovery · Analysis</div></div>
-     <div class="room-scene"><div class="window"></div><div class="desk"></div><div class="bot"><i></i></div></div>
-    </button>
-    <button class="room" data-title="Development Lab" data-desc="Development agents will write, test and maintain the software that powers your projects and the factory itself.">
-     <div class="room-top"><span class="room-code">DEV · 03-B</span><i class="lamp"></i></div><div><div class="room-title">DEVELOPMENT LAB</div><div class="room-desc">Software · Prototyping</div></div>
-     <div class="room-scene"><div class="window"></div><div class="desk"></div><div class="bot alt"><i></i></div></div>
-    </button>
-    <button class="room" data-title="Engineering Workshop" data-desc="Engineering agents will improve systems, connect tools and help keep the factory's technical infrastructure working.">
-     <div class="room-top"><span class="room-code">ENG · 03-C</span><i class="lamp"></i></div><div><div class="room-title">ENGINEERING</div><div class="room-desc">Systems · Integrations</div></div>
-     <div class="room-scene"><div class="window"></div><div class="machine"></div><div class="bot"><i></i></div></div>
-    </button>
-   </div>
-   <div class="floor-structure"></div>
-   <div class="floor">
-    <div class="floor-label"><b>02</b><span>PRODUCTION</span></div>
-    <button class="room" data-title="Video Production Studio" data-desc="Video agents will help develop concepts, scripts, scenes and finished video projects.">
-     <div class="room-top"><span class="room-code">VID · 02-A</span><i class="lamp"></i></div><div><div class="room-title">VIDEO STUDIO</div><div class="room-desc">Scripts · Video creation</div></div>
-     <div class="room-scene"><div class="window"></div><div class="machine"></div><div class="bot"><i></i></div></div>
-    </button>
-    <button class="room" data-title="Animation Workshop" data-desc="Animation agents will work on characters, motion, visual sequences and scene assembly.">
-     <div class="room-top"><span class="room-code">ANI · 02-B</span><i class="lamp"></i></div><div><div class="room-title">ANIMATION</div><div class="room-desc">Characters · Motion</div></div>
-     <div class="room-scene"><div class="window"></div><div class="desk"></div><div class="bot alt"><i></i></div></div>
-    </button>
-    <button class="room" data-title="Quality Control" data-desc="Quality agents will review outputs, check requirements and flag issues for correction before work is delivered.">
-     <div class="room-top"><span class="room-code">QC · 02-C</span><i class="lamp"></i></div><div><div class="room-title">QUALITY CONTROL</div><div class="room-desc">Review · Testing</div></div>
-     <div class="room-scene"><div class="window"></div><div class="desk"></div><div class="bot"><i></i></div></div>
-    </button>
-   </div>
-   <div class="floor-structure"></div>
-   <div class="floor">
-    <div class="floor-label"><b>01</b><span>INFRASTRUCTURE</span></div>
-    <button class="room" data-title="Server Core" data-desc="The server room represents the compute and hosting layer. Later, we can connect real services and show their actual status here.">
-     <div class="room-top"><span class="room-code">SYS · 01-A</span><i class="lamp"></i></div><div><div class="room-title">SERVER CORE</div><div class="room-desc">Compute · Hosting</div></div>
-     <div class="room-scene"><div class="server"></div><div class="server"></div><div class="server"></div></div>
-    </button>
-    <button class="room" data-title="Data Processing" data-desc="This room represents the data pipelines and shared information that help departments exchange work.">
-     <div class="room-top"><span class="room-code">DATA · 01-B</span><i class="lamp"></i></div><div><div class="room-title">DATA PROCESSING</div><div class="room-desc">Pipelines · Storage</div></div>
-     <div class="room-scene"><div class="server"></div><div class="machine"></div><div class="server"></div></div>
-    </button>
-    <button class="room" data-title="Power & Network" data-desc="The foundation for network connections, system health and the services that keep the factory available.">
-     <div class="room-top"><span class="room-code">NET · 01-C</span><i class="lamp"></i></div><div><div class="room-title">POWER & NETWORK</div><div class="room-desc">Connectivity · Health</div></div>
-     <div class="room-scene"><div class="machine"></div><div class="server"></div><div class="machine"></div></div>
-    </button>
-   </div>
-   <div class="foundation"></div>
-  </div>
-  <div class="world-legend"><span>Department spaces</span><span>Illustrative robot characters</span><span>Selectable rooms</span></div>
- </div>
- <div class="detail" id="room-detail" aria-live="polite"><div class="hint">FACTORY DIRECTORY</div><h2>Explore a department</h2><p>Tap any room in the factory to learn what that team will eventually do.</p></div>
- <p class="note">Blueprint stage: this is the visual foundation. The robot figures and indicator lights are currently illustrative only; no AI agents or live department activity are connected yet.</p>
+<div class="world-head"><div><h1>The Factory World</h1><p class="sub">A miniature headquarters, with four connected levels and one robot to start.</p></div><div class="tag">2D HYBRID ISOMETRIC · 001 BOT</div></div>
+<div class="shell"><div class="topline"><span>✦ CENTRAL OPERATIONS COMPLEX</span><span>FOUNDATION BUILD / 001</span></div><div class="world">
+<div class="level"><div class="level-label"><b>04</b><span>COMMAND</span></div>
+<button class="room command" data-title="Manager Headquarters" data-desc="This is Bot 001's home: a central command office with its own console, status displays and planning space. The AI Manager will coordinate the factory from here. It must ask for your approval before taking consequential actions."><div class="room-head"><span class="code">HQ · 04-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">MANAGER HQ</div><div class="room-desc">Bot 001 · Central command</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="bot"><i class="antenna"></i><i class="arm left"></i><i class="arm right"></i><i class="feet"></i><i class="badge"></i></div></div></button>
+<button class="room" data-title="Operations & Approval Room" data-desc="A future control room for reviewing proposed plans, monitoring work and presenting approval requests. It is currently an illustrated room, not a live workflow."><div class="room-head"><span class="code">OPS · 04-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">OPERATIONS</div><div class="room-desc">Monitoring · Approvals</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
+<button class="room" data-title="Planning Observatory" data-desc="A future space for mapping projects, breaking work into tasks and deciding which department should handle each job."><div class="room-head"><span class="code">PLAN · 04-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">PLANNING DECK</div><div class="room-desc">Projects · Task routing</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button></div>
+<div class="bridge"></div>
+<div class="level"><div class="level-label"><b>03</b><span>INTELLIGENCE</span></div>
+<button class="room" data-title="Research Center" data-desc="A future department for gathering information, checking sources and preparing research for projects."><div class="room-head"><span class="code">R&D · 03-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">RESEARCH</div><div class="room-desc">Discovery · Analysis</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
+<button class="room" data-title="Development Lab" data-desc="A future department for writing, testing and maintaining software used by your projects and the factory."><div class="room-head"><span class="code">DEV · 03-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">DEVELOPMENT LAB</div><div class="room-desc">Software · Prototypes</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
+<button class="room" data-title="Engineering Workshop" data-desc="A future department for system improvements, tool connections and technical problem-solving."><div class="room-head"><span class="code">ENG · 03-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">ENGINEERING</div><div class="room-desc">Systems · Integrations</div></div><div class="scene"><div class="glass"></div><div class="machine"></div><div class="machine"></div></div></button></div>
+<div class="bridge"></div>
+<div class="level"><div class="level-label"><b>02</b><span>PRODUCTION</span></div>
+<button class="room" data-title="Video Production Studio" data-desc="A future department for developing concepts, writing scripts, assembling scenes and producing videos."><div class="room-head"><span class="code">VID · 02-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">VIDEO STUDIO</div><div class="room-desc">Scripts · Video creation</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
+<button class="room" data-title="Animation Workshop" data-desc="A future department for character design, motion, visual sequences and scene assembly."><div class="room-head"><span class="code">ANI · 02-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">ANIMATION</div><div class="room-desc">Characters · Motion</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
+<button class="room" data-title="Quality Control" data-desc="A future department for reviewing work, checking requirements and flagging issues before delivery."><div class="room-head"><span class="code">QC · 02-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">QUALITY CONTROL</div><div class="room-desc">Review · Testing</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button></div>
+<div class="bridge"></div>
+<div class="level"><div class="level-label"><b>01</b><span>INFRASTRUCTURE</span></div>
+<button class="room" data-title="Server Core" data-desc="The infrastructure level represents compute and hosting. Later we can connect real services and show their actual status."><div class="room-head"><span class="code">SYS · 01-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">SERVER CORE</div><div class="room-desc">Compute · Hosting</div></div><div class="scene"><div class="rack"></div><div class="rack"></div><div class="rack"></div></div></button>
+<button class="room" data-title="Data Processing" data-desc="A future space for shared information, storage and data pipelines between departments."><div class="room-head"><span class="code">DATA · 01-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">DATA PROCESSING</div><div class="room-desc">Pipelines · Storage</div></div><div class="scene"><div class="rack"></div><div class="machine"></div><div class="rack"></div></div></button>
+<button class="room" data-title="Power & Network" data-desc="The foundation for network connections, system health and the services that keep the factory available."><div class="room-head"><span class="code">NET · 01-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">POWER & NETWORK</div><div class="room-desc">Connectivity · Health</div></div><div class="scene"><div class="machine"></div><div class="rack"></div><div class="machine"></div></div></button></div>
+<div class="base"></div></div><div class="legend"><span><i></i>Bot 001 · AI Manager</span><span><i></i>Future department spaces</span><span><i></i>Tap a room for details</span></div></div>
+<div class="detail" id="detail" aria-live="polite"><div class="hint">FACTORY DIRECTORY</div><h2>Meet Bot 001</h2><p>Your first robot lives in Manager HQ. The other rooms are being built as spaces for future agents—we'll add those robots one at a time.</p></div>
+<p class="note">Visual foundation only: Bot 001 is currently a CSS illustration, not a connected AI agent. The rooms and indicator lights are placeholders until we connect real systems. Important actions will always remain under your control.</p>
 </section>
-<section class="page" id="manager"><h1>Manager</h1><p class="sub">The central coordinator for the factory.</p><div class="panel"><h2>Manager headquarters</h2><p>The command room is part of the blueprint. The AI Manager is not connected yet. When it is, consequential actions will require your explicit in-app approval.</p></div></section>
-<section class="page" id="projects"><h1>Projects</h1><p class="sub">Work managed across the factory.</p><div class="panel"><h2>AI Factory website</h2><p>Current focus: building the illustrated 2D environment. This page is a planning placeholder, not a live task tracker.</p></div></section>
-<section class="page" id="approvals"><h1>Approvals</h1><p class="sub">You remain in control of important decisions.</p><div class="panel"><h2>Approval center</h2><p>No approval workflow is connected yet. The future Manager must wait for your explicit approval before consequential actions.</p></div></section>
-<section class="page" id="settings"><h1>Settings</h1><p class="sub">Factory configuration.</p><div class="panel"><h2>System setup</h2><p>AI connections, agent configuration and preferences will be added in later stages.</p></div></section>
+<section class="page" id="manager"><h1>Manager</h1><p class="sub">Bot 001 — the first member of the factory.</p><div class="panel"><h2>Manager headquarters</h2><p>Bot 001 will eventually coordinate the departments, organize tasks and communicate with you. It will never carry out consequential actions without your explicit approval.</p></div></section>
+<section class="page" id="projects"><h1>Projects</h1><p class="sub">Work managed across the factory.</p><div class="panel"><h2>Current project</h2><p>Build the detailed 2D factory world, then bring Bot 001 to life before adding more agents.</p></div></section>
+<section class="page" id="approvals"><h1>Approvals</h1><p class="sub">You remain in control of important decisions.</p><div class="panel"><h2>Approval center</h2><p>The approval workflow is not connected yet. It will be required before the Manager can perform consequential actions.</p></div></section>
+<section class="page" id="settings"><h1>Settings</h1><p class="sub">Factory configuration.</p><div class="panel"><h2>System setup</h2><p>Agent connections, model settings and preferences will be added in later stages.</p></div></section>
 </main>
 <script>
-const navButtons=document.querySelectorAll('nav button');
-navButtons.forEach(button=>button.addEventListener('click',()=>{
- document.querySelectorAll('.page').forEach(page=>page.classList.remove('active'));
- navButtons.forEach(item=>item.classList.remove('active'));
- document.getElementById(button.dataset.page).classList.add('active');
- button.classList.add('active');
-}));
-document.querySelectorAll('.room').forEach(room=>room.addEventListener('click',()=>{
- const detail=document.getElementById('room-detail');
- detail.innerHTML='<div class="hint">DEPARTMENT DETAILS</div><h2></h2><p></p>';
- detail.querySelector('h2').textContent=room.dataset.title;
- detail.querySelector('p').textContent=room.dataset.desc;
-}));
+const tabs=document.querySelectorAll('nav button');
+tabs.forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));tabs.forEach(t=>t.classList.remove('active'));document.getElementById(tab.dataset.page).classList.add('active');tab.classList.add('active')}));
+document.querySelectorAll('.room').forEach(room=>room.addEventListener('click',()=>{const d=document.getElementById('detail');d.innerHTML='<div class="hint">ROOM DETAILS</div><h2></h2><p></p>';d.querySelector('h2').textContent=room.dataset.title;d.querySelector('p').textContent=room.dataset.desc}));
 </script>
-</body>
-</html>
+</body></html>
