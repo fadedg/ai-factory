@@ -3,187 +3,840 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>AI Factory Headquarters</title>
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AI FACTORY — Headquarters</title>
+
 <style>
-*{box-sizing:border-box}
-body{margin:0;background:#050713;color:white;font-family:Arial}
-header{position:absolute;top:0;left:0;z-index:2;padding:18px}
-h2{font-size:17px;letter-spacing:3px;margin:0}
-p{font-size:11px;color:#68cde9;letter-spacing:2px}
-#scene{width:100vw;height:100dvh}
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  overflow: hidden;
+  background: #050711;
+  color: #dffaff;
+  font-family: Arial, sans-serif;
+}
+
+#scene {
+  position: fixed;
+  inset: 0;
+}
+
+#header {
+  position: fixed;
+  top: 16px;
+  left: 16px;
+  z-index: 5;
+  pointer-events: none;
+}
+
+#header h1 {
+  margin: 0;
+  font-size: 19px;
+  letter-spacing: 4px;
+  color: #8df5ff;
+  text-shadow: 0 0 14px #00cfff;
+}
+
+#header p {
+  margin: 7px 0 0;
+  font-size: 10px;
+  letter-spacing: 2px;
+  color: #8296b5;
+}
+
+#controls {
+  position: fixed;
+  bottom: 18px;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 5;
+  display: flex;
+  gap: 8px;
+}
+
+button {
+  background: rgba(5, 15, 30, .88);
+  color: #8df5ff;
+  border: 1px solid #168da8;
+  border-radius: 7px;
+  padding: 11px 15px;
+  font-size: 11px;
+  letter-spacing: 1px;
+}
+
+button:active {
+  background: #123b50;
+}
+
+#hint {
+  position: fixed;
+  right: 14px;
+  top: 18px;
+  z-index: 5;
+  color: #8296b5;
+  font-size: 10px;
+  text-align: right;
+  line-height: 1.7;
+  pointer-events: none;
+}
+
+#loading {
+  position: fixed;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  background: #050711;
+  color: #8df5ff;
+  z-index: 10;
+  font-size: 13px;
+  letter-spacing: 3px;
+}
+
+#error {
+  display: none;
+  position: fixed;
+  left: 12px;
+  right: 12px;
+  bottom: 75px;
+  z-index: 20;
+  padding: 12px;
+  background: #36111b;
+  color: #ffb5c3;
+  font-size: 12px;
+  border-radius: 8px;
+  overflow-wrap: anywhere;
+}
 </style>
+
+<script type="importmap">
+{
+  "imports": {
+    "three": "https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js",
+    "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/"
+  }
+}
+</script>
 </head>
+
 <body>
-<header>
-<h2>AI FACTORY // HEADQUARTERS</h2>
-<p>FOUR-LEVEL CYBERPUNK COMPLEX</p>
-</header>
+
 <div id="scene"></div>
 
+<div id="loading">INITIALIZING AI FACTORY...</div>
+
+<div id="header">
+  <h1>AI FACTORY</h1>
+  <p>HEADQUARTERS // MAIN FACILITY</p>
+</div>
+
+<div id="hint">
+  DRAG TO ROTATE<br>
+  PINCH TO ZOOM
+</div>
+
+<div id="controls">
+  <button id="reset">RESET VIEW</button>
+  <button id="rotate">AUTO ROTATE: OFF</button>
+</div>
+
+<div id="error"></div>
+
 <script type="module">
-import * as THREE from
-'https://cdn.jsdelivr.net/npm/three@0.185.0/build/three.module.js';
-import {OrbitControls} from
-'https://cdn.jsdelivr.net/npm/three@0.185.0/examples/jsm/controls/OrbitControls.js';
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
 
-const scene=new THREE.Scene();
-scene.background=new THREE.Color(0x050713);
-scene.fog=new THREE.Fog(0x050713,35,75);
+const errorBox = document.getElementById("error");
 
-const camera=new THREE.PerspectiveCamera(
-40,innerWidth/innerHeight,.1,150
+try {
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0x050711);
+scene.fog = new THREE.FogExp2(0x050711, 0.008);
+
+const camera = new THREE.PerspectiveCamera(
+  42,
+  window.innerWidth / window.innerHeight,
+  0.1,
+  200
 );
-camera.position.set(22,16,27);
 
-const renderer=new THREE.WebGLRenderer({antialias:true});
-renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
-renderer.setSize(innerWidth,innerHeight);
-renderer.outputColorSpace=THREE.SRGBColorSpace;
-renderer.toneMapping=THREE.ACESFilmicToneMapping;
-renderer.toneMappingExposure=1.15;
-document.getElementById('scene').appendChild(renderer.domElement);
+camera.position.set(27, 17, 34);
 
-const controls=new OrbitControls(camera,renderer.domElement);
-controls.target.set(0,2.3,0);
-controls.enableDamping=true;
-controls.enablePan=true;
-controls.minDistance=13;
-controls.maxDistance=55;
-controls.maxPolarAngle=Math.PI*.48;
-
-// Lighting
-scene.add(new THREE.HemisphereLight(0x8bbcff,0x100b29,2));
-
-function light(color,intensity,x,y,z){
-const l=new THREE.PointLight(color,intensity,30);
-l.position.set(x,y,z);
-scene.add(l);
-}
-light(0x00cfff,150,-8,8,7);
-light(0x9a36ff,170,8,7,-5);
-light(0x087bff,100,0,-1,0);
-
-// Materials
-const dark=new THREE.MeshStandardMaterial({
-color:0x101a2c,metalness:.8,roughness:.3
-});
-const metal=new THREE.MeshStandardMaterial({
-color:0x26364d,metalness:.85,roughness:.25
-});
-const glass=new THREE.MeshPhysicalMaterial({
-color:0x123a58,metalness:.4,roughness:.12,
-transparent:true,opacity:.28
-});
-const cyan=new THREE.MeshBasicMaterial({color:0x00dfff});
-const purple=new THREE.MeshBasicMaterial({color:0xa33dff});
-
-// Object builder
-function block(w,h,d,x,y,z,material){
-const m=new THREE.Mesh(
-new THREE.BoxGeometry(w,h,d),material
-);
-m.position.set(x,y,z);
-scene.add(m);
-return m;
-}
-
-// Ground
-block(200,.5,200,0,-7.2,0,dark);
-
-// Four architectural levels
-const levels=[-4.3,-.8,2.7,6.2];
-
-levels.forEach((y,i)=>{
-// Main floor slab
-block(19,.35,12,0,y,0,dark);
-
-// Neon floor edges
-block(19,.06,.08,0,y+.2,6,cyan);
-block(19,.06,.08,0,y+.2,-6,cyan);
-block(.08,.06,12,-9.5,y+.2,0,cyan);
-block(.08,.06,12,9.5,y+.2,0,cyan);
-
-// Back wall
-block(19,3.4,.35,0,y+1.85,-6,metal);
-
-// Side walls
-block(.35,3.4,12,-9.5,y+1.85,0,metal);
-block(.35,3.4,12,9.5,y+1.85,0,metal);
-
-// Rear glowing windows
-for(let x=-7;x<=7;x+=3.5){
-block(2.3,1.7,.08,x,y+1.9,-5.78,glass);
-block(2.3,.045,.1,x,y+1.9,-5.7,cyan);
-}
-
-// Front-facing structural supports
-for(let x of [-9.3,0,9.3]){
-block(.32,3.5,.32,x,y+1.85,5.8,metal);
-block(.4,.08,.4,x,y+3.65,5.8,cyan);
-}
-
-// Interior partitions, leaving open viewing areas
-block(.12,2.7,4.5,-3.2,y+1.65,-3.4,glass);
-block(.12,2.7,4.5,3.2,y+1.65,-3.4,glass);
-
-// Ceiling support
-block(19,.16,.18,0,y+3.5,0,purple);
+const renderer = new THREE.WebGLRenderer({
+  antialias: true,
+  powerPreference: "high-performance"
 });
 
-// Top roof
-block(19,.35,12,0,9.85,0,metal);
+renderer.setSize(window.innerWidth, window.innerHeight);
+renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+renderer.toneMapping = THREE.ACESFilmicToneMapping;
+renderer.toneMappingExposure = 1.25;
 
-// Roof neon outlines
-block(19,.08,.12,0,10.05,6,cyan);
-block(19,.08,.12,0,10.05,-6,purple);
+document.getElementById("scene").appendChild(renderer.domElement);
 
-// Central elevator shaft
-block(2.1,13,.2,0,2.7,-1.1,metal);
-block(.08,13,.08,-1.1,2.7,-1.1,cyan);
-block(.08,13,.08,1.1,2.7,-1.1,cyan);
-
-// Glowing elevator core
-const coreMat=new THREE.MeshStandardMaterial({
-color:0x152f55,emissive:0x007dff,
-emissiveIntensity:1.8,metalness:.6
-});
-block(1.1,9,.8,0,2.7,-1.4,coreMat);
-
-// Exterior mechanical towers
-for(let x of [-8.2,8.2]){
-block(1.2,11,1.2,x,2.8,-4.7,metal);
-block(1.3,.12,1.3,x,8.4,-4.7,purple);
-block(.08,9,.08,x,2.8,-4,cyan);
-}
-
-// Decorative machinery on each floor
-levels.forEach(y=>{
-for(let x of [-6,6]){
-block(1.2,.9,1.2,x,y+.75,2.3,metal);
-block(1.25,.07,1.25,x,y+1.22,2.3,cyan);
-}
-});
-
-// Atmospheric floor lights
-for(let x=-8;x<=8;x+=2){
-block(.06,.06,.06,x,-6.9,6,cyan);
-}
-
-// Animation
-function animate(t){
-requestAnimationFrame(animate);
-coreMat.emissiveIntensity=1.4+Math.sin(t*.002)*.5;
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 2, 0);
+controls.enableDamping = true;
+controls.dampingFactor = 0.06;
+controls.minDistance = 17;
+controls.maxDistance = 65;
+controls.maxPolarAngle = Math.PI * 0.49;
 controls.update();
-renderer.render(scene,camera);
-}
-animate(0);
 
-window.addEventListener('resize',()=>{
-camera.aspect=innerWidth/innerHeight;
-camera.updateProjectionMatrix();
-renderer.setSize(innerWidth,innerHeight);
+const world = new THREE.Group();
+scene.add(world);
+
+// --------------------------------------------------
+// LIGHTING
+// --------------------------------------------------
+
+scene.add(new THREE.HemisphereLight(0x9bcfff, 0x111020, 1.6));
+
+const mainLight = new THREE.DirectionalLight(0xc3eaff, 2);
+mainLight.position.set(10, 20, 15);
+scene.add(mainLight);
+
+function pointLight(color, intensity, distance, x, y, z) {
+  const light = new THREE.PointLight(color, intensity, distance);
+  light.position.set(x, y, z);
+  scene.add(light);
+  return light;
+}
+
+pointLight(0x00dfff, 180, 45, -10, 8, 8);
+pointLight(0x8b42ff, 160, 40, 12, 5, -5);
+pointLight(0x00aaff, 100, 35, 0, -5, 2);
+
+// --------------------------------------------------
+// MATERIALS
+// --------------------------------------------------
+
+function material(color, metalness = 0, roughness = 0.5,
+                  emissive = 0x000000, opacity = 1) {
+  return new THREE.MeshStandardMaterial({
+    color,
+    metalness,
+    roughness,
+    emissive,
+    emissiveIntensity: 1,
+    transparent: opacity < 1,
+    opacity,
+    side: THREE.DoubleSide
+  });
+}
+
+const dark = material(0x101827, 0.85, 0.35);
+const metal = material(0x34455a, 0.9, 0.25);
+const floorMat = material(0x172333, 0.7, 0.4);
+const glass = material(0x39bde0, 0.3, 0.15, 0x062b45, 0.16);
+const cyan = material(0x00dfff, 0.4, 0.2, 0x00bde8);
+const purple = material(0x913cff, 0.4, 0.2, 0x7020ff);
+const white = material(0xc6eaff, 0.4, 0.3);
+const screen = material(0x071827, 0.3, 0.2, 0x008db5);
+const gold = material(0xffbd63, 0.7, 0.25, 0x9a5010);
+
+// --------------------------------------------------
+// BASIC BUILDING HELPERS
+// --------------------------------------------------
+
+function box(parent, x, y, z, w, h, d, mat, edges = false) {
+  const geometry = new THREE.BoxGeometry(w, h, d);
+  const mesh = new THREE.Mesh(geometry, mat);
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+
+  if (edges) {
+    const outline = new THREE.LineSegments(
+      new THREE.EdgesGeometry(geometry),
+      new THREE.LineBasicMaterial({
+        color: 0x1bbbdc,
+        transparent: true,
+        opacity: 0.55
+      })
+    );
+    outline.position.copy(mesh.position);
+    parent.add(outline);
+  }
+
+  return mesh;
+}
+
+function cylinder(parent, x, y, z, r1, r2, h, mat, segments = 24) {
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(r1, r2, h, segments),
+    mat
+  );
+  mesh.position.set(x, y, z);
+  parent.add(mesh);
+  return mesh;
+}
+
+function beam(parent, x1, y1, z1, x2, y2, z2, radius, mat) {
+  const start = new THREE.Vector3(x1, y1, z1);
+  const end = new THREE.Vector3(x2, y2, z2);
+  const direction = new THREE.Vector3().subVectors(end, start);
+  const mesh = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius, radius, direction.length(), 8),
+    mat
+  );
+  mesh.position.copy(start).add(end).multiplyScalar(0.5);
+  mesh.quaternion.setFromUnitVectors(
+    new THREE.Vector3(0, 1, 0),
+    direction.normalize()
+  );
+  parent.add(mesh);
+  return mesh;
+}
+
+// --------------------------------------------------
+// TEXT LABELS
+// --------------------------------------------------
+
+function label(parent, text, x, y, z, color = "#8df5ff", size = 48) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 128;
+
+  const ctx = canvas.getContext("2d");
+  ctx.clearRect(0, 0, 512, 128);
+  ctx.fillStyle = "rgba(3,12,25,0.85)";
+  ctx.fillRect(5, 5, 502, 118);
+  ctx.strokeStyle = color;
+  ctx.lineWidth = 4;
+  ctx.strokeRect(5, 5, 502, 118);
+  ctx.font = `bold ${size}px Arial`;
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.shadowColor = color;
+  ctx.shadowBlur = 15;
+  ctx.fillStyle = color;
+  ctx.fillText(text, 256, 65);
+
+  const texture = new THREE.CanvasTexture(canvas);
+  texture.colorSpace = THREE.SRGBColorSpace;
+
+  const sprite = new THREE.Sprite(
+    new THREE.SpriteMaterial({
+      map: texture,
+      transparent: true,
+      depthWrite: false
+    })
+  );
+
+  sprite.position.set(x, y, z);
+  sprite.scale.set(4.2, 1.05, 1);
+  parent.add(sprite);
+  return sprite;
+}
+
+// --------------------------------------------------
+// BUILDING FOUNDATION AND FOUR LEVELS
+// --------------------------------------------------
+
+const building = new THREE.Group();
+world.add(building);
+
+const WIDTH = 24;
+const DEPTH = 16;
+const floorYs = [-5.1, -1.1, 2.9, 6.9];
+
+box(building, 0, -7.25, 0, 26, 18, 18, dark, true);
+
+floorYs.forEach((y, index) => {
+  box(building, 0, y, 0, WIDTH, 0.38, DEPTH, floorMat, true);
+
+  // Glowing front floor edge
+  box(building, 0, y + 0.22, 8.04, WIDTH, 0.08, 0.12, cyan);
+
+  // Rear wall
+  box(building, 0, y + 1.9, -8, WIDTH, 3.8, 0.35, dark, true);
+
+  // Rear glass panels
+  for (let x = -9; x <= 9; x += 3) {
+    box(building, x, y + 1.9, -7.78, 2.7, 2.8, 0.04, glass);
+    box(building, x, y + 1.9, -7.7, 0.05, 3.0, 0.06, cyan);
+  }
+
+  // Side walls
+  box(building, -12, y + 1.9, 0, 0.35, 3.8, DEPTH, dark);
+  box(building, 12, y + 1.9, 0, 0.35, 3.8, DEPTH, dark);
+
+  // Front pillars
+  for (const x of [-11.6, 0, 11.6]) {
+    box(building, x, y + 1.9, 7.8, 0.3, 3.8, 0.3, metal);
+    box(building, x, y + 1.9, 7.6, 0.07, 3.8, 0.08, cyan);
+  }
+
+  // Floor labels
+  const floorNames = [
+    "UNDERGROUND",
+    "VIDEO PRODUCTION",
+    "RESEARCH & DEVELOPMENT",
+    "AI COMMAND"
+  ];
+
+  label(building, floorNames[index], -8.2, y + 3.1, 7.35,
+        index === 0 ? "#b18aff" : "#8df5ff", 34);
 });
+
+// Roof
+box(building, 0, 9.0, 0, 25, 0.5, 18, dark, true);
+box(building, 0, 9.28, 0, 25, 0.08, 18, cyan);
+
+// Exterior corner support beams
+for (const x of [-12, 12]) {
+  beam(building, x, -6.9, 7.9, x, 9, 7.9, 0.16, metal);
+  beam(building, x, -6.9, 7.9, x, 9, 7.9, 0.045, cyan);
+}
+
+// --------------------------------------------------
+// CENTRAL ELEVATOR AND POWER SHAFT
+// --------------------------------------------------
+
+const elevator = new THREE.Group();
+building.add(elevator);
+
+box(elevator, 0, 1.9, -0.1, 2.3, 16, 2.3, glass, true);
+
+for (const x of [-1.1, 1.1]) {
+  box(elevator, x, 1.9, -0.1, 0.08, 16, 0.08, cyan);
+}
+
+for (const y of [-5.1, -1.1, 2.9, 6.9]) {
+  box(elevator, 0, y + 0.8, -0.1, 1.8, 0.08, 1.8, metal);
+}
+
+cylinder(elevator, 0, 1.9, -0.1, 0.58, 0.58, 14, purple);
+cylinder(elevator, 0, 1.9, -0.1, 0.34, 0.34, 14.2, cyan);
+
+for (let y = -5; y <= 8; y += 1) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(0.85, 0.035, 8, 32),
+    cyan
+  );
+  ring.position.set(0, y, -0.1);
+  ring.rotation.x = Math.PI / 2;
+  elevator.add(ring);
+}
+
+// --------------------------------------------------
+// ROBOT CHARACTER CREATOR
+// --------------------------------------------------
+
+const robots = [];
+
+function createRobot(parent, x, y, z, accessory = "none", scale = 1) {
+  const robot = new THREE.Group();
+  robot.position.set(x, y, z);
+  robot.scale.setScalar(scale);
+  parent.add(robot);
+
+  // Feet
+  box(robot, -0.24, 0.15, 0, 0.3, 0.3, 0.38, metal);
+  box(robot, 0.24, 0.15, 0, 0.3, 0.3, 0.38, metal);
+
+  // Legs
+  box(robot, -0.22, 0.55, 0, 0.2, 0.55, 0.2, white);
+  box(robot, 0.22, 0.55, 0, 0.2, 0.55, 0.2, white);
+
+  // Body
+  const body = new THREE.Mesh(
+    new THREE.BoxGeometry(0.85, 0.9, 0.52),
+    white
+  );
+  body.position.y = 1.2;
+  robot.add(body);
+
+  box(robot, 0, 1.2, 0.275, 0.58, 0.34, 0.04, screen);
+
+  // Chest light
+  box(robot, 0, 1.2, 0.31, 0.12, 0.05, 0.025, cyan);
+
+  // Arms
+  const leftArm = box(robot, -0.57, 1.2, 0, 0.22, 0.65, 0.24, metal);
+  const rightArm = box(robot, 0.57, 1.2, 0, 0.22, 0.65, 0.24, metal);
+
+  // Head
+  const head = box(robot, 0, 2.05, 0, 0.95, 0.75, 0.72, white, true);
+
+  // Face screen
+  box(robot, 0, 2.07, 0.37, 0.76, 0.49, 0.035, screen);
+
+  // Digital eyes
+  const eyeMat = material(0x8df5ff, 0.1, 0.2, 0x00cfff);
+  const leftEye = box(robot, -0.18, 2.11, 0.4, 0.11, 0.16, 0.035, eyeMat);
+  const rightEye = box(robot, 0.18, 2.11, 0.4, 0.11, 0.16, 0.035, eyeMat);
+
+  // Smile
+  box(robot, 0, 1.92, 0.405, 0.18, 0.025, 0.025, cyan);
+
+  // Antenna
+  cylinder(robot, 0, 2.48, 0, 0.035, 0.035, 0.2, metal);
+  const antenna = new THREE.Mesh(
+    new THREE.SphereGeometry(0.1, 12, 12),
+    accessory === "manager" ? gold : cyan
+  );
+  antenna.position.set(0, 2.62, 0);
+  robot.add(antenna);
+
+  // Department accessories
+  if (accessory === "manager") {
+    box(robot, 0, 2.42, 0.04, 0.7, 0.09, 0.8, gold);
+  } else if (accessory === "research") {
+    box(robot, 0.63, 1.35, 0, 0.16, 0.16, 0.4, purple);
+  } else if (accessory === "video") {
+    box(robot, -0.65, 1.4, 0, 0.28, 0.25, 0.3, purple);
+  } else if (accessory === "engineering") {
+    cylinder(robot, 0.65, 1.2, 0, 0.16, 0.16, 0.3, gold);
+  } else if (accessory === "server") {
+    box(robot, 0, 1.2, -0.3, 0.25, 0.5, 0.1, purple);
+  }
+
+  robot.userData.arms = [leftArm, rightArm];
+  robot.userData.eyes = [leftEye, rightEye];
+  robot.userData.antenna = antenna;
+  robot.userData.phase = Math.random() * Math.PI * 2;
+
+  robots.push(robot);
+  return robot;
+}
+
+// --------------------------------------------------
+// WORKSTATIONS AND DEPARTMENT EQUIPMENT
+// --------------------------------------------------
+
+function desk(parent, x, y, z, monitorColor = cyan) {
+  box(parent, x, y + 0.8, z, 1.8, 0.12, 0.9, metal);
+  box(parent, x - 0.7, y + 0.4, z, 0.1, 0.8, 0.1, metal);
+  box(parent, x + 0.7, y + 0.4, z, 0.1, 0.8, 0.1, metal);
+
+  box(parent, x, y + 1.35, z - 0.25, 0.9, 0.55, 0.08, dark);
+  box(parent, x, y + 1.35, z - 0.19, 0.78, 0.42, 0.025, screen);
+  box(parent, x, y + 1.35, z - 0.16, 0.04, 0.22, 0.025, monitorColor);
+
+  box(parent, x, y + 0.89, z + 0.15, 0.65, 0.035, 0.3, dark);
+}
+
+function serverRack(parent, x, y, z) {
+  box(parent, x, y + 1.3, z, 1.15, 2.6, 1.0, dark, true);
+
+  for (let i = 0; i < 5; i++) {
+    box(parent, x, y + 0.35 + i * 0.45, z + 0.52,
+        0.85, 0.28, 0.035, screen);
+
+    for (let j = 0; j < 3; j++) {
+      box(parent, x - 0.3 + j * 0.3, y + 0.35 + i * 0.45,
+          z + 0.55, 0.055, 0.055, 0.025,
+          j === 0 ? cyan : purple);
+    }
+  }
+}
+
+function roomDivider(parent, x, y, z, width, height = 3.2) {
+  box(parent, x, y + height / 2, z, width, height, 0.12, glass);
+  box(parent, x, y + height, z, width, 0.06, 0.08, cyan);
+}
+
+// --------------------------------------------------
+// FLOOR 4 — AI MANAGER HEADQUARTERS
+// --------------------------------------------------
+
+const managerFloor = new THREE.Group();
+building.add(managerFloor);
+
+const topY = floorYs[3] + 0.25;
+
+label(managerFloor, "MANAGER HQ", 0, topY + 3.1, 5.7, "#ffc978", 43);
+
+// Command center platform
+cylinder(managerFloor, 0, topY + 0.12, -3.1, 4.5, 4.5, 0.22, dark, 48);
+cylinder(managerFloor, 0, topY + 0.25, -3.1, 3.8, 3.8, 0.08, gold, 48);
+
+for (let i = 0; i < 8; i++) {
+  const angle = i * Math.PI / 4;
+  const x = Math.cos(angle) * 3.2;
+  const z = -3.1 + Math.sin(angle) * 3.2;
+  desk(managerFloor, x, topY, z, gold);
+}
+
+createRobot(managerFloor, 0, topY, -3.1, "manager", 1.25);
+
+label(managerFloor, "APPROVAL CENTER", -7.5, topY + 2.4, 2.2);
+label(managerFloor, "AI CORE", 7.5, topY + 2.4, 2.2);
+
+box(managerFloor, -7.5, topY + 1.1, -1.2, 3.2, 1.6, 2.4, dark, true);
+box(managerFloor, -7.5, topY + 1.2, 0.03, 2.3, 0.8, 0.08, screen);
+
+box(managerFloor, 7.5, topY + 1.1, -1.2, 3.2, 1.6, 2.4, dark, true);
+cylinder(managerFloor, 7.5, topY + 1.2, 0.05, 0.65, 0.65, 0.12, purple);
+
+// --------------------------------------------------
+// FLOOR 3 — RESEARCH, DEVELOPMENT, ENGINEERING
+// --------------------------------------------------
+
+const researchFloor = new THREE.Group();
+building.add(researchFloor);
+
+const researchY = floorYs[2] + 0.25;
+
+label(researchFloor, "RESEARCH", -7.3, researchY + 3, 5.6, "#bd9aff", 42);
+label(researchFloor, "DEVELOPMENT", 0, researchY + 3, 5.6);
+label(researchFloor, "ENGINEERING", 7.3, researchY + 3, 5.6, "#ffc978", 38);
+
+roomDivider(researchFloor, -4, researchY, 0, 0.12);
+roomDivider(researchFloor, 4, researchY, 0, 0.12);
+
+for (const x of [-8, -6]) {
+  desk(researchFloor, x, researchY, -2, purple);
+}
+
+for (const x of [-1.5, 1.5]) {
+  desk(researchFloor, x, researchY, -2, cyan);
+}
+
+for (const x of [6, 8]) {
+  desk(researchFloor, x, researchY, -2, gold);
+}
+
+createRobot(researchFloor, -7, researchY, 2, "research");
+createRobot(researchFloor, 0, researchY, 2, "none");
+createRobot(researchFloor, 7, researchY, 2, "engineering");
+
+// Research equipment
+for (let x = -9; x <= -6; x += 1.5) {
+  cylinder(researchFloor, x, researchY + 1.1, -5,
+           0.28, 0.28, 1.6, glass);
+  cylinder(researchFloor, x, researchY + 0.6, -5,
+           0.24, 0.24, 0.25, purple);
+}
+
+// Engineering machinery
+for (const x of [5.5, 8.5]) {
+  box(researchFloor, x, researchY + 0.9, -5, 1.5, 1.8, 1.5, metal, true);
+  cylinder(researchFloor, x, researchY + 1.9, -5, 0.3, 0.3, 0.15, gold);
+}
+
+// --------------------------------------------------
+// FLOOR 2 — VIDEO PRODUCTION AND ANIMATION
+// --------------------------------------------------
+
+const productionFloor = new THREE.Group();
+building.add(productionFloor);
+
+const videoY = floorYs[1] + 0.25;
+
+label(productionFloor, "VIDEO STUDIO", -7.2, videoY + 3, 5.6);
+label(productionFloor, "ANIMATION", 0, videoY + 3, 5.6, "#bd9aff");
+label(productionFloor, "QUALITY CONTROL", 7.2, videoY + 3, 5.6, "#ffc978", 32);
+
+roomDivider(productionFloor, -4, videoY, 0, 0.12);
+roomDivider(productionFloor, 4, videoY, 0, 0.12);
+
+// Video editing stations
+for (const x of [-9, -7, -5.5]) {
+  desk(productionFloor, x, videoY, -2, cyan);
+}
+
+createRobot(productionFloor, -7.5, videoY, 2, "video");
+
+// Animation workstations
+for (const x of [-2, 0, 2]) {
+  desk(productionFloor, x, videoY, -2, purple);
+}
+
+createRobot(productionFloor, 0, videoY, 2, "research");
+
+// Camera equipment
+box(productionFloor, 6, videoY + 1.2, -2, 0.55, 0.65, 0.8, dark);
+cylinder(productionFloor, 6, videoY + 1.2, -2.5,
+         0.28, 0.28, 0.18, purple);
+beam(productionFloor, 6, videoY + 0.8, -2, 6, videoY + 0.1, -2,
+     0.07, metal);
+
+for (const x of [5, 8]) {
+  desk(productionFloor, x, videoY, -5, gold);
+}
+
+createRobot(productionFloor, 7, videoY, 2, "engineering");
+
+// Studio lighting
+for (const x of [-8, -4, 0, 4, 8]) {
+  beam(productionFloor, x, videoY + 3, -5,
+       x, videoY + 2.6, -5, 0.05, cyan);
+}
+
+// --------------------------------------------------
+// UNDERGROUND — SERVERS, POWER, DATA
+// --------------------------------------------------
+
+const basement = new THREE.Group();
+building.add(basement);
+
+const baseY = floorYs[0] + 0.25;
+
+label(basement, "SERVER CORE", -7.3, baseY + 3, 5.6, "#bd9aff");
+label(basement, "POWER CORE", 0, baseY + 3, 5.6, "#8df5ff");
+label(basement, "DATA PROCESSING", 7.3, baseY + 3, 5.6, "#ffc978", 34);
+
+roomDivider(basement, -4, baseY, 0, 0.12);
+roomDivider(basement, 4, baseY, 0, 0.12);
+
+// Server room
+for (const x of [-10, -8, -6, -4.8]) {
+  serverRack(basement, x, baseY, -3);
+}
+
+createRobot(basement, -7.5, baseY, 2, "server");
+
+// Central power core
+cylinder(basement, 0, baseY + 1.6, -2.5, 1.35, 1.35, 2.8, dark, 32);
+cylinder(basement, 0, baseY + 1.6, -2.5, 0.95, 0.95, 2.5, purple, 32);
+cylinder(basement, 0, baseY + 1.6, -2.5, 0.55, 0.55, 2.7, cyan, 32);
+
+for (let i = 0; i < 4; i++) {
+  const ring = new THREE.Mesh(
+    new THREE.TorusGeometry(1.6 + i * 0.12, 0.035, 8, 48),
+    i % 2 === 0 ? cyan : purple
+  );
+  ring.position.set(0, baseY + 1.6, -2.5);
+  ring.rotation.x = Math.PI / 2;
+  basement.add(ring);
+}
+
+// Data processing machines
+for (const x of [5, 7, 9]) {
+  box(basement, x, baseY + 1.1, -3, 1.4, 2.2, 1.4, dark, true);
+  box(basement, x, baseY + 1.1, -2.25, 0.9, 1.4, 0.04, screen);
+  cylinder(basement, x, baseY + 2.2, -2.2, 0.18, 0.18, 0.08, gold);
+}
+
+createRobot(basement, 7, baseY, 2, "engineering");
+
+// Underground cable runs
+for (const x of [-10, -6, -2, 2, 6, 10]) {
+  box(basement, x, baseY + 0.06, 5.2, 0.08, 0.08, 4, cyan);
+}
+
+// --------------------------------------------------
+// EXTERIOR ARCHITECTURE DETAILS
+// --------------------------------------------------
+
+// Side mechanical towers
+for (const x of [-13.2, 13.2]) {
+  box(building, x, 1, -3, 1.4, 17, 2, metal, true);
+
+  for (let y = -6; y <= 8; y += 2) {
+    box(building, x, y, -1.9, 1.45, 0.08, 0.08, cyan);
+  }
+}
+
+// Side braces
+for (const x of [-13.2, 13.2]) {
+  beam(building, x, -6.5, -4, x, 8.5, -4, 0.09, purple);
+}
+
+// Entrance platform
+box(building, 0, -7.5, 10, 10, 0.3, 4, dark, true);
+box(building, 0, -7.3, 10, 8, 0.08, 3, cyan);
+
+// Entrance doors
+box(building, -1.2, -5.8, 8.1, 2.2, 3, 0.08, glass);
+box(building, 1.2, -5.8, 8.1, 2.2, 3, 0.08, glass);
+
+// Building front signage
+label(building, "AI FACTORY", 0, 9.8, 7.8, "#8df5ff", 55);
+
+// --------------------------------------------------
+// ENVIRONMENT
+// --------------------------------------------------
+
+const ground = new THREE.Mesh(
+  new THREE.PlaneGeometry(200, 200),
+  material(0x070b17, 0.6, 0.5)
+);
+ground.rotation.x = -Math.PI / 2;
+ground.position.y = -8.5;
+world.add(ground);
+
+// Subtle floor grid
+const grid = new THREE.GridHelper(100, 50, 0x174b67, 0x102337);
+grid.position.y = -8.45;
+world.add(grid);
+
+// Exterior light pillars
+for (const x of [-17, -14, 14, 17]) {
+  cylinder(world, x, -6.5, 11, 0.12, 0.12, 4, cyan);
+  pointLight(0x00cfff, 15, 8, x, -5, 11);
+}
+
+// --------------------------------------------------
+// ANIMATION
+// --------------------------------------------------
+
+const clock = new THREE.Clock();
+let autoRotate = false;
+
+document.getElementById("reset").addEventListener("click", () => {
+  camera.position.set(27, 17, 34);
+  controls.target.set(0, 2, 0);
+  controls.update();
+});
+
+document.getElementById("rotate").addEventListener("click", () => {
+  autoRotate = !autoRotate;
+  controls.autoRotate = autoRotate;
+  controls.autoRotateSpeed = 0.5;
+
+  document.getElementById("rotate").textContent =
+    autoRotate ? "AUTO ROTATE: ON" : "AUTO ROTATE: OFF";
+});
+
+function animate() {
+  requestAnimationFrame(animate);
+
+  const time = clock.getElapsedTime();
+
+  // Pulse the central power core
+  elevator.children.forEach((item, index) => {
+    if (item.geometry && item.geometry.type === "TorusGeometry") {
+      item.rotation.y = time * 0.3 + index;
+    }
+  });
+
+  // Small movements for robot characters
+  robots.forEach((robot) => {
+    const phase = time * 1.5 + robot.userData.phase;
+    robot.position.y += Math.sin(phase) * 0.0008;
+
+    robot.userData.antenna.material.emissiveIntensity =
+      0.6 + Math.sin(phase * 2) * 0.4;
+  });
+
+  controls.update();
+  renderer.render(scene, camera);
+}
+
+window.addEventListener("resize", () => {
+  camera.aspect = window.innerWidth / window.innerHeight;
+  camera.updateProjectionMatrix();
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+});
+
+document.getElementById("loading").style.display = "none";
+
+animate();
+
+} catch (error) {
+  console.error(error);
+  errorBox.style.display = "block";
+  errorBox.textContent = "FACTORY ERROR: " + error.message;
+  document.getElementById("loading").textContent =
+    "FACTORY INITIALIZATION FAILED";
+}
+
 </script>
 </body>
 </html>
