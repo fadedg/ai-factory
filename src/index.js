@@ -97,9 +97,16 @@ export default {
           temperature: 0.65,
         });
 
-        const reply = result?.response;
+        // Support both Workers AI text-generation output and chat-completion-shaped output.
+        const reply =
+          result?.response ??
+          result?.choices?.[0]?.message?.content ??
+          result?.result?.response ??
+          result?.result?.choices?.[0]?.message?.content;
+
         if (typeof reply !== "string" || !reply.trim()) {
-          return json({ error: "Bot 001 didn't return a message. Please try again." }, 502);
+          console.error("Bot 001 returned an unexpected AI response shape. Top-level keys:", Object.keys(result ?? {}));
+          return json({ error: "The AI model responded in an unexpected format. Please try again." }, 502);
         }
         return json({ reply: reply.trim() });
       } catch (error) {
