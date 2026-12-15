@@ -111,6 +111,16 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 <button type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Create Project</button>
 </form>
 </div>
+</div>
+<div class="panel">
+<h2>Ask Bot 001 to draft a project</h2>
+<p>Describe what you want to achieve. Bot 001 will suggest a project and tasks for you to review. Nothing is added until you approve it.</p>
+<form id="planForm" style="display:grid;gap:9px;margin-top:10px">
+<textarea id="planGoal" maxlength="700" rows="3" required placeholder="Example: Help me improve Bot 001 so it can organize my ideas into projects." style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px"></textarea>
+<button id="planButton" type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Ask Bot 001 for a plan</button>
+</form>
+<div id="planPreview" aria-live="polite"></div>
+</div>
 <div id="projectList" aria-live="polite"></div>
 <div class="panel"><h2>How this workspace works</h2><p>Projects and tasks are stored locally in this browser. Creating or completing a task updates your workspace only; it does not launch external jobs or change files.</p></div>
 </section>
@@ -274,6 +284,50 @@ function renderProjects(){
     card.append(actions);root.append(card);
   });
 }
+
+let pendingProjectPlan=null;
+const planForm=document.getElementById('planForm');
+const planGoal=document.getElementById('planGoal');
+const planButton=document.getElementById('planButton');
+const planPreview=document.getElementById('planPreview');
+planForm.addEventListener('submit',async event=>{
+  event.preventDefault();
+  const goal=planGoal.value.trim();if(!goal)return;
+  planButton.disabled=true;planButton.textContent='Bot 001 is planning...';planPreview.textContent='Preparing a project proposal. This may take a moment.';
+  pendingProjectPlan=null;
+  try{
+    const response=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal,memory:loadManagerMemory()})});
+    const data=await response.json();
+    if(!response.ok)throw new Error(data.error||'Bot 001 could not create a plan.');
+    pendingProjectPlan=data.plan;
+    renderPlanPreview();
+  }catch(error){planPreview.textContent=error.message;}
+  finally{planButton.disabled=false;planButton.textContent='Ask Bot 001 for a plan';}
+});
+function renderPlanPreview(){
+  planPreview.innerHTML='';
+  if(!pendingProjectPlan)return;
+  const card=document.createElement('article');card.className='workspace-card';
+  const title=document.createElement('h2');title.textContent=pendingProjectPlan.title;card.append(title);
+  const goal=document.createElement('p');goal.textContent=pendingProjectPlan.goal;card.append(goal);
+  const dept=document.createElement('p');dept.textContent='Suggested department: '+pendingProjectPlan.department;card.append(dept);
+  const list=document.createElement('ol');list.style.paddingLeft='22px';
+  pendingProjectPlan.tasks.forEach(task=>{const li=document.createElement('li');li.textContent=task;li.style.margin='7px 0';li.style.fontSize='11px';list.append(li);});
+  card.append(list);
+  const note=document.createElement('p');note.textContent='Review the project name, goal, department, and tasks. Approving adds this plan to your local Project Workspace only; it does not run jobs or change external files.';card.append(note);
+  const actions=document.createElement('div');actions.className='workspace-row';
+  actions.append(makeWorkspaceButton('Approve & Add Project',()=>{
+    if(!pendingProjectPlan)return;
+    if(!confirm('Add this proposed project and its tasks to your Project Workspace on this device? Nothing will be executed outside the workspace.'))return;
+    const approvedPlan=pendingProjectPlan;
+    const newProject={id:Date.now()+'-'+Math.random().toString(36).slice(2),name:approvedPlan.title,goal:approvedPlan.goal,tasks:approvedPlan.tasks.map((text,i)=>({id:Date.now()+'-'+i+'-'+Math.random().toString(36).slice(2),text,done:false})),createdAt:new Date().toISOString(),suggestedDepartment:approvedPlan.department};
+    projects.unshift(newProject);
+    if(saveWorkspaceData(PROJECTS_KEY,projects)){pendingProjectPlan=null;planPreview.textContent='Approved. The project and tasks have been added to this browser workspace.';renderProjects();}
+  },'primary'));
+  actions.append(makeWorkspaceButton('Discard Proposal',()=>{pendingProjectPlan=null;planPreview.textContent='Proposal discarded. No project was added.';}));
+  card.append(actions);planPreview.append(card);
+}
+
 document.getElementById('projectForm').addEventListener('submit',event=>{
   event.preventDefault();const name=document.getElementById('projectName').value.trim();const goal=document.getElementById('projectGoal').value.trim();if(!name)return;
   projects.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2),name,goal,tasks:[],createdAt:new Date().toISOString()});
