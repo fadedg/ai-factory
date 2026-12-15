@@ -1,4 +1,5 @@
 import { handleKaggleBridge } from "./kaggle-bridge.js";
+import { handleDiagnostics } from "./diagnostics.js";
 
 const SYSTEM_PROMPT = `You are Bot 001, the AI Manager of the user's personal AI Factory.
 
@@ -138,6 +139,10 @@ export default {
     // Authenticated Kaggle diagnostic bridge; unrelated routes continue below.
     const kaggleResponse = await handleKaggleBridge(request, env);
     if (kaggleResponse) return kaggleResponse;
+
+    // Authenticated AI diagnosis; creates proposals only and never edits notebook code.
+    const diagnosticResponse = await handleDiagnostics(request, env);
+    if (diagnosticResponse) return diagnosticResponse;
 
     if (url.pathname === "/api/health" && request.method === "GET") {
       return json({ ok: true, service: "Bot 001 API", model: "@cf/google/gemma-4-26b-a4b-it" });
