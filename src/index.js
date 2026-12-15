@@ -35,7 +35,7 @@ export default {
     const url = new URL(request.url);
 
     if (url.pathname === "/api/health" && request.method === "GET") {
-      return json({ ok: true, service: "Bot 001 API", model: "@cf/meta/llama-3.2-3b-instruct" });
+      return json({ ok: true, service: "Bot 001 API", model: "@cf/google/gemma-4-26b-a4b-it" });
     }
 
     if (url.pathname === "/api/chat") {
@@ -91,9 +91,9 @@ export default {
       }
 
       try {
-        const result = await env.AI.run("@cf/meta/llama-3.2-3b-instruct", {
+        const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
           messages: [{ role: "system", content: SYSTEM_PROMPT }, ...safeMessages],
-          max_tokens: 350,
+          max_completion_tokens: 350,
           temperature: 0.65,
         });
 
