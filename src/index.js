@@ -41,6 +41,56 @@ export default {
       return json({ ok: true, service: "Bot 001 API", model: "@cf/google/gemma-4-26b-a4b-it" });
     }
 
+    // Persistent factory data: D1 is the source of truth for server-side activity.
+    if (url.pathname === "/api/factory/data" && request.method === "GET") {
+      if (!env.DB) return json({ error: "The factory database binding (DB) is not connected yet." }, 503);
+      try {
+        const [projects, tasks, ideas, activity, approvals, settings] = await Promise.all([
+          env.DB.prepare("SELECT * FROM projects ORDER BY created_at DESC LIMIT 100").all(),
+          env.DB.prepare("SELECT * FROM tasks ORDER BY created_at DESC LIMIT 200").all(),
+          env.DB.prepare("SELECT * FROM ideas ORDER BY created_at DESC LIMIT 100").all(),
+          env.DB.prepare("SELECT * FROM activity_log ORDER BY created_at DESC LIMIT 100").all(),
+          env.DB.prepare("SELECT * FROM approvals ORDER BY created_at DESC LIMIT 100").all(),
+          env.DB.prepare("SELECT key, value, updated_at FROM settings ORDER BY key").all()
+        ]);
+        return json({
+          ok: true,
+          projects: projects.results || [],
+          tasks: tasks.results || [],
+          ideas: ideas.results || [],
+          activity: activity.results || [],
+          approvals: approvals.results || [],
+          settings: settings.results || []
+        });
+      } catch (error) {
+        console.error("Factory database read failed:", error);
+        return json({ error: "The factory database could not be read." }, 503);
+      }
+    }
+
+    if (url.pathname === "/api/factory/activity" && request.method === "POST") {
+      if (!env.DB) return json({ error: "The factory database binding (DB) is not connected yet." }, 503);
+      const origin = request.headers.get("Origin");
+      if (!origin || origin !== url.origin) return json({ error: "This request is not allowed." }, 403);
+      if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Please send a JSON request." }, 415);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "I couldn't read that activity." }, 400); }
+      if (typeof body.message !== "string" || !body.message.trim() || body.message.length > 500 ||
+          (body.activity_type !== undefined && (typeof body.activity_type !== "string" || body.activity_type.length > 60))) {
+        return json({ error: "Please provide a valid activity message." }, 400);
+      }
+      const id = crypto.randomUUID();
+      try {
+        await env.DB.prepare(
+          "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
+        ).bind(id, (body.activity_type || "factory").slice(0, 60), body.message.trim(), body.details ? JSON.stringify(body.details).slice(0, 4000) : null).run();
+        return json({ ok: true, id });
+      } catch (error) {
+        console.error("Factory activity write failed:", error);
+        return json({ error: "The factory could not save that activity." }, 503);
+      }
+    }
+
     if (url.pathname === "/api/plan") {
       if (request.method !== "POST") return json({ error: "Use POST to request a project plan." }, 405);
       const origin = request.headers.get("Origin");
@@ -134,6 +184,22 @@ export default {
           if (!Array.isArray(parsed.ideas)) return json({ error: "The brainstorm response was incomplete." }, 502);
           const ideas = parsed.ideas.filter(x => x && typeof x.title === "string" && typeof x.hook === "string" && typeof x.concept === "string" && typeof x.format === "string").slice(0,4).map(x => ({title:x.title.trim().slice(0,100),hook:x.hook.trim().slice(0,240),concept:x.concept.trim().slice(0,500),format:x.format.trim().slice(0,100)}));
           if (ideas.length < 3) return json({ error: "Bot 001 returned too few complete ideas. Please try again." }, 502);
+          if (env.DB) {
+            try {
+              const statements = ideas.map(idea => env.DB.prepare(
+                "INSERT INTO ideas (id, title, description, category, status) VALUES (?, ?, ?, ?, ?)"
+              ).bind(crypto.randomUUID(), idea.title, idea.concept, idea.format, "new"));
+              await env.DB.batch(statements);
+              await env.DB.prepare(
+                "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
+              ).bind(crypto.randomUUID(), "brainstorm", "Bot 001 generated and saved " + ideas.length + " video ideas.", JSON.stringify({ count: ideas.length })).run();
+            } catch (error) {
+              console.error("Saving brainstorm ideas to D1 failed:", error);
+              return json({ error: "Ideas were generated, but the factory database could not save them. Please try again." }, 503);
+            }
+          } else {
+            return json({ error: "The factory database binding (DB) is not connected yet." }, 503);
+          }
           return json({ ideas });
         }
         if (typeof parsed.reasoning !== "string" || !Array.isArray(parsed.additionalTasks)) return json({ error: "The project suggestions were incomplete." }, 502);
