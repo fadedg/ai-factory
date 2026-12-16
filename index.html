@@ -252,6 +252,7 @@ h1{font-size:28px}.sub{font-size:12px}.page-intro{gap:13px;margin-bottom:18px}.o
 <header class="app-header"><div class="brand"><div class="mark">✦</div><span>AI FACTORY</span><span class="brand-edition">PERSONAL WORKSPACE</span></div><div class="header-right"><button class="command-trigger" id="openCommand" type="button" aria-haspopup="dialog" aria-controls="commandDialog"><span aria-hidden="true">⌕</span><span>Quick jump</span><kbd>⌘ K</kbd></button><span class="status">PREVIEW ENVIRONMENT</span><span class="header-divider"></span><span class="owner-label">OWNER CONTROL</span></div></header>
 <nav aria-label="Main navigation">
 <div class="nav-section-label">WORKSPACE</div>
+<button data-page="missionControl"><span class="nav-icon">⌖</span><span>Mission Control</span></button>
 <button class="active" data-page="factory"><span class="nav-icon">◈</span><span>Factory World</span><span class="nav-current"></span></button>
 <button data-page="progress"><span class="nav-icon">▥</span><span>Project Progress</span></button>
 <button data-page="manager"><span class="nav-icon">✳</span><span>AI Manager</span></button>
@@ -273,6 +274,46 @@ h1{font-size:28px}.sub{font-size:12px}.page-intro{gap:13px;margin-bottom:18px}.o
  </div>
 </dialog>
 <main>
+<section class="page" id="missionControl">
+ <div class="mission-top">
+  <div><div class="eyebrow"><span class="eyebrow-line"></span> LIVE OPERATIONS</div><h1>Mission Control</h1><p class="sub">A live, owner-only view of your real projects, creative pipeline, video queue, approvals, and connected services. Counts come from the factory backend—not decorative demo data.</p></div>
+  <div class="mission-actions"><span class="mission-status"><i></i> OWNER WORKSPACE</span><button class="mission-button secondary" id="missionRefresh" type="button">↻ Refresh data</button></div>
+ </div>
+ <div class="mission-card mission-login" id="missionLoginPanel">
+  <h2>Owner sign-in required</h2><p class="mission-muted">Mission Control contains private factory activity and video job information. Sign in with your owner password to load it. Your password is sent to this site's Worker and is not saved in browser storage.</p>
+  <form id="missionLoginForm" style="display:grid;gap:10px;margin-top:12px">
+   <input id="missionPassword" type="password" maxlength="256" autocomplete="current-password" placeholder="Owner password" required>
+   <button class="mission-button" id="missionLoginButton" type="submit">Unlock Mission Control</button>
+  </form>
+  <p class="mission-muted" id="missionLoginStatus" aria-live="polite"></p>
+ </div>
+ <div id="missionDashboard" hidden>
+  <div class="mission-grid">
+   <article class="mission-stat"><small>PROJECTS</small><strong id="missionProjects">—</strong><span id="missionProjectsDetail">Loading database…</span></article>
+   <article class="mission-stat"><small>TRACKED TASKS</small><strong id="missionTasks">—</strong><span>Saved factory tasks</span></article>
+   <article class="mission-stat"><small>CREATIVE IDEAS</small><strong id="missionIdeas">—</strong><span>Bot 001 idea pipeline</span></article>
+   <article class="mission-stat"><small>AWAITING YOUR REVIEW</small><strong id="missionApprovals">—</strong><span id="missionApprovalsDetail">Video and creative approvals</span></article>
+  </div>
+  <div class="mission-grid">
+   <article class="mission-stat"><small>ACTIVE VIDEO JOBS</small><strong id="missionRunning">—</strong><span id="missionRunningDetail">Waiting for queue data</span></article>
+   <article class="mission-stat"><small>QUALITY REPORTS</small><strong id="missionDiagnostics">—</strong><span>Bot 001 diagnostic reports</span></article>
+   <article class="mission-stat"><small>CONNECTED AGENTS</small><strong>01</strong><span>Bot 001 · only verified worker</span></article>
+   <article class="mission-stat"><small>FACTORY LEVELS</small><strong>04</strong><span>Command · Intelligence · Production · Infrastructure</span></article>
+  </div>
+  <div class="mission-columns">
+   <div>
+    <section class="mission-card"><h2>Recent factory activity</h2><p class="mission-muted">Latest recorded events from the database and video queue.</p><div class="mission-feed" id="missionActivity" aria-live="polite"><div class="mission-empty">Loading activity…</div></div></section>
+    <section class="mission-card"><h2>Latest video jobs</h2><p class="mission-muted">Approval and generation states reported by the real Wan 2.1 queue.</p><div id="missionJobs"><div class="mission-empty">Loading jobs…</div></div></section>
+   </div>
+   <div>
+    <section class="mission-card"><h2>Service connections</h2><p class="mission-muted">A service is marked connected only when its endpoint responds successfully.</p><div id="missionConnections"><div class="mission-empty">Checking services…</div></div></section>
+    <section class="mission-card"><h2>Operational boundaries</h2><p class="mission-muted">Bot 001 is the only connected agent. Kaggle is a manually started notebook—not an always-on worker—so the dashboard does not claim a live runner heartbeat. Approved jobs can run only when the notebook runner is active. Publishing, spending, and consequential changes remain behind your explicit approval.</p></section>
+   </div>
+  </div>
+  <p class="mission-muted" id="missionLoadStatus" aria-live="polite">Connecting to factory services…</p>
+  <p class="mission-muted" id="missionLastUpdated">Not refreshed yet.</p>
+ </div>
+</section>
 <section class="page active" id="factory">
 <div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR COMMAND ENVIRONMENT</div><h1>The Factory World</h1><p class="sub">A miniature headquarters for building, coordinating, and creating — with you in control.</p></div><div class="intro-actions"><span class="tag">2D OPERATIONS MAP</span><span class="owner-chip"><i></i> OWNER ACCESS</span></div></div>
 <div class="overview-strip">
@@ -919,4 +960,5 @@ renderAgentRoster();renderAgentEditor();
 
 </script>
 <script src="/kaggle-jobs-ui.js"></script>
+<script src="/mission-control.js"></script>
 </body></html>
