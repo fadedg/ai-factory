@@ -1,4 +1,5 @@
 import { handleKaggleBridge } from "./kaggle-bridge.js";
+import { handleOwnerAuth } from "./owner-auth.js";
 import { handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 
@@ -136,6 +137,9 @@ export default {
 
   async fetch(request, env) {
     const url = new URL(request.url);
+
+    const authResponse = await handleOwnerAuth(request, env);
+    if (authResponse) return authResponse;
 
     // Approval-gated Kaggle generation job queue must run before the broader
     // diagnostic bridge, which also matches the /api/kaggle/ path prefix.
