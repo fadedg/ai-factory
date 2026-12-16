@@ -6,7 +6,7 @@
 
   const ticker = document.createElement("div");
   ticker.className = "factory-world-ticker";
-  ticker.innerHTML = '<i></i><strong>AI FACTORY</strong><span>OWNER CONTROL ACTIVE</span><span>·</span><span>BOT 001: CONNECTED</span><span>·</span><span id="obsidianMemoryStatus">OBSIDIAN MEMORY: CHECKING…</span>';
+  ticker.innerHTML = '<i></i><strong>DEEPCORE</strong><span>OWNER AUTHORITY ACTIVE</span><span>·</span><span>ULTRON: CONNECTED</span><span>·</span><span id="obsidianMemoryStatus">MEMORY LINK: CHECKING…</span>';
   const shell = factory.querySelector(".shell");
   shell?.before(ticker);
 
@@ -15,12 +15,14 @@
   dock.setAttribute("aria-label", "Factory shortcuts");
   const shortcuts = [
     ["factory","◈","WORLD"],
-    ["manager","✳","CHAT"],
+    ["manager","✳","ULTRON"],
     ["missionControl","⌖","STATUS"],
+    ["progress","▥","PROGRESS"],
     ["projects","▣","PROJECTS"],
     ["videoStudio","▶","STUDIO"],
+    ["agentStudio","♙","AGENTS"],
     ["approvals","◇","APPROVALS"],
-    ["settings","⚙","SETTINGS"]
+    ["settings","⚙","MEMORY"]
   ];
   shortcuts.forEach(([page,icon,label]) => {
     const button = document.createElement("button");
@@ -48,13 +50,16 @@
   const body = dialog.querySelector("#factoryRoomBody");
   const title = dialog.querySelector("#factoryRoomTitle");
   const code = dialog.querySelector("#factoryRoomCode");
+  let managerChatOpen = false;
   const close = () => {
     if (dialog.open) dialog.close();
+    managerChatOpen = false;
     if (managerLayout && managerPlaceholder?.parentNode) managerPlaceholder.before(managerLayout);
+    updateDock();
   };
   dialog.querySelector(".factory-room-close").addEventListener("click",close);
   dialog.addEventListener("click",event=>{if(event.target===dialog)close();});
-  dialog.addEventListener("cancel",()=>{if(managerLayout&&managerPlaceholder?.parentNode)managerPlaceholder.before(managerLayout);});
+  dialog.addEventListener("cancel",()=>{managerChatOpen=false;if(managerLayout&&managerPlaceholder?.parentNode)managerPlaceholder.before(managerLayout);updateDock();});
 
   const managerLayout = document.querySelector("#manager .manager-layout");
   const managerPlaceholder = document.createElement("div");
@@ -62,15 +67,17 @@
   if (managerLayout) managerLayout.before(managerPlaceholder);
 
   function openManagerChat() {
-    title.textContent = "Bot 001 · AI Manager";
+    managerChatOpen = true;
+    title.textContent = "Ultron · AI Manager";
     code.textContent = "COMMAND LEVEL · CONNECTED AGENT";
     body.innerHTML = "";
     const intro = document.createElement("p");
     intro.className = "factory-room-copy";
-    intro.textContent = "Talk directly with your AI Manager. Bot 001 is currently the only connected agent; other departments will become chat-ready when their agents are actually connected.";
+    intro.textContent = "Talk directly with your AI Manager. Ultron is currently the only connected agent; other departments will become chat-ready when their agents are actually connected.";
     body.append(intro);
     if (managerLayout) body.append(managerLayout);
     if (!dialog.open) dialog.showModal();
+    updateDock();
     const input = document.getElementById("chatInput");
     if (input) setTimeout(()=>input.focus(),80);
   }
@@ -87,7 +94,7 @@
     if (isManager) {
       const note = document.createElement("div");
       note.className = "factory-room-unavailable";
-      note.innerHTML = "<strong>CONNECTED AGENT · BOT 001</strong><p>Your AI Manager is available here. Open the conversation below to discuss ideas, plans, and factory work.</p>";
+      note.innerHTML = "<strong>CONNECTED AGENT · ULTRON</strong><p>Your AI Manager is available here. Open the conversation below to discuss ideas, plans, and factory work.</p>";
       body.append(note);
       if (managerLayout) body.append(managerLayout);
     } else {
@@ -98,7 +105,7 @@
       const talk = document.createElement("button");
       talk.type = "button";
       talk.className = "factory-room-action";
-      talk.textContent = "TALK TO BOT 001";
+      talk.textContent = "TALK TO ULTRON";
       talk.addEventListener("click",openManagerChat);
       body.append(talk);
     }
@@ -106,6 +113,7 @@
   }
 
   // Phaser room taps call this bridge so they reuse the existing room/chat panel.
+  window.openFactoryManagerChat = openManagerChat;
   window.openFactoryRoom = (index) => {
     const room = factory.querySelectorAll(".room")[Number(index)];
     if (room) openRoom(room);
@@ -138,7 +146,7 @@
 
   const factoryTab = nav.querySelector('[data-page="factory"]');
   const updateDock = () => dock.querySelectorAll("button").forEach(button => {
-    const active = button.dataset.page === (location.hash.slice(1) || "factory");
+    const active = button.dataset.page === (managerChatOpen ? "manager" : (location.hash.slice(1) || "factory"));
     button.classList.toggle("active",active);
   });
   window.addEventListener("hashchange",updateDock);
