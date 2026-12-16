@@ -1,3 +1,5 @@
+import { isOwnerAuthenticated } from "./owner-auth.js";
+
 // Bot 001 diagnostic engine for Kaggle reports.
 // Produces analysis and repair proposals only. It never edits or executes notebook code.
 
@@ -42,6 +44,28 @@ function extractText(result) {
 
 export async function handleDiagnostics(request, env) {
   const url = new URL(request.url);
+
+  if (url.pathname === "/api/owner/diagnostics/latest" && request.method === "GET") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+    if (!env.DB) return json({ error: "Factory database is unavailable." }, 503);
+    try {
+      await ensureDiagnosticsTable(env.DB);
+      const result = await env.DB.prepare(`
+        SELECT d.id, d.report_id, d.status, d.diagnosis, d.created_at,
+               r.status AS report_status, r.summary AS report_summary
+        FROM kaggle_diagnostics d
+        LEFT JOIN kaggle_reports r ON r.id = d.report_id
+        ORDER BY d.created_at DESC LIMIT 10
+      `).all();
+      return json({ ok: true, diagnostics: (result.results || []).map(item => ({
+        ...item,
+        diagnosis: JSON.parse(item.diagnosis)
+      })) });
+    } catch (error) {
+      console.error("Reading owner diagnostics failed:", error);
+      return json({ error: "Diagnostic results could not be loaded." }, 503);
+    }
+  }
   if (!url.pathname.startsWith("/api/diagnostics/")) return null;
 
   if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
