@@ -592,7 +592,7 @@
       }
 
       drawCinematicLighting() {
-        const g = this.add.graphics().setDepth(22);
+        const g = this.add.graphics().setDepth(16);
         [[150,320],[450,320],[750,320],[150,655],[450,655],[750,655],[150,990],[450,990],[750,990]].forEach(([x,y]) => {
           g.fillStyle(0xd4a66d, 0.035).fillEllipse(x, y - 36, 220, 150);
           g.fillStyle(0xf0c58a, 0.025).fillEllipse(x, y - 42, 150, 96);
