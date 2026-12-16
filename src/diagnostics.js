@@ -21,6 +21,21 @@ function authorized(request, env) {
 }
 
 async function ensureDiagnosticsTable(db) {
+  // The owner dashboard may be opened before the first Kaggle report exists.
+  // Create the report table here as well so the diagnostics LEFT JOIN is safe.
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS kaggle_reports (
+      id TEXT PRIMARY KEY,
+      run_id TEXT,
+      status TEXT NOT NULL,
+      summary TEXT,
+      error TEXT,
+      code TEXT,
+      logs TEXT,
+      images TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS kaggle_diagnostics (
       id TEXT PRIMARY KEY,
