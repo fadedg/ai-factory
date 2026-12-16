@@ -110,4 +110,76 @@
       if (status) status.textContent = "OBSIDIAN MEMORY: OFFLINE";
     });
 
+
+  // Let the connected AI Manager visibly wander between rooms while idle.
+  // This is a visual idle route only; it never claims that a task is running.
+  const floor = factory.querySelector(".bunker-grid");
+  const managerSprite = document.getElementById("factoryBot001");
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  let walkTimer = 0;
+  let walkIndex = 0;
+  let walkPoints = [];
+
+  function measureWalkRoute() {
+    if (!floor || !managerSprite) return;
+    const floorRect = floor.getBoundingClientRect();
+    const spriteWidth = managerSprite.offsetWidth || 48;
+    const spriteHeight = managerSprite.offsetHeight || 62;
+    walkPoints = [...floor.querySelectorAll(".room")].map((room, index) => {
+      const rect = room.getBoundingClientRect();
+      const inset = Math.min(12, Math.max(5, rect.width * 0.07));
+      return {
+        x: rect.left - floorRect.left + rect.width - spriteWidth - inset,
+        y: rect.top - floorRect.top + rect.height - spriteHeight - inset,
+        label: room.dataset.title || ("Room " + (index + 1))
+      };
+    });
+    if (walkPoints.length) walkIndex %= walkPoints.length;
+  }
+
+  function moveManagerToNextRoom() {
+    if (!managerSprite || !floor || reducedMotion.matches || document.hidden) return;
+    if (!factory.classList.contains("active")) {
+      walkTimer = window.setTimeout(moveManagerToNextRoom, 1800);
+      return;
+    }
+    measureWalkRoute();
+    if (!walkPoints.length) return;
+    const point = walkPoints[walkIndex];
+    managerSprite.style.setProperty("--walk-x", point.x + "px");
+    managerSprite.style.setProperty("--walk-y", point.y + "px");
+    managerSprite.dataset.currentRoom = point.label;
+    walkIndex = (walkIndex + 1) % walkPoints.length;
+    walkTimer = window.setTimeout(moveManagerToNextRoom, 5600);
+  }
+
+  if (floor && managerSprite) {
+    floor.append(managerSprite);
+    managerSprite.classList.add("factory-walking");
+    managerSprite.setAttribute("aria-label", "Open AI Manager chat. The Manager is wandering around the bunker.");
+    measureWalkRoute();
+    walkTimer = window.setTimeout(moveManagerToNextRoom, 500);
+    window.addEventListener("resize", () => {
+      measureWalkRoute();
+      if (walkPoints.length && managerSprite.style.getPropertyValue("--walk-x")) {
+        const point = walkPoints[(walkIndex + walkPoints.length - 1) % walkPoints.length];
+        managerSprite.style.setProperty("--walk-x", point.x + "px");
+        managerSprite.style.setProperty("--walk-y", point.y + "px");
+      }
+    }, { passive: true });
+    document.addEventListener("visibilitychange", () => {
+      window.clearTimeout(walkTimer);
+      if (!document.hidden) walkTimer = window.setTimeout(moveManagerToNextRoom, 350);
+    });
+    reducedMotion.addEventListener?.("change", () => {
+      window.clearTimeout(walkTimer);
+      if (!reducedMotion.matches) walkTimer = window.setTimeout(moveManagerToNextRoom, 350);
+      else {
+        managerSprite.style.setProperty("--walk-x", "0px");
+        managerSprite.style.setProperty("--walk-y", "0px");
+      }
+    });
+  }
+
+
 })();
