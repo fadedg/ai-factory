@@ -276,10 +276,18 @@
           summary.textContent = job.result_summary;
           card.append(summary);
         }
-        if (job.output_path) {
+        if (job.video_key && job.status === "completed") {
+          const player = document.createElement("video");
+          player.controls = true;
+          player.playsInline = true;
+          player.preload = "metadata";
+          player.style.cssText = "display:block;width:100%;max-height:320px;border-radius:9px;background:#050b11;margin-top:10px";
+          player.src = "/api/jobs/" + encodeURIComponent(job.id) + "/video";
+          card.append(player);
+        } else if (job.output_path) {
           const output = document.createElement("p");
           output.className = "job-meta";
-          output.textContent = "Kaggle output: " + job.output_path + " (video upload to the factory is a separate connection step).";
+          output.textContent = "MP4 is currently in Kaggle: " + job.output_path + (job.video_size ? " · " + job.video_size + " bytes" : "");
           card.append(output);
         }
         if (job.error) {
