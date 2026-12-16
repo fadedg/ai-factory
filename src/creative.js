@@ -1,0 +1,323 @@
+import { isOwnerAuthenticated } from "./owner-auth.js";
+
+// Creative workflow: optional YouTube Data API research, original idea generation,
+// full episode development, and owner-only review decisions. No publishing or
+// production job is launched by this module.
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status,
+  headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }
+});
+
+function sameOrigin(request, url) {
+  return request.headers.get("Origin") === url.origin;
+}
+
+function extractText(result) {
+  return result?.response ?? result?.choices?.[0]?.message?.content ??
+    result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
+}
+
+async function ensureCreativeTables(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS creative_ideas (
+      id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      hook TEXT NOT NULL,
+      concept TEXT NOT NULL,
+      format TEXT NOT NULL,
+      research_status TEXT NOT NULL DEFAULT 'not_configured',
+      research_summary TEXT,
+      source_ids TEXT,
+      status TEXT NOT NULL DEFAULT 'new',
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS youtube_research_sources (
+      video_id TEXT PRIMARY KEY,
+      title TEXT NOT NULL,
+      channel_title TEXT,
+      description TEXT,
+      published_at TEXT,
+      view_count INTEGER,
+      like_count INTEGER,
+      comment_count INTEGER,
+      query TEXT,
+      researched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS idea_developments (
+      id TEXT PRIMARY KEY,
+      idea_id TEXT NOT NULL,
+      development TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'awaiting_review',
+      decision_note TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_creative_ideas_created ON creative_ideas(created_at)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_idea_developments_idea ON idea_developments(idea_id, created_at)").run();
+}
+
+export async function collectYoutubeResearch(env, query = "What If hypothetical story") {
+  if (!env.YOUTUBE_API_KEY) {
+    return { status: "not_configured", query, sources: [], note: "Add the optional YOUTUBE_API_KEY Worker secret to enable official YouTube Data API research. No YouTube data was used for this idea cycle." };
+  }
+  const searchUrl = new URL("https://www.googleapis.com/youtube/v3/search");
+  searchUrl.search = new URLSearchParams({
+    part: "snippet", type: "video", maxResults: "8", order: "viewCount",
+    q: query.slice(0, 100), key: env.YOUTUBE_API_KEY
+  }).toString();
+  const searchResponse = await fetch(searchUrl, { headers: { Accept: "application/json" } });
+  if (!searchResponse.ok) {
+    const errorBody = await searchResponse.json().catch(() => ({}));
+    throw new Error("YouTube search failed (" + searchResponse.status + "): " + String(errorBody.error?.message || "Check the YouTube API key and quota.").slice(0, 180));
+  }
+  const searchData = await searchResponse.json();
+  const items = Array.isArray(searchData.items) ? searchData.items : [];
+  const ids = items.map(item => item.id?.videoId).filter(Boolean).slice(0, 8);
+  if (!ids.length) return { status: "researched", query, sources: [], note: "YouTube returned no matching videos for this search." };
+
+  const detailsUrl = new URL("https://www.googleapis.com/youtube/v3/videos");
+  detailsUrl.search = new URLSearchParams({ part: "statistics", id: ids.join(","), key: env.YOUTUBE_API_KEY }).toString();
+  const detailsResponse = await fetch(detailsUrl, { headers: { Accept: "application/json" } });
+  if (!detailsResponse.ok) throw new Error("YouTube video statistics could not be loaded (" + detailsResponse.status + ").");
+  const detailsData = await detailsResponse.json();
+  const stats = new Map((detailsData.items || []).map(item => [item.id, item.statistics || {}]));
+  const sources = items.filter(item => ids.includes(item.id?.videoId)).map(item => {
+    const videoId = item.id.videoId;
+    const snippet = item.snippet || {};
+    const statistics = stats.get(videoId) || {};
+    return {
+      video_id: videoId,
+      title: String(snippet.title || "").slice(0, 300),
+      channel_title: String(snippet.channelTitle || "").slice(0, 160),
+      description: String(snippet.description || "").slice(0, 1200),
+      published_at: snippet.publishedAt || null,
+      view_count: Number(statistics.viewCount || 0),
+      like_count: Number(statistics.likeCount || 0),
+      comment_count: Number(statistics.commentCount || 0),
+      video_url: "https://www.youtube.com/watch?v=" + encodeURIComponent(videoId)
+    };
+  });
+  await ensureCreativeTables(env.DB);
+  await env.DB.batch(sources.map(source => env.DB.prepare(`
+    INSERT OR REPLACE INTO youtube_research_sources
+      (video_id, title, channel_title, description, published_at, view_count, like_count, comment_count, query, researched_at)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, CURRENT_TIMESTAMP)
+  `).bind(source.video_id, source.title, source.channel_title, source.description,
+    source.published_at, source.view_count, source.like_count, source.comment_count, query.slice(0, 100))));
+  return { status: "researched", query, sources, note: "Official YouTube Data API metadata and public statistics. View and engagement counts are snapshots, not proof of why a video performed well." };
+}
+
+async function recentResearch(db) {
+  const result = await db.prepare(`
+    SELECT video_id, title, channel_title, description, published_at, view_count,
+           like_count, comment_count, researched_at
+    FROM youtube_research_sources ORDER BY researched_at DESC, view_count DESC LIMIT 8
+  `).all();
+  return (result.results || []).map(item => ({
+    ...item, video_url: "https://www.youtube.com/watch?v=" + encodeURIComponent(item.video_id)
+  }));
+}
+
+async function createIdeas(env, direction, research) {
+  const researchContext = research.sources.map(source => ({
+    video_id: source.video_id, title: source.title, channel: source.channel_title,
+    published_at: source.published_at, views: source.view_count,
+    likes: source.like_count, comments: source.comment_count,
+    description: source.description.slice(0, 500)
+  }));
+  const researchInstruction = research.status === "researched" && researchContext.length
+    ? "Use the following real YouTube search results as market signals. Look for topic patterns, title framing, and high-view examples, but do not copy their titles, scripts, characters, thumbnails, or distinctive creative expression. Make fresh original concepts. Cite only source video IDs supplied below. Do not infer retention, click-through rate, revenue, or audience demographics because those metrics are not available."
+    : "No verified YouTube research is available. Generate original concepts from general storytelling principles only. Clearly do not claim the ideas are research-backed. Return an empty source_ids array.";
+  const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+    messages: [
+      { role: "system", content: "You are Bot 001, a creative strategist for an original What If? storytelling YouTube channel. Return ONLY valid JSON with one key ideas: exactly 3 objects with title, hook, concept, format, why_promising, originality_angle, and source_ids (array of video ID strings). Keep ideas specific, visually filmable with a small creator's free tools, and suitable for an 8–10 minute story. Avoid copyrighted characters and franchise lore. Do not fabricate research facts." },
+      { role: "user", content: researchInstruction + "\nChannel direction: " + direction.slice(0, 700) + "\nResearch data: " + JSON.stringify(researchContext) }
+    ],
+    max_completion_tokens: 1800,
+    temperature: 0.8,
+    chat_template_kwargs: { enable_thinking: false }
+  });
+  const raw = extractText(result);
+  if (typeof raw !== "string") throw new Error("Bot 001 returned an unexpected idea format.");
+  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("Bot 001 could not format its ideas.");
+  const parsed = JSON.parse(raw.slice(start, end + 1));
+  if (!Array.isArray(parsed.ideas)) throw new Error("Bot 001's response did not include an ideas list.");
+  const validIds = new Set(research.sources.map(source => source.video_id));
+  const ideas = parsed.ideas.filter(item => item && ["title","hook","concept","format","why_promising","originality_angle"].every(key => typeof item[key] === "string"))
+    .slice(0, 3).map(item => ({
+      title: item.title.trim().slice(0, 120),
+      hook: item.hook.trim().slice(0, 400),
+      concept: item.concept.trim().slice(0, 1800),
+      format: item.format.trim().slice(0, 120),
+      why_promising: item.why_promising.trim().slice(0, 700),
+      originality_angle: item.originality_angle.trim().slice(0, 700),
+      source_ids: Array.isArray(item.source_ids) ? item.source_ids.filter(id => typeof id === "string" && validIds.has(id)).slice(0, 8) : []
+    }));
+  if (ideas.length !== 3 || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than three complete ideas.");
+  await ensureCreativeTables(env.DB);
+  const statements = ideas.map(idea => env.DB.prepare(`
+    INSERT INTO creative_ideas (id, title, hook, concept, format, research_status, research_summary, source_ids, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')
+  `).bind(crypto.randomUUID(), idea.title, idea.hook, idea.concept, idea.format,
+    research.status, research.note, JSON.stringify(idea.source_ids)));
+  statements.push(env.DB.prepare(
+    "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
+  ).bind(crypto.randomUUID(), "creative_ideas", "Bot 001 generated 3 original video ideas" + (research.status === "researched" ? " using YouTube research." : " without YouTube research."), JSON.stringify({ research_status: research.status, source_count: research.sources.length, titles: ideas.map(item => item.title) })));
+  await env.DB.batch(statements);
+  return ideas.map(idea => ({ ...idea, research_status: research.status, sources: research.sources.filter(source => idea.source_ids.includes(source.video_id)) }));
+}
+
+async function developIdea(env, idea, sources) {
+  const research = sources.map(source => ({ video_id: source.video_id, title: source.title, channel: source.channel_title, views: source.view_count, url: source.video_url }));
+  const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+    messages: [
+      { role: "system", content: "You are Bot 001, the head writer and video director. Turn the selected original What If? idea into a complete, production-ready development package for an 8–10 minute YouTube episode. Return ONLY valid JSON with keys: logline, audience_promise, target_duration_minutes (number), title_options (array of 3 strings), thumbnail_concept, youtube_description, outline (array of 5–8 objects with heading and purpose), narration_script (complete original spoken narration, target 1000–1300 words), scenes (array of 10–16 objects with scene_number, duration_seconds, narration_excerpt, visual_prompt, motion_notes, sound_design), production_notes (array of strings), originality_check (string). Ensure scene durations total approximately 480–600 seconds. Scene prompts must be original, specific, consistent in visual style, and suitable for text-to-video generation. Avoid copying any source video. Never claim assets or footage already exist. Do not create a video or publish anything." },
+      { role: "user", content: "Develop this selected idea into a full episode package. Idea: " + JSON.stringify(idea) + "\nResearch references for context only; do not copy them: " + JSON.stringify(research) }
+    ],
+    max_completion_tokens: 6500,
+    temperature: 0.55,
+    chat_template_kwargs: { enable_thinking: false }
+  });
+  const raw = extractText(result);
+  if (typeof raw !== "string") throw new Error("Bot 001 returned an unexpected development format.");
+  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+  if (start < 0 || end <= start) throw new Error("Bot 001 could not format the episode package.");
+  const pack = JSON.parse(raw.slice(start, end + 1));
+  if (typeof pack.logline !== "string" || typeof pack.narration_script !== "string" ||
+      !Array.isArray(pack.outline) || !Array.isArray(pack.scenes) ||
+      !Array.isArray(pack.title_options) || !Array.isArray(pack.production_notes)) {
+    throw new Error("Bot 001's episode package is missing required sections.");
+  }
+  return {
+    logline: pack.logline.slice(0, 1000),
+    audience_promise: String(pack.audience_promise || "").slice(0, 1000),
+    target_duration_minutes: Math.max(1, Math.min(15, Number(pack.target_duration_minutes) || 9)),
+    title_options: pack.title_options.filter(x => typeof x === "string").slice(0, 5).map(x => x.slice(0, 160)),
+    thumbnail_concept: String(pack.thumbnail_concept || "").slice(0, 1200),
+    youtube_description: String(pack.youtube_description || "").slice(0, 3000),
+    outline: pack.outline.filter(x => x && typeof x.heading === "string").slice(0, 10).map(x => ({ heading: x.heading.slice(0, 180), purpose: String(x.purpose || "").slice(0, 500) })),
+    narration_script: pack.narration_script.slice(0, 18000),
+    scenes: pack.scenes.filter(x => x && Number.isInteger(Number(x.scene_number)) && typeof x.visual_prompt === "string").slice(0, 18).map(x => ({
+      scene_number: Number(x.scene_number), duration_seconds: Math.max(1, Math.min(120, Number(x.duration_seconds) || 30)),
+      narration_excerpt: String(x.narration_excerpt || "").slice(0, 1000),
+      visual_prompt: x.visual_prompt.slice(0, 1800),
+      motion_notes: String(x.motion_notes || "").slice(0, 800),
+      sound_design: String(x.sound_design || "").slice(0, 500)
+    })),
+    production_notes: pack.production_notes.filter(x => typeof x === "string").slice(0, 12).map(x => x.slice(0, 500)),
+    originality_check: String(pack.originality_check || "").slice(0, 1200)
+  };
+}
+
+export async function handleCreative(request, env) {
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith("/api/creative/")) return null;
+  if (!env.DB) return json({ error: "Factory database is unavailable." }, 503);
+  if (!env.AI) return json({ error: "Workers AI is unavailable." }, 503);
+  try { await ensureCreativeTables(env.DB); } catch (error) {
+    console.error("Creative tables unavailable:", error);
+    return json({ error: "Creative workspace tables could not be prepared." }, 503);
+  }
+
+  if (url.pathname === "/api/creative/ideas" && request.method === "GET") {
+    try {
+      const [ideas, developments, research] = await Promise.all([
+        env.DB.prepare("SELECT * FROM creative_ideas ORDER BY created_at DESC LIMIT 60").all(),
+        env.DB.prepare("SELECT id, idea_id, status, created_at, updated_at FROM idea_developments ORDER BY created_at DESC LIMIT 40").all(),
+        recentResearch(env.DB)
+      ]);
+      return json({ ok: true, ideas: (ideas.results || []).map(item => ({ ...item, source_ids: JSON.parse(item.source_ids || "[]") })), developments: developments.results || [], research });
+    } catch (error) {
+      console.error("Creative workspace read failed:", error);
+      return json({ error: "Creative workspace could not be loaded." }, 503);
+    }
+  }
+
+  if (url.pathname === "/api/creative/ideas/generate" && request.method === "POST") {
+    if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+    if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Send a JSON request." }, 415);
+    if (env.CHAT_LIMITER) {
+      const limit = await env.CHAT_LIMITER.limit({ key: "creative:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
+      if (!limit.success) return json({ error: "Bot 001 is taking a short break. Try again in about a minute." }, 429);
+    }
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
+    const direction = typeof body.direction === "string" ? body.direction.trim().slice(0, 700) : "Create promising original What If? stories for an 8–10 minute YouTube channel.";
+    const query = typeof body.research_query === "string" && body.research_query.trim()
+      ? body.research_query.trim().slice(0, 100) : "What If hypothetical story";
+    try {
+      let research;
+      if (env.YOUTUBE_API_KEY) research = await collectYoutubeResearch(env, query);
+      else {
+        const sources = await recentResearch(env.DB);
+        research = sources.length ? { status: "researched", query: "Previously collected: " + query, sources, note: "Using the latest saved official YouTube Data API research snapshot." }
+          : { status: "not_configured", query, sources: [], note: "Add the optional YOUTUBE_API_KEY Worker secret to enable official YouTube Data API research. No YouTube data was used for this idea cycle." };
+      }
+      const ideas = await createIdeas(env, direction, research);
+      return json({ ok: true, ideas, research: { status: research.status, query: research.query, note: research.note, sources: research.sources } });
+    } catch (error) {
+      console.error("Creative idea generation failed:", error);
+      return json({ error: "Bot 001 could not complete the research and idea cycle: " + String(error.message || "Unknown error").slice(0, 220) }, 503);
+    }
+  }
+
+  const developMatch = url.pathname.match(/^\/api\/creative\/ideas\/([a-f0-9-]+)\/develop$/i);
+  if (developMatch && request.method === "POST") {
+    if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+    if (env.CHAT_LIMITER) {
+      const limit = await env.CHAT_LIMITER.limit({ key: "develop:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
+      if (!limit.success) return json({ error: "Bot 001 is taking a short break. Try again in about a minute." }, 429);
+    }
+    try {
+      const idea = await env.DB.prepare("SELECT * FROM creative_ideas WHERE id = ?").bind(developMatch[1]).first();
+      if (!idea) return json({ error: "That idea could not be found." }, 404);
+      const sourceIds = JSON.parse(idea.source_ids || "[]");
+      let sources = [];
+      if (sourceIds.length) {
+        const all = await recentResearch(env.DB);
+        sources = all.filter(source => sourceIds.includes(source.video_id));
+      }
+      const development = await developIdea(env, idea, sources);
+      const id = crypto.randomUUID();
+      await env.DB.batch([
+        env.DB.prepare("INSERT INTO idea_developments (id, idea_id, development, status) VALUES (?, ?, ?, 'awaiting_review')").bind(id, idea.id, JSON.stringify(development)),
+        env.DB.prepare("UPDATE creative_ideas SET status = 'developed' WHERE id = ?").bind(idea.id),
+        env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), "idea_developed", "Bot 001 developed an idea into a full episode package for owner review.", JSON.stringify({ idea_id: idea.id, development_id: id, scenes: development.scenes.length }))
+      ]);
+      return json({ ok: true, development_id: id, idea_id: idea.id, status: "awaiting_review", development });
+    } catch (error) {
+      console.error("Episode development failed:", error);
+      return json({ error: "Bot 001 could not develop this episode: " + String(error.message || "Unknown error").slice(0, 200) }, 503);
+    }
+  }
+
+  const developmentMatch = url.pathname.match(/^\/api\/creative\/developments\/([a-f0-9-]+)$/i);
+  if (developmentMatch && request.method === "GET") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+    const item = await env.DB.prepare("SELECT d.*, i.title AS idea_title FROM idea_developments d JOIN creative_ideas i ON i.id = d.idea_id WHERE d.id = ?").bind(developmentMatch[1]).first();
+    if (!item) return json({ error: "Development package not found." }, 404);
+    return json({ ok: true, development: JSON.parse(item.development), status: item.status, idea_id: item.idea_id, idea_title: item.idea_title, created_at: item.created_at });
+  }
+
+  const decisionMatch = url.pathname.match(/^\/api\/creative\/developments\/([a-f0-9-]+)\/decision$/i);
+  if (decisionMatch && request.method === "POST") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+    if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Invalid decision." }, 400); }
+    if (!["approved", "rejected", "changes_requested"].includes(body.decision)) return json({ error: "Choose approved, rejected, or changes_requested." }, 400);
+    const result = await env.DB.prepare("UPDATE idea_developments SET status = ?, decision_note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'awaiting_review'").bind(body.decision, String(body.note || "").slice(0, 1000), decisionMatch[1]).run();
+    if (!result.meta?.changes) return json({ error: "This package was not found or has already been reviewed." }, 404);
+    await env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), "creative_review", "Owner recorded a " + body.decision + " decision on an episode package.", JSON.stringify({ development_id: decisionMatch[1], decision: body.decision })).run();
+    return json({ ok: true, status: body.decision, note: "This records your review decision only. It does not generate video, publish content, or launch an external action." });
+  }
+
+  return json({ error: "Creative workflow route not found." }, 404);
+}
