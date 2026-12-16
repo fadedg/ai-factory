@@ -195,7 +195,7 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 <div id="creativeResearchSources" class="research-sources" aria-live="polite"></div>
 </div>
 <div class="panel"><h2>Idea pipeline</h2><p>Scheduled ideas and newly generated ideas appear here. Select “Develop Short” to ask Bot 001 for a 30–60 second vertical script, hook, scene plan, visual prompts, captions, title, and description.</p><button id="refreshCreativeButton" type="button" class="workspace-button">Refresh ideas</button><div id="creativeIdeasList" aria-live="polite"><div class="workspace-empty">Loading Bot 001's ideas...</div></div></div>
-<div class="panel"><h2>Short packages · Owner review</h2><p>Every Short package is saved here for review. Approval records your decision only; it does not launch generation or publish anything.</p><div id="creativeDevelopmentList" aria-live="polite"><div class="workspace-empty">Loading episode packages...</div></div></div>
+<div class="panel"><h2>Short packages · Owner review</h2><p>Every Short package is saved here for review. Approval records your decision only; it does not launch generation or publish anything.</p><div id="creativeDevelopmentList" aria-live="polite"><div class="workspace-empty">Loading Shorts packages...</div></div></div>
 <div class="panel"><h2>Shorts production status</h2><p>The current Wan 2.1 Kaggle runner makes very short landscape clips. It does not yet create a complete vertical Short. Next production work is vertical 9:16 generation, multiple scene clips, voice/captions, editing and assembly, audio, and final MP4 export. We will keep these gaps visible instead of pretending a test clip is ready to publish.</p></div>
 </section>
 <section class="page" id="approvals">
@@ -532,7 +532,7 @@ async function loadCreativeWorkspace(){
     else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Episode package saved. Sign in through Video Jobs to view private review details.'));
    }else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Package '+item.id+' · '+item.status.toUpperCase()+' · '+item.created_at));
   }
-  if(!creativeDevelopments.length)creativeDevelopmentsRoot.append(makeText('div','workspace-empty','No episode packages yet. Choose an idea and ask Bot 001 to develop it.'));
+  if(!creativeDevelopments.length)creativeDevelopmentsRoot.append(makeText('div','workspace-empty','No Shorts packages yet. Choose an idea and ask Bot 001 to develop it.'));
  }catch(error){creativeIdeasRoot.textContent=error.message;}
 }
 document.getElementById('refreshCreativeButton').addEventListener('click',()=>loadCreativeWorkspace());
@@ -553,10 +553,10 @@ const projectMilestones=[
  {name:'Persistent factory data',area:'Infrastructure',state:'review',detail:'D1-backed server endpoints exist for factory records, but the current Projects/tasks interface still uses local browser storage. Cross-device workspace sync is not complete.'},
  {name:'Autonomous idea generation',area:'Creative intelligence',state:'review',detail:'Scheduled twice-daily brainstorming is coded in PR #2; this branch adds research-aware idea records. Not live until the PR is reviewed, merged, and deployed.'},
  {name:'YouTube niche research',area:'Research',state:'blocked',detail:'Official YouTube Data API integration is coded. It needs the optional YOUTUBE_API_KEY secret and a runtime test. No paid service is required, but Google quota and API terms apply.'},
- {name:'Full episode writing and scene planning',area:'Creative production',state:'review',detail:'The branch adds full narration, outline, scene prompts, motion and sound notes, title and thumbnail concepts. Needs live-model testing and owner review.'},
+ {name:'Short-form script and scene planning',area:'Creative production',state:'review',detail:'The branch now targets 30–60 second Shorts: concise narration, 3–5 scene prompts, motion and sound notes, titles, and thumbnail concepts. Needs live-model testing and owner review.'},
  {name:'Owner review and approvals',area:'Governance',state:'review',detail:'Owner authentication and the existing approval-gated video queue are coded in the PR. Creative-package review is added here; no production starts from a script approval.'},
  {name:'Wan 2.1 short-clip generation',area:'Video engine',state:'review',detail:'The fixed Kaggle runner and approval-gated job queue are in the PR. Kaggle must be started manually; it is not an always-on worker.'},
- {name:'Vertical short-form video production',area:'Video engine',state:'planned',detail:'Priority milestone: 9:16 output, 30–60 second multi-scene assembly, narration, captions, sound, and final MP4 export. The current Wan 2.1 runner is still landscape and creates only very short clips.'},
+ {name:'Vertical short-form video production',area:'Video engine',state:'planned',detail:'Top production priority: 9:16 output, 30–60 second multi-scene assembly, narration, captions, sound, and final MP4 export. The current Wan 2.1 runner is still landscape and creates only very short clips.'},
  {name:'Full 8–10 minute scene generation',area:'Video engine',state:'planned',detail:'Deferred until the short-form pipeline is reliable.'},
  {name:'Narration / voice generation',area:'Audio',state:'planned',detail:'Not connected yet. Must use a free option and be tested for quality and licensing.'},
  {name:'Music and sound mixing',area:'Audio',state:'planned',detail:'Not connected yet. Use properly licensed or original audio and preserve a $0 workflow.'},
