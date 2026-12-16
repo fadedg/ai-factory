@@ -37,7 +37,7 @@ export async function getDriveAccessToken(env) {
   return data.access_token;
 }
 
-export async function createDriveUploadSession(env, { name, size }) {
+export async function createDriveUploadSession(env, { name, size, jobId, workerRunId }) {
   if (!Number.isSafeInteger(size) || size < 1 || size > 1024 * 1024 * 1024) {
     throw new Error("Video size must be between 1 byte and 1 GB.");
   }
@@ -53,6 +53,7 @@ export async function createDriveUploadSession(env, { name, size }) {
     body: JSON.stringify({
       name: String(name).slice(0, 120),
       mimeType: "video/mp4",
+      appProperties: { aiFactoryJobId: jobId, aiFactoryWorkerRunId: workerRunId },
     }),
   });
   if (!response.ok) {
@@ -69,12 +70,12 @@ export async function createDriveUploadSession(env, { name, size }) {
 
 export async function getDriveFileMetadata(env, fileId) {
   const token = await getDriveAccessToken(env);
-  const response = await fetch(DRIVE_API + "/files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,size,trashed", {
+  const response = await fetch(DRIVE_API + "/files/" + encodeURIComponent(fileId) + "?fields=id,name,mimeType,size,trashed,appProperties", {
     headers: { Authorization: "Bearer " + token },
   });
   if (!response.ok) throw new Error("Google Drive could not verify the uploaded video.");
   const file = await response.json();
-  if (file.trashed || file.mimeType !== "video/mp4" || !file.id) {
+  if (file.trashed || file.mimeType !== "video/mp4" || !file.id || !file.appProperties?.aiFactoryJobId || !file.appProperties?.aiFactoryWorkerRunId) {
     throw new Error("The uploaded Drive file is not a valid MP4.");
   }
   return file;
