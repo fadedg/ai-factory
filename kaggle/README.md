@@ -19,6 +19,11 @@ Keep the existing secrets:
 - `OWNER_PASSWORD`: at least 20 characters.
 - `OWNER_SESSION_SECRET`: at least 32 characters.
 - `KAGGLE_BRIDGE_TOKEN`: the existing Kaggle bridge token.
+- `GOOGLE_DRIVE_CLIENT_ID`: OAuth 2.0 client ID for the Google Cloud project.
+- `GOOGLE_DRIVE_CLIENT_SECRET`: matching OAuth 2.0 client secret.
+- `GOOGLE_DRIVE_REFRESH_TOKEN`: offline refresh token authorized for the `https://www.googleapis.com/auth/drive.file` scope.
+
+Google Drive secrets are used only by the Worker. The Kaggle notebook keeps only the existing `KAGGLE_BRIDGE_TOKEN`; it receives a short-lived resumable upload URL from the Worker and sends the MP4 directly to Google Drive. The Worker stores the private Drive file ID in D1 and proxies playback after owner authentication. Files are not made public or shared. Do not add R2 bindings, create an R2 bucket, or enter payment details.
 
 Do not put secret values in GitHub, notebook source, browser storage, or chat. Owner sessions use a signed, HttpOnly, Secure, SameSite=Strict cookie and expire after 12 hours.
 
@@ -38,6 +43,10 @@ The integration uses the official search and video-statistics endpoints. Google 
 
 The available public statistics are not retention, click-through rate, revenue, or audience demographics. Bot 001 must not claim those metrics or treat view counts as proof of why a video succeeded. Research is used to identify topic and packaging patterns; the generated story, script, and visuals must remain original.
 
+## Private Google Drive connection (setup required)
+
+The Worker integration uses Google OAuth refresh tokens and the Drive API. In Google Cloud, configure an OAuth consent screen and an OAuth client, enable the Google Drive API, and authorize the `https://www.googleapis.com/auth/drive.file` scope with offline access. Store the resulting client ID, client secret, and refresh token as the three Cloudflare Worker secrets listed above. Never paste these values into GitHub, Kaggle notebook code, or ChatGPT. The Drive account should be the account where you want private generated videos stored. Do not enable public link sharing. The actual OAuth authorization and secret entry are intentionally a separate owner-controlled setup step; this code does not initiate consent or change Google account settings.
+
 ## Existing Kaggle Wan 2.1 setup
 
 Use the SAME Kaggle notebook where the working Wan 2.1 setup and models already exist. The runner expects:
@@ -51,11 +60,26 @@ The Kaggle Secret named `KAGGLE_BRIDGE_TOKEN` must already exist. Run `kaggle/ka
 
 Kaggle must be active; a free Kaggle notebook is not a permanent always-on worker. Do not leave the GPU running just to poll an empty queue.
 
+## Assemble scene clips into a vertical draft
+
+After all approved scene jobs have completed in the SAME active Kaggle session, you can join their MP4s with the helper script:
+
+```bash
+python kaggle/assemble_short.py --clips \
+  /kaggle/working/wan21/factory_jobs/SCENE_1_JOB_ID.mp4 \
+  /kaggle/working/wan21/factory_jobs/SCENE_2_JOB_ID.mp4 \
+  /kaggle/working/wan21/factory_jobs/SCENE_3_JOB_ID.mp4
+```
+
+Replace the example filenames with the actual job IDs, in story order. The script creates `/kaggle/working/wan21/factory_jobs/short_draft_vertical.mp4` at 720×1280 (9:16), using a blurred background behind each landscape clip. If you already have a narration audio file, add `--voiceover /path/to/narration.mp3`; the audio is padded to the end of the assembled video. The script does not synthesize narration, add music, create subtitles, or upload the finished draft.
+
+With the current 17-frame, 8-FPS scene settings, each scene is only about 2.1 seconds. Three to five scenes therefore make a short visual assembly draft, not a finished 30–60 second Short. Longer scene generation and the full audio/editing workflow remain future work. Keep the original scene MP4s; the script does not modify them.
+
 ## Important production limitations
 
 - The current Wan 2.1 runner produces very short landscape test clips (the existing tested setup is a 9-frame clip), not a finished vertical 30–60 second Short.
 - Shorts production still needs vertical 9:16 generation, multi-scene orchestration, reliable scene generation, narration/voice, music and sound mixing, editing, subtitles, final MP4 export, and quality checks. This is the immediate production priority; 8–10 minute episodes are deferred until Shorts work reliably.
-- MP4 transfer and in-site playback are not included. The generated MP4 remains in the Kaggle session for download. **Do not create an R2 bucket or add payment details for this project.**
+- Private Google Drive transfer and owner-only in-site playback are implemented in this review branch, but require the three Google Drive Worker secrets above before they can work. Kaggle uploads directly to Drive using a resumable session; the Worker does not buffer the MP4. The video player uses the authenticated Worker proxy and supports byte-range requests. This branch has not yet been merged or deployed, and no Drive credentials have been configured.
 - YouTube publishing and channel-account integration are not implemented.
 - Bot 001 is currently the only active robot. Other department agents are later work.
 

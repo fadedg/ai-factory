@@ -1,4 +1,5 @@
 import { isOwnerAuthenticated } from "./owner-auth.js";
+import { createDriveUploadSession, getDriveFileMetadata, streamDriveFile } from "./google-drive.js";
 
 // Approved, allow-listed Kaggle job queue for Bot 001.
 // This module never accepts shell commands or arbitrary notebook code.
@@ -25,7 +26,7 @@ function sameOrigin(request, url) {
   return request.headers.get("Origin") === url.origin;
 }
 
-async function ensureJobsTable(db) {
+export async function ensureJobsTable(db) {
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS kaggle_jobs (
       id TEXT PRIMARY KEY,
@@ -184,51 +185,80 @@ export async function handleKaggleJobs(request, env) {
       return json({ ok: true, job: { ...job, parameters: JSON.parse(job.parameters) } });
     }
 
-    // Owner-only MP4 playback from private R2 storage.
+    // Owner-only MP4 playback proxied from the private Google Drive file.
     const videoViewMatch = url.pathname.match(/^\/api\/jobs\/([0-9a-f-]{36})\/video$/i);
     if (videoViewMatch && request.method === "GET") {
       if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
-      if (!env.VIDEO_BUCKET) return json({ error: "Private video storage is not configured yet." }, 503);
       const job = await env.DB.prepare(
         "SELECT status, video_key FROM kaggle_jobs WHERE id = ?"
       ).bind(videoViewMatch[1]).first();
       if (!job || job.status !== "completed" || !job.video_key) return json({ error: "Video is not available yet." }, 404);
-      const object = await env.VIDEO_BUCKET.get(job.video_key);
-      if (!object) return json({ error: "The generated video could not be found in storage." }, 404);
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-      headers.set("Content-Type", "video/mp4");
-      headers.set("Cache-Control", "private, no-store");
-      headers.set("Content-Disposition", 'inline; filename="ai-factory-video.mp4"');
-      if (object.size) headers.set("Content-Length", String(object.size));
-      return new Response(object.body, { headers });
+      try {
+        return await streamDriveFile(request, env, job.video_key);
+      } catch (error) {
+        console.error("Private Google Drive playback failed:", error);
+        return json({ error: "Private video playback is temporarily unavailable." }, 503);
+      }
     }
 
-    // Kaggle uploads the finished MP4 to the private R2 binding using its job token.
-    const videoUploadMatch = url.pathname.match(/^\/api\/kaggle\/jobs\/([0-9a-f-]{36})\/video$/i);
-    if (videoUploadMatch && request.method === "POST") {
+    // Kaggle asks the Worker to create a Drive resumable-upload session.
+    // The Worker keeps OAuth credentials; the large MP4 travels directly from Kaggle to Drive.
+    const driveSessionMatch = url.pathname.match(/^\/api\/kaggle\/jobs\/([0-9a-f-]{36})\/drive-upload-session$/i);
+    if (driveSessionMatch && request.method === "POST") {
       if (!authorizedKaggle(request, env)) return json({ error: "Unauthorized." }, 401);
-      if (!env.VIDEO_BUCKET) return json({ error: "Private video storage is not configured yet." }, 503);
-      if (request.headers.get("content-type") !== "video/mp4") return json({ error: "Upload must be an MP4 video." }, 415);
+      if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Send a JSON request." }, 415);
       const workerRunId = request.headers.get("X-Worker-Run-ID") || "";
       if (!workerRunId || workerRunId.length > 120) return json({ error: "A valid worker run ID is required." }, 400);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid upload request." }, 400); }
+      const size = Number(body.size);
       const job = await env.DB.prepare(
         "SELECT id FROM kaggle_jobs WHERE id = ? AND status = 'running' AND worker_run_id = ?"
-      ).bind(videoUploadMatch[1], workerRunId).first();
+      ).bind(driveSessionMatch[1], workerRunId).first();
       if (!job) return json({ error: "Job not found or worker run does not own this job." }, 409);
-      const declaredLength = Number(request.headers.get("content-length") || 0);
-      if (declaredLength > 50 * 1024 * 1024) return json({ error: "MP4 uploads are limited to 50 MB." }, 413);
-      const bytes = await request.arrayBuffer();
-      if (!bytes.byteLength || bytes.byteLength > 50 * 1024 * 1024) return json({ error: "MP4 must be between 1 byte and 50 MB." }, 413);
-      const key = "videos/" + videoUploadMatch[1] + ".mp4";
-      await env.VIDEO_BUCKET.put(key, bytes, {
-        httpMetadata: { contentType: "video/mp4", cacheControl: "private, no-store" },
-        customMetadata: { jobId: videoUploadMatch[1], workerRunId }
-      });
-      await env.DB.prepare(
-        "UPDATE kaggle_jobs SET video_key = ?, video_size = ?, output_path = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'running' AND worker_run_id = ?"
-      ).bind(key, bytes.byteLength, key, videoUploadMatch[1], workerRunId).run();
-      return json({ ok: true, video_key: key, video_size: bytes.byteLength });
+      try {
+        const session = await createDriveUploadSession(env, {
+          name: "ai-factory-" + driveSessionMatch[1] + ".mp4",
+          size,
+          jobId: driveSessionMatch[1],
+          workerRunId
+        });
+        return json({ ok: true, ...session });
+      } catch (error) {
+        console.error("Google Drive upload session failed:", error);
+        return json({ error: error.message || "Could not prepare Google Drive upload." }, 503);
+      }
+    }
+
+    // Kaggle confirms the direct Drive upload. File appProperties bind it to this exact job/run.
+    const driveCompleteMatch = url.pathname.match(/^\/api\/kaggle\/jobs\/([0-9a-f-]{36})\/drive-upload-complete$/i);
+    if (driveCompleteMatch && request.method === "POST") {
+      if (!authorizedKaggle(request, env)) return json({ error: "Unauthorized." }, 401);
+      if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Send a JSON request." }, 415);
+      const workerRunId = request.headers.get("X-Worker-Run-ID") || "";
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid upload confirmation." }, 400); }
+      if (typeof body.file_id !== "string" || body.file_id.length > 256) return json({ error: "A valid Drive file ID is required." }, 400);
+      const job = await env.DB.prepare(
+        "SELECT id FROM kaggle_jobs WHERE id = ? AND status = 'running' AND worker_run_id = ?"
+      ).bind(driveCompleteMatch[1], workerRunId).first();
+      if (!job) return json({ error: "Job not found or worker run does not own this job." }, 409);
+      try {
+        const file = await getDriveFileMetadata(env, body.file_id);
+        if (file.appProperties.aiFactoryJobId !== driveCompleteMatch[1] ||
+            file.appProperties.aiFactoryWorkerRunId !== workerRunId) {
+          return json({ error: "Drive file does not belong to this job and worker run." }, 403);
+        }
+        const size = Number(file.size);
+        if (!Number.isSafeInteger(size) || size < 1 || size > 1024 * 1024 * 1024) return json({ error: "Uploaded MP4 size is invalid." }, 400);
+        await env.DB.prepare(
+          "UPDATE kaggle_jobs SET video_key = ?, video_size = ?, output_path = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'running' AND worker_run_id = ?"
+        ).bind(file.id, size, "Google Drive/" + file.name, driveCompleteMatch[1], workerRunId).run();
+        return json({ ok: true, file_id: file.id, video_size: size });
+      } catch (error) {
+        console.error("Google Drive upload confirmation failed:", error);
+        return json({ error: error.message || "Could not verify the Google Drive upload." }, 503);
+      }
     }
 
     // Kaggle worker: report only against a job currently assigned to this worker run.

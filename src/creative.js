@@ -1,4 +1,5 @@
 import { isOwnerAuthenticated } from "./owner-auth.js";
+import { ensureJobsTable } from "./kaggle-jobs.js";
 
 // Creative workflow: optional YouTube Data API research, original idea generation,
 // short-form Shorts development, and owner-only review decisions. No publishing or
@@ -47,6 +48,14 @@ export async function ensureCreativeTables(db) {
       comment_count INTEGER,
       query TEXT,
       researched_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS creative_production_batches (
+      id TEXT PRIMARY KEY,
+      development_id TEXT NOT NULL UNIQUE,
+      job_ids TEXT NOT NULL,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
   await db.prepare(`
@@ -327,6 +336,73 @@ export async function handleCreative(request, env) {
     const item = await env.DB.prepare("SELECT d.*, i.title AS idea_title FROM idea_developments d JOIN creative_ideas i ON i.id = d.idea_id WHERE d.id = ?").bind(developmentMatch[1]).first();
     if (!item) return json({ error: "Development package not found." }, 404);
     return json({ ok: true, development: JSON.parse(item.development), status: item.status, idea_id: item.idea_id, idea_title: item.idea_title, created_at: item.created_at });
+  }
+
+  const productionMatch = url.pathname.match(/^\/api\/creative\/developments\/([a-f0-9-]+)\/production-proposals$/i);
+  if (productionMatch && request.method === "POST") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+    if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+    try {
+      await ensureJobsTable(env.DB);
+      const item = await env.DB.prepare(
+        "SELECT d.*, i.title AS idea_title FROM idea_developments d JOIN creative_ideas i ON i.id = d.idea_id WHERE d.id = ?"
+      ).bind(productionMatch[1]).first();
+      if (!item) return json({ error: "Development package not found." }, 404);
+      if (item.status !== "approved") return json({ error: "Approve the creative package before preparing production jobs." }, 409);
+
+      const packageData = JSON.parse(item.development);
+      const scenes = Array.isArray(packageData.scenes)
+        ? packageData.scenes.filter(scene => scene && typeof scene.visual_prompt === "string" && scene.visual_prompt.trim()).slice(0, 5)
+        : [];
+      if (!scenes.length) return json({ error: "This package has no usable scene prompts." }, 400);
+
+      const batchId = crypto.randomUUID();
+      const jobIds = scenes.map(() => crypto.randomUUID());
+      const parameters = JSON.stringify({ width: 832, height: 480, frames: 17, steps: 20, fps: 8 });
+      const statements = [
+        env.DB.prepare(
+          "INSERT OR IGNORE INTO creative_production_batches (id, development_id, job_ids) VALUES (?, ?, ?)"
+        ).bind(batchId, item.id, JSON.stringify(jobIds))
+      ];
+      scenes.forEach((scene, index) => {
+        const prompt = [
+          "ROUGH SOURCE CLIP for an original What If? YouTube Short.",
+          "Episode: " + String(item.idea_title || "Untitled").slice(0, 120),
+          "Scene " + String(scene.scene_number || index + 1) + " of " + scenes.length + ".",
+          "This is one short scene asset, NOT a finished video. Keep the subject centered for later vertical reframing.",
+          "Visual: " + scene.visual_prompt,
+          "Motion: " + String(scene.motion_notes || ""),
+          "Sound design note for later editing (do not attempt to generate audio): " + String(scene.sound_design || "")
+        ].join("\n");
+        statements.push(env.DB.prepare(
+          "INSERT INTO kaggle_jobs (id, job_type, prompt, parameters, status, requested_by) SELECT ?, 'wan_video', ?, ?, 'pending_approval', 'bot001' WHERE EXISTS (SELECT 1 FROM creative_production_batches WHERE id = ?)"
+        ).bind(jobIds[index], prompt.slice(0, 1200), parameters, batchId));
+      });
+      statements.push(env.DB.prepare(
+        "UPDATE idea_developments SET status = 'production_queued', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'approved' AND EXISTS (SELECT 1 FROM creative_production_batches WHERE id = ?)"
+      ).bind(item.id, batchId));
+      statements.push(env.DB.prepare(
+        "INSERT INTO activity_log (id, activity_type, message, details) SELECT ?, 'creative_production_proposed', ?, ? WHERE EXISTS (SELECT 1 FROM creative_production_batches WHERE id = ?)"
+      ).bind(crypto.randomUUID(), "Bot 001 prepared separate Wan 2.1 scene jobs for owner approval.", JSON.stringify({ development_id: item.id, job_ids: jobIds, status: "pending_approval" }), batchId));
+      await env.DB.batch(statements);
+
+      const batch = await env.DB.prepare("SELECT id, job_ids FROM creative_production_batches WHERE development_id = ?").bind(item.id).first();
+      if (!batch) return json({ error: "The production proposal could not be saved." }, 503);
+      const createdIds = JSON.parse(batch.job_ids || "[]");
+      const jobs = createdIds.length
+        ? await env.DB.prepare("SELECT id, status, prompt, parameters FROM kaggle_jobs WHERE id IN (" + createdIds.map(() => "?").join(",") + ") ORDER BY created_at ASC").bind(...createdIds).all()
+        : { results: [] };
+      return json({
+        ok: true,
+        status: "production_queued",
+        already_created: batch.id !== batchId,
+        message: "Scene jobs are pending your separate approval in Video Jobs. Kaggle cannot claim them until you approve each job.",
+        jobs: (jobs.results || []).map(job => ({ ...job, parameters: JSON.parse(job.parameters) }))
+      }, batch.id === batchId ? 201 : 200);
+    } catch (error) {
+      console.error("Creative production proposal failed:", error);
+      return json({ error: "Could not prepare scene jobs: " + String(error.message || "Unknown error").slice(0, 180) }, 503);
+    }
   }
 
   const decisionMatch = url.pathname.match(/^\/api\/creative\/developments\/([a-f0-9-]+)\/decision$/i);

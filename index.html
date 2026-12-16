@@ -843,13 +843,27 @@ function renderDevelopmentPackage(id,pack,title,status){
  card.append(makeText('p','idea-detail','Originality check: '+pack.originality_check));
  card.append(makeText('p','idea-detail','YouTube description: '+pack.youtube_description));
  if(status==='awaiting_review'){
-  const note=makeText('p','idea-detail','Review requires owner sign-in in the Video Jobs tab. Your decision will be recorded only; it will not start video generation or publishing.');
+  const note=makeText('p','idea-detail','Review requires owner sign-in in the Video Jobs tab. Approving this creative package records your decision only; it does not start generation or publishing.');
   card.append(note);
   const actions=document.createElement('div');actions.className='workspace-row';
   [['Approve package','approved'],['Request changes','changes_requested'],['Reject','rejected']].forEach(([label,decision])=>actions.append(makeWorkspaceButton(label,async()=>{
    try{const response=await fetch('/api/creative/developments/'+encodeURIComponent(id)+'/decision',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Owner sign-in is required. Open Video Jobs and sign in, then return here.');await loadCreativeWorkspace();}catch(error){alert(error.message);}
   },decision==='rejected'?'danger':'primary')));
   card.append(actions);
+ } else if(status==='approved'){
+  card.append(makeText('p','idea-detail','The creative package is approved. The next step creates one pending Wan 2.1 job per scene. Each job still needs your separate approval in Video Jobs before Kaggle can claim it.'));
+  card.append(makeWorkspaceButton('Prepare scene jobs for review',async()=>{
+   const button=card.querySelector('button:last-child');if(button){button.disabled=true;button.textContent='Preparing scene jobs...';}
+   try{
+    const response=await fetch('/api/creative/developments/'+encodeURIComponent(id)+'/production-proposals',{method:'POST',credentials:'same-origin'});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not prepare scene jobs.');
+    await loadCreativeWorkspace();
+    alert(data.already_created?'Scene jobs were already prepared. Open Video Jobs to review them.':'Prepared '+data.jobs.length+' pending scene jobs. Open Video Jobs to approve the ones you want Kaggle to generate.');
+   }catch(error){alert(error.message);if(button){button.disabled=false;button.textContent='Prepare scene jobs for review';}}
+  },'primary'));
+ } else if(status==='production_queued'){
+  card.append(makeText('p','idea-detail','Scene jobs have been prepared. They are still pending your separate approval in Video Jobs; Kaggle cannot claim them yet.'));
+  card.append(makeWorkspaceButton('Open Video Jobs',()=>document.querySelector('nav button[data-page="videoJobs"]')?.click(),'secondary'));
  }
 }
 async function loadCreativeWorkspace(){
@@ -860,11 +874,9 @@ async function loadCreativeWorkspace(){
   renderCreativeIdeas();renderResearchSources();
   creativeDevelopmentsRoot.innerHTML='';
   for(const item of creativeDevelopments){
-   if(item.status==='awaiting_review'){
-    const detail=await fetch('/api/creative/developments/'+encodeURIComponent(item.id),{credentials:'same-origin',cache:'no-store'});
-    if(detail.ok){const d=await detail.json();renderDevelopmentPackage(item.id,d.development,d.idea_title,item.status);}
-    else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Episode package saved. Sign in through Video Jobs to view private review details.'));
-   }else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Package '+item.id+' · '+item.status.toUpperCase()+' · '+item.created_at));
+   const detail=await fetch('/api/creative/developments/'+encodeURIComponent(item.id),{credentials:'same-origin',cache:'no-store'});
+   if(detail.ok){const d=await detail.json();renderDevelopmentPackage(item.id,d.development,d.idea_title,d.status||item.status);}
+   else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Package '+item.id+' · '+item.status.toUpperCase()+' · '+item.created_at+' · Sign in through Video Jobs to view the package.'));
   }
   if(!creativeDevelopments.length)creativeDevelopmentsRoot.append(makeText('div','workspace-empty','No Shorts packages yet. Choose an idea and ask Bot 001 to develop it.'));
  }catch(error){creativeIdeasRoot.textContent=error.message;}
