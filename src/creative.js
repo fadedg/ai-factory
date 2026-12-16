@@ -18,7 +18,7 @@ function extractText(result) {
     result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
 }
 
-async function ensureCreativeTables(db) {
+export async function ensureCreativeTables(db) {
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS creative_ideas (
       id TEXT PRIMARY KEY,
