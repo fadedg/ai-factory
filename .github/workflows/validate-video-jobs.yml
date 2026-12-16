@@ -25,6 +25,8 @@ jobs:
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
+          echo "Checking inline website JavaScript"
+          node --input-type=module --check < <(sed -n '/^<script>$/,/^<\\/script>$/p' index.html | sed '1d;$d')
 
       - name: Set up Python
         uses: actions/setup-python@v5
