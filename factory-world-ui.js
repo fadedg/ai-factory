@@ -1,6 +1,6 @@
 (() => {
   const factory = document.getElementById("factory");
-  const world = factory?.querySelector(".world");
+  const world = factory?.querySelector(".facility-world, .world");
   const nav = document.querySelector("nav");
   if (!factory || !world || !nav) return;
 
