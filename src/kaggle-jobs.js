@@ -78,6 +78,19 @@ function validateVideoRequest(body) {
   return { prompt: body.prompt.trim(), parameters };
 }
 
+export async function createPendingVideoJob(db, prompt) {
+  await ensureJobsTable(db);
+  const id = crypto.randomUUID();
+  const parameters = { width: 832, height: 480, frames: 9, steps: 20, fps: 8 };
+  await db.prepare(
+    "INSERT INTO kaggle_jobs (id, job_type, prompt, parameters, status, requested_by) VALUES (?, 'wan_video', ?, ?, 'pending_approval', 'bot001')"
+  ).bind(id, prompt.trim().slice(0, 1200), JSON.stringify(parameters)).run();
+  await db.prepare(
+    "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, 'kaggle_job', ?, ?)"
+  ).bind(crypto.randomUUID(), "Bot 001 proposed a Wan 2.1 video-generation job for owner approval.", JSON.stringify({ job_id: id, status: "pending_approval" })).run();
+  return { id, parameters };
+}
+
 export async function handleKaggleJobs(request, env) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/kaggle/jobs") &&
