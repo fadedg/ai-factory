@@ -1,0 +1,7 @@
+
+/* Phaser-powered top-down pixel-art factory world */
+#factory .world{display:none!important}
+#phaserFactoryWorld{width:100%;max-width:900px;margin:0 auto;aspect-ratio:900/1510;min-height:0;overflow:hidden;border:1px solid #49362e;border-radius:8px;background:#09080c;box-shadow:0 16px 48px #000b,inset 0 0 32px #c17b3a12;touch-action:pan-y}
+#phaserFactoryWorld canvas{display:block!important;width:100%!important;height:100%!important;image-rendering:pixelated;touch-action:pan-y}
+.factory-world-error{padding:24px;color:#e9c8a6;font-size:12px;text-align:center}
+@media(max-width:650px){#phaserFactoryWorld{width:100%;border-radius:5px;aspect-ratio:900/1510}}
