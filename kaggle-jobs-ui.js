@@ -219,6 +219,21 @@
           evidence.append(li);
         });
         card.append(title, meta, cause, fix, evidence);
+        const frameImages = Array.isArray(item.images) ? item.images : [];
+        if (frameImages.length) {
+          const frameWrap = document.createElement("div");
+          frameWrap.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px";
+          frameImages.slice(0, 3).forEach(frame => {
+            if (!frame || typeof frame.data !== "string" || !/^data:image\\/(jpeg|png|webp);base64,/.test(frame.data)) return;
+            const image = document.createElement("img");
+            image.src = frame.data;
+            image.alt = String(frame.name || "Generated video preview frame").slice(0, 120);
+            image.loading = "lazy";
+            image.style.cssText = "width:100%;border-radius:7px;background:#07131d;object-fit:contain";
+            frameWrap.append(image);
+          });
+          if (frameWrap.childElementCount) card.append(frameWrap);
+        }
         if (diagnosis.proposed_code_change) {
           const code = document.createElement("pre");
           code.className = "job-meta";
