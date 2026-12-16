@@ -65,7 +65,7 @@
         // Corridor floor lights and doorway connections.
         [404,814].forEach(y=>{for(let x=48;x<W-30;x+=42){bg.fillStyle(0x986d4c,.75).fillRect(x,y+16,12,4);}});
         for(let y=60;y<H-40;y+=42){bg.fillStyle(0x986d4c,.65).fillRect(448,y,4,12);}
-        roomData.forEach((room,i)=>this.drawRoom(room,positions[i],palette[Math.floor(i/3)]));
+        roomData.forEach((room,i)=>this.drawRoom(room,palette[room.index===0?0:room.index<=5?1:room.index<=8?2:3],positions[i]));
         this.drawStairwells();
         this.drawManagerBot(positions[0].x+130,positions[0].y+190);
         this.add.text(22,8,"AI FACTORY  /  CENTRAL OPERATIONS COMPLEX",{fontFamily:"monospace",fontSize:"13px",color:"#e4c49f",letterSpacing:2}).setDepth(20);
