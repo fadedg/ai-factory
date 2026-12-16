@@ -18,7 +18,14 @@ Keep the existing secrets:
 
 - `OWNER_PASSWORD`: at least 20 characters.
 - `OWNER_SESSION_SECRET`: at least 32 characters.
-- `KAGGLE_BRIDGE_TOKEN`: the existing Kaggle bridge token.\n- `GOOGLE_DRIVE_CLIENT_ID`: OAuth 2.0 client ID for the Google Cloud project.\n- `GOOGLE_DRIVE_CLIENT_SECRET`: matching OAuth 2.0 client secret.\n- `GOOGLE_DRIVE_REFRESH_TOKEN`: offline refresh token authorized for the `https://www.googleapis.com/auth/drive.file` scope.\n\nGoogle Drive secrets are used only by the Worker. The Kaggle notebook keeps only the existing `KAGGLE_BRIDGE_TOKEN`; it receives a short-lived resumable upload URL from the Worker and sends the MP4 directly to Google Drive. The Worker stores the private Drive file ID in D1 and proxies playback after owner authentication. Files are not made public or shared. Do not add R2 bindings, create an R2 bucket, or enter payment details.\n\nDo not put secret values in GitHub, notebook source, browser storage, or chat. Owner sessions use a signed, HttpOnly, Secure, SameSite=Strict cookie and expire after 12 hours.
+- `KAGGLE_BRIDGE_TOKEN`: the existing Kaggle bridge token.
+- `GOOGLE_DRIVE_CLIENT_ID`: OAuth 2.0 client ID for the Google Cloud project.
+- `GOOGLE_DRIVE_CLIENT_SECRET`: matching OAuth 2.0 client secret.
+- `GOOGLE_DRIVE_REFRESH_TOKEN`: offline refresh token authorized for the `https://www.googleapis.com/auth/drive.file` scope.
+
+Google Drive secrets are used only by the Worker. The Kaggle notebook keeps only the existing `KAGGLE_BRIDGE_TOKEN`; it receives a short-lived resumable upload URL from the Worker and sends the MP4 directly to Google Drive. The Worker stores the private Drive file ID in D1 and proxies playback after owner authentication. Files are not made public or shared. Do not add R2 bindings, create an R2 bucket, or enter payment details.
+
+Do not put secret values in GitHub, notebook source, browser storage, or chat. Owner sessions use a signed, HttpOnly, Secure, SameSite=Strict cookie and expire after 12 hours.
 
 ## Optional YouTube research setup
 
@@ -36,7 +43,11 @@ The integration uses the official search and video-statistics endpoints. Google 
 
 The available public statistics are not retention, click-through rate, revenue, or audience demographics. Bot 001 must not claim those metrics or treat view counts as proof of why a video succeeded. Research is used to identify topic and packaging patterns; the generated story, script, and visuals must remain original.
 
-## Private Google Drive connection (setup required)\n\nThe Worker integration uses Google OAuth refresh tokens and the Drive API. In Google Cloud, configure an OAuth consent screen and an OAuth client, enable the Google Drive API, and authorize the `https://www.googleapis.com/auth/drive.file` scope with offline access. Store the resulting client ID, client secret, and refresh token as the three Cloudflare Worker secrets listed above. Never paste these values into GitHub, Kaggle notebook code, or ChatGPT. The Drive account should be the account where you want private generated videos stored. Do not enable public link sharing. The actual OAuth authorization and secret entry are intentionally a separate owner-controlled setup step; this code does not initiate consent or change Google account settings.\n\n## Existing Kaggle Wan 2.1 setup
+## Private Google Drive connection (setup required)
+
+The Worker integration uses Google OAuth refresh tokens and the Drive API. In Google Cloud, configure an OAuth consent screen and an OAuth client, enable the Google Drive API, and authorize the `https://www.googleapis.com/auth/drive.file` scope with offline access. Store the resulting client ID, client secret, and refresh token as the three Cloudflare Worker secrets listed above. Never paste these values into GitHub, Kaggle notebook code, or ChatGPT. The Drive account should be the account where you want private generated videos stored. Do not enable public link sharing. The actual OAuth authorization and secret entry are intentionally a separate owner-controlled setup step; this code does not initiate consent or change Google account settings.
+
+## Existing Kaggle Wan 2.1 setup
 
 Use the SAME Kaggle notebook where the working Wan 2.1 setup and models already exist. The runner expects:
 
