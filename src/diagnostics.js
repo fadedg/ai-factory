@@ -67,14 +67,15 @@ export async function handleDiagnostics(request, env) {
       await ensureDiagnosticsTable(env.DB);
       const result = await env.DB.prepare(`
         SELECT d.id, d.report_id, d.status, d.diagnosis, d.created_at,
-               r.status AS report_status, r.summary AS report_summary
+               r.status AS report_status, r.summary AS report_summary, r.images AS report_images
         FROM kaggle_diagnostics d
         LEFT JOIN kaggle_reports r ON r.id = d.report_id
         ORDER BY d.created_at DESC LIMIT 10
       `).all();
       return json({ ok: true, diagnostics: (result.results || []).map(item => ({
         ...item,
-        diagnosis: JSON.parse(item.diagnosis)
+        diagnosis: JSON.parse(item.diagnosis),
+        images: item.report_images ? JSON.parse(item.report_images) : []
       })) });
     } catch (error) {
       console.error("Reading owner diagnostics failed:", error);
