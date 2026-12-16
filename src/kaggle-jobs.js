@@ -116,6 +116,11 @@ export async function handleKaggleJobs(request, env) {
     // Queue a proposed video task. It is NOT executable until explicitly approved.
     if (url.pathname === "/api/jobs/request" && request.method === "POST") {
       if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+      if (env.CHAT_LIMITER) {
+        const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+        const limit = await env.CHAT_LIMITER.limit({ key: "video-job-request:" + ip });
+        if (!limit.success) return json({ error: "Too many video requests. Please wait a minute and try again." }, 429);
+      }
       if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Send a JSON request." }, 415);
       let body;
       try { body = await request.json(); } catch { return json({ error: "Invalid JSON request." }, 400); }
