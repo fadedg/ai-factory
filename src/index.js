@@ -92,9 +92,9 @@ async function runAutonomousCycle(controller, env) {
     const statements = [];
     for (const idea of ideas) {
       statements.push(env.DB.prepare(`
-        INSERT INTO creative_ideas (id, title, hook, concept, format, research_status, research_summary, source_ids, status)
-        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')
-      `).bind(crypto.randomUUID(), idea.title, idea.hook, idea.concept, idea.format, research.status, research.note, JSON.stringify(idea.source_ids)));
+        INSERT INTO creative_ideas (id, title, hook, concept, format, why_promising, originality_angle, research_status, research_summary, source_ids, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')
+      `).bind(crypto.randomUUID(), idea.title, idea.hook, idea.concept, idea.format, idea.why_promising, idea.originality_angle, research.status, research.note, JSON.stringify(idea.source_ids)));
       statements.push(env.DB.prepare(
         "INSERT INTO ideas (id, title, description, category, status) VALUES (?, ?, ?, ?, 'new')"
       ).bind(crypto.randomUUID(), idea.title, idea.concept + "\\nHook: " + idea.hook, idea.format));
