@@ -22,20 +22,26 @@
     });
   };
 
-  const roomData = sourceRooms.map((button,index)=>({
-    title:button.dataset.title || "Factory room",
-    description:button.dataset.desc || "",
-    code:button.querySelector(".code")?.textContent || "",
-    department:["COMMAND","INTELLIGENCE","PRODUCTION","INFRASTRUCTURE"][Math.floor(index/3)],
-    connected:index===0,
-    color:["#b87843","#4d91aa","#829a4d","#9364ad"][Math.floor(index/3)],
-    index
-  }));
+  // Six larger destination rooms retain the four-level department structure.
+  const selectedRooms = [0,3,4,6,7,9];
+  const roomData = selectedRooms.filter(index => sourceRooms[index]).map(index => {
+    const button = sourceRooms[index];
+    const departmentIndex = index === 0 ? 0 : index <= 5 ? 1 : index <= 8 ? 2 : 3;
+    return {
+      title:button.dataset.title || "Factory room",
+      description:button.dataset.desc || "",
+      code:button.querySelector(".code")?.textContent || "",
+      department:["COMMAND","INTELLIGENCE","PRODUCTION","INFRASTRUCTURE"][departmentIndex],
+      connected:index===0,
+      color:["#b87843","#4d91aa","#829a4d","#9364ad"][departmentIndex],
+      index
+    };
+  });
 
   function startWorld(){
     const Phaser=window.Phaser;
-    const W=900,H=1510, roomW=260,roomH=290;
-    const positions=roomData.map((_,i)=>({x:35+(i%3)*285,y:38+Math.floor(i/3)*365}));
+    const W=900,H=1300, roomW=390,roomH=330;
+    const positions=roomData.map((_,i)=>({x:35+(i%2)*435,y:38+Math.floor(i/2)*410}));
     const palette=[
       {floor:0x34302b,wall:0x75523b,trim:0xe3a45e,light:0xffbd68},
       {floor:0x243640,wall:0x467c8e,trim:0x74d8e8,light:0x76e6f2},
@@ -51,13 +57,14 @@
         bg.fillStyle(0x0b090d,1).fillRect(0,0,W,H);
         // Walkways connect every room and all four department levels.
         bg.fillStyle(0x171318,1);
-        bg.fillRect(18,330,W-36,34);bg.fillRect(18,695,W-36,34);bg.fillRect(18,1060,W-36,34);
-        bg.fillRect(300,20,28,H-40);bg.fillRect(585,20,28,H-40);
-        bg.lineStyle(2,0x5b4438,.55);
-        [330,695,1060].forEach(y=>{bg.lineBetween(20,y+17,W-20,y+17);});
-        [314,599].forEach(x=>bg.lineBetween(x,20,x,H-20));
-        // Corridor floor lights.
-        [330,695,1060].forEach(y=>{for(let x=48;x<W-30;x+=42){bg.fillStyle(0x986d4c,.6).fillRect(x,y+14,10,4);}});
+        bg.fillRect(18,385,W-36,38);bg.fillRect(18,795,W-36,38);
+        bg.fillRect(430,20,40,H-40);
+        bg.lineStyle(2,0x5b4438,.65);
+        [404,814].forEach(y=>{bg.lineBetween(20,y+19,W-20,y+19);});
+        bg.lineBetween(450,20,450,H-20);
+        // Corridor floor lights and doorway connections.
+        [404,814].forEach(y=>{for(let x=48;x<W-30;x+=42){bg.fillStyle(0x986d4c,.75).fillRect(x,y+16,12,4);}});
+        for(let y=60;y<H-40;y+=42){bg.fillStyle(0x986d4c,.65).fillRect(448,y,4,12);}
         roomData.forEach((room,i)=>this.drawRoom(room,positions[i],palette[Math.floor(i/3)]));
         this.drawStairwells();
         this.drawManagerBot(positions[0].x+130,positions[0].y+190);
@@ -87,32 +94,36 @@
         // Doorway threshold and floor path.
         g.fillStyle(0x100e12,1).fillRect(x+roomW/2-24,y+roomH-9,48,11);
         g.fillStyle(pal.trim,.8).fillRect(x+roomW/2-18,y+roomH-7,36,3);
-        // Room-specific central feature.
+        // Room-specific layouts: larger, layered workspaces with dedicated furniture.
+        const cx=x+roomW/2, cy=y+roomH/2;
+        this.drawShelf(g,x+65,y+70,pal);
+        this.drawShelf(g,x+roomW-65,y+70,pal);
+        this.drawPlant(g,x+35,y+55);this.drawPlant(g,x+roomW-35,y+55);
+        this.drawPlant(g,x+35,y+roomH-55);this.drawPlant(g,x+roomW-35,y+roomH-55);
         if(room.index===0){
-          this.drawReactor(g,x+130,y+138,pal);
-          this.drawDesk(g,x+130,y+220,pal);
-          this.drawPlant(g,x+36,y+45);this.drawPlant(g,x+224,y+45);
-          this.drawPlant(g,x+36,y+245);this.drawPlant(g,x+224,y+245);
-        }else if(room.index===1||room.index===2){
-          this.drawDesk(g,x+75,y+85,pal);this.drawDesk(g,x+185,y+85,pal);
-          this.drawConsole(g,x+130,y+185,pal);this.drawPlant(g,x+35,y+245);this.drawPlant(g,x+225,y+245);
-        }else if(room.index>=3&&room.index<=5){
-          this.drawDesk(g,x+75,y+75,pal);this.drawDesk(g,x+185,y+75,pal);
-          this.drawConsole(g,x+75,y+195,pal);this.drawConsole(g,x+185,y+195,pal);
-          this.drawPlant(g,x+35,y+250);
-        }else if(room.index>=6&&room.index<=8){
-          this.drawDesk(g,x+75,y+75,pal);this.drawDesk(g,x+185,y+75,pal);
-          this.drawConsole(g,x+130,y+185,pal);this.drawPlant(g,x+35,y+245);this.drawPlant(g,x+225,y+245);
+          this.drawReactor(g,cx,cy-8,pal);
+          this.drawDesk(g,cx-105,y+105,pal);this.drawDesk(g,cx+105,y+105,pal);
+          this.drawConsole(g,cx-105,y+roomH-100,pal);this.drawConsole(g,cx+105,y+roomH-100,pal);
+          this.drawShelf(g,cx,y+roomH-55,pal);
+        }else if(room.index===3||room.index===4){
+          this.drawDesk(g,cx-105,y+112,pal);this.drawDesk(g,cx+105,y+112,pal);
+          this.drawConsole(g,cx-105,y+roomH-105,pal);this.drawConsole(g,cx+105,y+roomH-105,pal);
+          this.drawTable(g,cx,y+cy-y+cy-10,pal);
+        }else if(room.index===6||room.index===7){
+          this.drawDesk(g,cx-105,y+105,pal);this.drawDesk(g,cx+105,y+105,pal);
+          this.drawConsole(g,cx-105,y+roomH-105,pal);this.drawConsole(g,cx+105,y+roomH-105,pal);
+          this.drawTable(g,cx,cy,pal);
         }else{
-          this.drawServerRack(g,x+65,y+95,pal);this.drawServerRack(g,x+130,y+95,pal);this.drawServerRack(g,x+195,y+95,pal);
-          this.drawConsole(g,x+130,y+220,pal);
+          this.drawServerRack(g,cx-110,cy,pal);this.drawServerRack(g,cx,cy,pal);this.drawServerRack(g,cx+110,cy,pal);
+          this.drawConsole(g,cx,y+roomH-85,pal);
+          this.drawShelf(g,cx,y+80,pal);
         }
         // Label panel.
         g.fillStyle(0x100d11,.94).fillRoundedRect(x+12,y+12,roomW-24,35,3);
         this.add.text(x+20,y+19,room.code,{fontFamily:"monospace",fontSize:"11px",color:"#e0b57e",letterSpacing:1}).setDepth(5);
         const short=room.title.toUpperCase().replace("HEADQUARTERS","HQ").replace("VIDEO PRODUCTION STUDIO","VIDEO STUDIO").replace("OPERATIONS & APPROVAL ROOM","OPERATIONS").replace("PLANNING OBSERVATORY","PLANNING").replace("ENGINEERING WORKSHOP","ENGINEERING").replace("ANIMATION WORKSHOP","ANIMATION").replace("QUALITY CONTROL","QUALITY CONTROL").replace("POWER & NETWORK","POWER / NET").replace("DATA PROCESSING","DATA").replace("DEVELOPMENT LAB","DEV LAB").replace("RESEARCH CENTER","RESEARCH");
-        this.add.text(x+20,y+roomH-48,short,{fontFamily:"monospace",fontSize:"12px",fontStyle:"bold",color:"#f2e7d9",letterSpacing:1}).setDepth(5);
-        this.add.text(x+20,y+roomH-29,room.connected?"BOT 001 · ONLINE":"DEPARTMENT · PLANNED",{fontFamily:"monospace",fontSize:"8px",color:room.connected?"#83e9c2":"#b9a99b"}).setDepth(5);
+        this.add.text(x+20,y+roomH-58,short,{fontFamily:"monospace",fontSize:"12px",fontStyle:"bold",color:"#f2e7d9",letterSpacing:1}).setDepth(5);
+        this.add.text(x+20,y+roomH-36,room.connected?"BOT 001 · ONLINE":"DEPARTMENT · PLANNED",{fontFamily:"monospace",fontSize:"8px",color:room.connected?"#83e9c2":"#b9a99b"}).setDepth(5);
         // Small glowing status lamp.
         const lamp=this.add.circle(x+roomW-20,y+25,4,room.connected?0x73f0bf:pal.light,1).setDepth(6);
         if(room.connected)this.tweens.add({targets:lamp,alpha:.35,duration:950,yoyo:true,repeat:-1});
@@ -129,6 +140,23 @@
         g.fillStyle(0xff9d37,1).fillCircle(cx,cy,20);
         g.fillStyle(0xffdf86,1).fillCircle(cx,cy,10);
         
+      }
+      drawShelf(g,cx,cy,pal){
+        g.fillStyle(0x151216,1).fillRect(cx-45,cy-9,90,25);
+        g.fillStyle(0x8b6847,1).fillRect(cx-48,cy-13,96,6);
+        for(let n=0;n<5;n++){
+          g.fillStyle([0x9b7149,0x557d78,0x7f8f4f,0x8b6b9d,0xb18a5d][n],1).fillRect(cx-38+n*17,cy-7,11,14);
+        }
+        g.fillStyle(0x5c4635,1).fillRect(cx-44,cy+16,4,7);
+        g.fillStyle(0x5c4635,1).fillRect(cx+40,cy+16,4,7);
+      }
+      drawTable(g,cx,cy,pal){
+        g.fillStyle(0x17151a,1).fillRoundedRect(cx-47,cy-28,94,56,5);
+        g.fillStyle(0x76543a,1).fillRect(cx-50,cy-31,100,7);
+        g.fillStyle(0x344d5b,1).fillRect(cx-24,cy-17,48,27);
+        g.fillStyle(pal.light,1).fillRect(cx-16,cy-10,32,3);
+        g.fillStyle(0x4d3b2d,1).fillRect(cx-37,cy+27,7,12);
+        g.fillStyle(0x4d3b2d,1).fillRect(cx+30,cy+27,7,12);
       }
       drawDesk(g,cx,cy,pal){
         g.fillStyle(0x101116,1).fillRoundedRect(cx-36,cy-23,72,48,3);
@@ -164,12 +192,10 @@
       }
       drawStairwells(){
         const g=this.add.graphics();
-        [350,715,1080].forEach(y=>{
-          [25,875].forEach(x=>{
-            g.fillStyle(0x2b2524,1).fillRect(x,y,0,0);
-            for(let n=0;n<5;n++){g.fillStyle(n%2?0x87694f:0x554335,1).fillRect(x+n*7,y,5,25);}
-            g.lineStyle(1,0xd6a36e,.7).strokeRect(x,y,35,25);
-          });
+        [404,814].forEach(y=>{
+          g.fillStyle(0x2b2524,1).fillRect(428,y-12,44,24);
+          for(let n=0;n<6;n++){g.fillStyle(n%2?0x87694f:0x554335,1).fillRect(431+n*7,y-10,5,20);}
+          g.lineStyle(1,0xd6a36e,.7).strokeRect(428,y-12,44,24);
         });
       }
       drawManagerBot(x,y){
