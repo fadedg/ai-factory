@@ -610,3 +610,43 @@ h1{color:#302f2a!important;letter-spacing:-.02em!important}
  .manager-minion{width:68px!important;height:86px!important}
  .manager-minion .minion-avatar{width:68px!important;height:86px!important}
 }
+
+
+/* AI Manager: small walkable sprite that travels between the six real rooms. */
+#factory .bunker-grid{position:relative!important}
+#factory .factory-agent.factory-walking{
+  position:absolute!important;z-index:9!important;left:0!important;top:0!important;
+  display:flex!important;flex-direction:column!important;align-items:center!important;
+  justify-content:flex-end!important;gap:0!important;
+  width:48px!important;min-width:48px!important;height:62px!important;min-height:62px!important;
+  margin:0!important;padding:0!important;border:0!important;border-radius:0!important;
+  background:transparent!important;box-shadow:none!important;
+  transform:translate(var(--walk-x,0px),var(--walk-y,0px))!important;
+  transition:transform 3.6s cubic-bezier(.42,0,.32,1)!important;
+  cursor:pointer!important;
+}
+#factory .factory-agent.factory-walking .minion-wrap{
+  width:38px!important;height:49px!important;flex:none!important;
+  animation:factory-walk-bob .42s ease-in-out infinite alternate!important;
+  filter:drop-shadow(0 2px 1px #0004);
+}
+#factory .factory-agent.factory-walking .agent-bubble{
+  position:absolute!important;bottom:48px!important;left:50%!important;
+  display:block!important;max-width:110px!important;width:max-content!important;
+  padding:3px 6px!important;border:1px solid #aaa394!important;border-radius:6px!important;
+  background:#f8f4e9!important;color:#4a493f!important;
+  font-size:8px!important;line-height:1.2!important;text-align:center!important;
+  transform:translateX(-50%)!important;box-shadow:0 2px 5px #0002!important;
+}
+#factory .factory-agent.factory-walking .factory-agent-name{display:none!important}
+#factory .factory-agent.factory-walking:focus-visible{outline:3px solid #71805c!important;outline-offset:3px!important}
+@keyframes factory-walk-bob{from{transform:translateY(0) rotate(-3deg)}to{transform:translateY(-3px) rotate(3deg)}}
+@media(max-width:650px){
+ #factory .factory-agent.factory-walking{width:39px!important;min-width:39px!important;height:53px!important;min-height:53px!important}
+ #factory .factory-agent.factory-walking .minion-wrap{width:31px!important;height:41px!important}
+ #factory .factory-agent.factory-walking .agent-bubble{bottom:40px!important;max-width:88px!important;font-size:7px!important}
+}
+@media(prefers-reduced-motion:reduce){
+ #factory .factory-agent.factory-walking{transition:none!important}
+ #factory .factory-agent.factory-walking .minion-wrap{animation:none!important}
+}
