@@ -102,26 +102,26 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 .stairwell:before,.stairwell:after{content:"";position:absolute;top:0;bottom:0;width:3px;background:#7e9eae;box-shadow:0 0 6px #72edf266}
 .stairwell:before{left:12%}.stairwell:after{right:12%}
 .stairwell span{font-size:6px;letter-spacing:.18em;color:#a9dce4;background:#102638cc;padding:3px 5px;border-radius:4px}
-.factory-agent{position:absolute;z-index:6;left:48%;top:4%;width:94px;min-height:72px;padding:3px;border:0;background:transparent;color:#eaf7fc;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;animation:factory-route 34s linear infinite}
+.factory-agent{position:absolute;z-index:6;left:48%;top:4%;width:94px;min-height:72px;padding:3px;border:0;background:transparent;color:#eaf7fc;display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;animation:factory-route 34s ease-in-out infinite}
 .factory-agent:focus-visible{outline:2px solid #72edf2;outline-offset:4px;border-radius:8px}
 .factory-agent .bot{transform:scale(.74);transform-origin:bottom center;animation:agent-bob 1.6s ease-in-out infinite}
 .factory-agent .agent-bubble{font-size:7px;max-width:92px;padding:4px 6px;border:1px solid #68cbd7;border-radius:7px;background:#071b2aee;color:#dffcff;text-align:center}
 .factory-agent-name{font-size:7px;letter-spacing:.1em;color:#baf7f7;text-shadow:0 1px 4px #000}
 @keyframes factory-route{
-  0%,4%{left:47%;top:3%}
-  10%{left:69%;top:9%}
-  17%{left:82%;top:20%}
-  24%{left:76%;top:29%}
-  31%{left:55%;top:35%}
-  38%{left:29%;top:43%}
-  45%{left:13%;top:51%}
-  52%{left:25%;top:60%}
-  59%{left:49%;top:66%}
-  66%{left:73%;top:73%}
-  73%{left:81%;top:82%}
-  80%{left:63%;top:91%}
-  88%{left:35%;top:83%}
-  95%,100%{left:47%;top:3%}
+  0%,4%{left:47%;top:3%;transform:rotate(0)}
+  10%{left:69%;top:9%;transform:rotate(7deg)}
+  17%{left:82%;top:20%;transform:rotate(-5deg)}
+  24%{left:76%;top:29%;transform:rotate(4deg)}
+  31%{left:55%;top:35%;transform:rotate(-8deg)}
+  38%{left:29%;top:43%;transform:rotate(5deg)}
+  45%{left:13%;top:51%;transform:rotate(-4deg)}
+  52%{left:25%;top:60%;transform:rotate(8deg)}
+  59%{left:49%;top:66%;transform:rotate(-6deg)}
+  66%{left:73%;top:73%;transform:rotate(5deg)}
+  73%{left:81%;top:82%;transform:rotate(-8deg)}
+  80%{left:63%;top:91%;transform:rotate(4deg)}
+  88%{left:35%;top:83%;transform:rotate(-5deg)}
+  95%,100%{left:47%;top:3%;transform:rotate(0)}
 }
 .agent-editor-layout{display:grid;grid-template-columns:minmax(180px,.8fr) minmax(0,1.2fr);gap:13px;margin-top:14px}
 .agent-preview-card,.agent-editor-form{border:1px solid #31556a;border-radius:12px;background:linear-gradient(145deg,#153247,#0b1a27);padding:16px}
