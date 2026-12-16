@@ -128,7 +128,10 @@ async function recentResearch(db) {
     FROM youtube_research_sources ORDER BY researched_at DESC, view_count DESC LIMIT 8
   `).all();
   return (result.results || []).map(item => ({
-    ...item,\n    views_per_day: Math.round(Number(item.view_count || 0) / Math.max(1, (Date.now() - (Date.parse(item.published_at || "") || Date.now())) / 86400000)),\n    like_rate_percent: Number(item.view_count || 0) > 0 ? Number((Number(item.like_count || 0) / Number(item.view_count || 1) * 100).toFixed(2)) : 0,\n    video_url: "https://www.youtube.com/watch?v=" + encodeURIComponent(item.video_id)
+    ...item,
+    views_per_day: Math.round(Number(item.view_count || 0) / Math.max(1, (Date.now() - (Date.parse(item.published_at || "") || Date.now())) / 86400000)),
+    like_rate_percent: Number(item.view_count || 0) > 0 ? Number((Number(item.like_count || 0) / Number(item.view_count || 1) * 100).toFixed(2)) : 0,
+    video_url: "https://www.youtube.com/watch?v=" + encodeURIComponent(item.video_id)
   }));
 }
 
