@@ -143,6 +143,15 @@ def run_one_approved_job():
         )
         diagnostic_response.raise_for_status()
         report_id = diagnostic_response.json().get("report_id")
+        diagnosis_response = requests.post(
+            FACTORY_URL + "/api/diagnostics/analyze",
+            headers={**HEADERS, "Content-Type": "application/json"},
+            json={"report_id": report_id},
+            timeout=180
+        )
+        diagnosis_response.raise_for_status()
+        diagnosis = diagnosis_response.json().get("diagnosis") or {}
+        print("Bot 001 visual inspection:", diagnosis.get("summary", "Analysis completed."))
 
         result_response = requests.post(
             FACTORY_URL + f"/api/kaggle/jobs/{job_id}/report",
@@ -152,7 +161,7 @@ def run_one_approved_job():
                 "worker_run_id": worker_run_id,
                 "result_report_id": report_id or "",
                 "output_path": str(output_path),
-                "summary": f"Video generated successfully. {len(frames)} preview frames submitted for Bot 001 inspection."
+                "summary": f"Video generated successfully. {len(frames)} preview frames submitted; Bot 001 diagnosis: {diagnosis.get('summary', 'not available')}"
             },
             timeout=30
         )
