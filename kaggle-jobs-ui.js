@@ -224,7 +224,7 @@
           const frameWrap = document.createElement("div");
           frameWrap.style.cssText = "display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:8px;margin-top:10px";
           frameImages.slice(0, 3).forEach(frame => {
-            if (!frame || typeof frame.data !== "string" || !/^data:image\\/(jpeg|png|webp);base64,/.test(frame.data)) return;
+            if (!frame || typeof frame.data !== "string" || !/^data:image\/(jpeg|png|webp);base64,/.test(frame.data)) return;
             const image = document.createElement("img");
             image.src = frame.data;
             image.alt = String(frame.name || "Generated video preview frame").slice(0, 120);
