@@ -253,6 +253,7 @@ export async function handleCreative(request, env) {
   }
 
   if (url.pathname === "/api/creative/ideas/generate" && request.method === "POST") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required. Sign in from the Video Jobs section first." }, 401);
     if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
     if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Send a JSON request." }, 415);
     if (env.CHAT_LIMITER) {
@@ -291,6 +292,7 @@ export async function handleCreative(request, env) {
 
   const developMatch = url.pathname.match(/^\/api\/creative\/ideas\/([a-f0-9-]+)\/develop$/i);
   if (developMatch && request.method === "POST") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required. Sign in from the Video Jobs section first." }, 401);
     if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
     if (env.CHAT_LIMITER) {
       const limit = await env.CHAT_LIMITER.limit({ key: "develop:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
