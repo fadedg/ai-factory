@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#d7d0c3"><title>AI Factory | Bunker HQ</title>
+<meta name="theme-color" content="#d7d0c3"><title>AI Factory | Workspace</title>
 <style>
 :root{color-scheme:dark;--bg:#07111d;--panel:#102334;--line:#294b61;--cyan:#72edf2;--blue:#6bb8ff;--violet:#b7a2ff;--muted:#9bb4c5;--text:#eaf7fc}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -12%,#1a4054 0,transparent 48%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -300,7 +300,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 <nav aria-label="Main navigation">
 <div class="nav-section-label">WORKSPACE</div>
 <button data-page="missionControl"><span class="nav-icon">⌖</span><span>Mission Control</span></button>
-<button class="active" data-page="factory"><span class="nav-icon">◈</span><span>Bunker HQ</span><span class="nav-current"></span></button>
+<button class="active" data-page="factory"><span class="nav-icon">◈</span><span>Workspace</span><span class="nav-current"></span></button>
 <button data-page="progress"><span class="nav-icon">▥</span><span>Project Progress</span></button>
 <button data-page="manager"><span class="nav-icon">✳</span><span>AI Manager</span></button>
 <button data-page="projects"><span class="nav-icon">▣</span><span>Projects</span></button>
@@ -362,15 +362,15 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
  </div>
 </section>
 <section class="page active" id="factory">
-<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR BUNKER</div><h1>Bunker HQ</h1><p class="sub">A simple six-room home base for planning and creating, with you in control.</p></div><div class="intro-actions"><span class="tag">BUNKER FLOOR PLAN</span><span class="owner-chip"><i></i> OWNER ACCESS</span></div></div>
+<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR WORKSPACE</div><h1>Workspace</h1><p class="sub">A simple six-room home base for planning and creating, with you in control.</p></div><div class="intro-actions"><span class="tag">DEPARTMENTS</span><span class="owner-chip"><i></i> OWNER ACCESS</span></div></div>
 <div class="overview-strip">
 <div class="overview-stat"><span class="overview-icon cyan">♙</span><div><strong id="overviewAgents">01</strong><small>CONNECTED AGENT</small></div></div>
 <div class="overview-stat"><span class="overview-icon violet">▣</span><div><strong>04</strong><small>FACTORY LEVELS</small></div></div>
 <div class="overview-stat"><span class="overview-icon blue">▶</span><div><strong>SHORTS</strong><small>ACTIVE CREATIVE FOCUS</small></div></div>
 <div class="overview-stat overview-owner"><span class="owner-shield">◇</span><div><strong>Approval required</strong><small>FOR CONSEQUENTIAL ACTIONS</small></div></div>
 </div>
-<div class="world-activity" aria-label="Live agent count"><i class="pulse"></i><strong>LIVE AGENTS</strong><span id="agentPopulation">1 connected agent · 0 simulated workers</span><span style="margin-left:auto;color:#8bdce6">ROSTER-BASED COUNT</span></div><div class="shell"><div class="topline"><span>BUNKER HQ</span><span>SIX-ROOM FLOOR PLAN</span></div><div class="world">
-  <div class="bunker-grid" aria-label="Six-room bunker layout">
+<div class="world-activity" aria-label="Live agent count"><i class="pulse"></i><strong>LIVE AGENTS</strong><span id="agentPopulation">1 connected agent · 0 simulated workers</span><span style="margin-left:auto;color:#8bdce6">ROSTER-BASED COUNT</span></div><div class="shell"><div class="topline"><span>WORKSPACE HQ</span><span>DEPARTMENTS</span></div><div class="world">
+  <div class="workspace-grid" aria-label="Six-room department directory">
     <button class="room command" data-title="Manager Office" data-desc="This is the AI Manager's home base. Open it to talk with your Manager and plan work. Consequential actions still require your approval."><span class="room-code">ROOM 01</span><span class="room-illustration manager-room" aria-hidden="true"><span class="room-prop">📋</span></span><span class="room-copy"><strong class="room-name">Manager Office</strong><span class="room-desc">Your AI Manager's room</span></span><span class="room-status">AI MANAGER</span></button>
 <button class="room " data-title="Operations" data-desc="A place to review proposed work and keep track of decisions. This room is a visual directory; approval records do not execute actions."><span class="room-code">ROOM 02</span><span class="room-illustration " aria-hidden="true"><span class="room-prop">🗃️</span></span><span class="room-copy"><strong class="room-name">Operations</strong><span class="room-desc">Plans and approvals</span></span><span class="room-status">DEPARTMENT</span></button>
 <button class="room " data-title="Planning Room" data-desc="A workspace for turning goals into manageable projects and tasks."><span class="room-code">ROOM 03</span><span class="room-illustration " aria-hidden="true"><span class="room-prop">🧭</span></span><span class="room-copy"><strong class="room-name">Planning Room</strong><span class="room-desc">Projects and task lists</span></span><span class="room-status">DEPARTMENT</span></button>
@@ -411,7 +411,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 <div class="panel"><h2>How progress is measured</h2><p>Only completed, working stages count as complete. Code in an unmerged pull request is marked “In review,” not live. Planned or blocked work does not count toward completion. The roadmap is maintained alongside the actual implementation so it can be updated as features are built and tested.</p></div>
 </section>
 <section class="page" id="manager">
-<h1>Manager</h1><p class="sub">Your AI Manager and the first active helper in the bunker.</p>
+<h1>Manager</h1><p class="sub">Your AI Manager and the first active helper in the workspace.</p>
 <div class="manager-layout">
   <div class="manager-identity"><div class="manager-minion"><svg class="minion-avatar manager-avatar" viewBox="0 0 120 120" role="img" aria-label="Original AI Manager assistant robot">
   <ellipse cx="60" cy="108" rx="28" ry="5" fill="#182536" opacity=".12"/>
@@ -526,7 +526,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
   <path d="M95 53 L103 59 L103 76" fill="none" stroke="#d7d2c8" stroke-width="7" stroke-linecap="round"/>
   <circle cx="17" cy="78" r="5" fill="#5c9f99"/><circle cx="103" cy="78" r="5" fill="#5c9f99"/>
 </svg></span></div><h2 id="editorPreviewName">Minion</h2><p>Connected · AI Manager</p></div>
-  <div class="agent-editor-form"><p>The Minion is the current AI Manager avatar. We can adjust its expression and pose after the bunker layout is approved.</p></div>
+  <div class="agent-editor-form"><p>The Minion is the current AI Manager avatar. We can adjust its expression and pose after the department directory is approved.</p></div>
  </div>
  <div class="panel"><h2>Connected agent roster</h2><p>Only connected agents count as workers. Planned departments and visual placeholders are not included in the population total.</p><div id="agentRosterList"></div></div>
 </section>
