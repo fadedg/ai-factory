@@ -1,3 +1,5 @@
+import { isOwnerAuthenticated } from "./owner-auth.js";
+
 // Approved, allow-listed Kaggle job queue for Bot 001.
 // This module never accepts shell commands or arbitrary notebook code.
 // Browser requests may create and approve jobs; Kaggle may only claim approved jobs
@@ -88,7 +90,7 @@ export async function handleKaggleJobs(request, env) {
 
     // User-facing list of jobs and approvals.
     if (url.pathname === "/api/jobs" && request.method === "GET") {
-      if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+      if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
       const result = await env.DB.prepare(
         "SELECT id, job_type, prompt, parameters, status, requested_by, approved_at, started_at, completed_at, result_report_id, output_path, result_summary, error, created_at FROM kaggle_jobs ORDER BY created_at DESC LIMIT 50"
       ).all();
@@ -123,6 +125,7 @@ export async function handleKaggleJobs(request, env) {
     const decisionMatch = url.pathname.match(/^\/api\/jobs\/([0-9a-f-]{36})\/(approve|reject)$/i);
     if (decisionMatch && request.method === "POST") {
       if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+      if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
       const [, id, decision] = decisionMatch;
       const nextStatus = decision.toLowerCase() === "approve" ? "approved" : "rejected";
       const result = await env.DB.prepare(
