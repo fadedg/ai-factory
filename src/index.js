@@ -1,4 +1,5 @@
 import { handleKaggleBridge } from "./kaggle-bridge.js";
+import { handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 
 const SYSTEM_PROMPT = `You are Bot 001, the AI Manager of the user's personal AI Factory.
@@ -139,6 +140,10 @@ export default {
     // Authenticated Kaggle diagnostic bridge; unrelated routes continue below.
     const kaggleResponse = await handleKaggleBridge(request, env);
     if (kaggleResponse) return kaggleResponse;
+
+    // Approval-gated Kaggle generation job queue.
+    const jobsResponse = await handleKaggleJobs(request, env);
+    if (jobsResponse) return jobsResponse;
 
     // Authenticated AI diagnosis; creates proposals only and never edits notebook code.
     const diagnosticResponse = await handleDiagnostics(request, env);
