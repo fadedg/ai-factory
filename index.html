@@ -488,7 +488,7 @@ loadCreativeWorkspace();
 const projectMilestones=[
  {name:'2D AI Factory website',area:'Foundation',state:'complete',detail:'The miniature dark/neon factory world and core navigation are implemented.'},
  {name:'Bot 001 Manager chat',area:'Command',state:'complete',detail:'The website can send messages to the Workers AI Manager and use saved manager context.'},
- {name:'Persistent factory data',area:'Infrastructure',state:'complete',detail:'The existing D1-backed project, activity, ideas, and approval data endpoints are available.'},
+ {name:'Persistent factory data',area:'Infrastructure',state:'review',detail:'D1-backed server endpoints exist for factory records, but the current Projects/tasks interface still uses local browser storage. Cross-device workspace sync is not complete.'},
  {name:'Autonomous idea generation',area:'Creative intelligence',state:'review',detail:'Scheduled twice-daily brainstorming is coded in PR #2; this branch adds research-aware idea records. Not live until the PR is reviewed, merged, and deployed.'},
  {name:'YouTube niche research',area:'Research',state:'blocked',detail:'Official YouTube Data API integration is coded. It needs the optional YOUTUBE_API_KEY secret and a runtime test. No paid service is required, but Google quota and API terms apply.'},
  {name:'Full episode writing and scene planning',area:'Creative production',state:'review',detail:'The branch adds full narration, outline, scene prompts, motion and sound notes, title and thumbnail concepts. Needs live-model testing and owner review.'},
@@ -500,7 +500,7 @@ const projectMilestones=[
  {name:'Editing, subtitles and final export',area:'Post-production',state:'planned',detail:'Not complete. Scene assembly, transitions, captions, audio sync, and final MP4 export remain.'},
  {name:'Automated full-video quality control',area:'Quality',state:'review',detail:'Frame diagnostics and visual inspection are coded in the PR, but full-episode checks and runtime reliability still need testing.'},
  {name:'YouTube packaging and publishing',area:'Release',state:'planned',detail:'Titles, descriptions and thumbnail concepts can be drafted; channel connection and publishing automation are not implemented.'},
- {name:'Additional department agents',area:'Factory expansion',state:'planned',detail:'Bot 001 remains the only active agent. Other departments and agents will be added after the core pipeline is reliable.'}
+ {name:'Cross-device workspace sync',area:'Infrastructure',state:'planned',detail:'Projects, tasks, manager memory, and the creative workspace need consistent account-backed sync across devices. Some current workspace data remains local to this browser.'},\n {name:'Additional department agents',area:'Factory expansion',state:'planned',detail:'Bot 001 remains the only active agent. Other departments and agents will be added after the core pipeline is reliable.'}
 ];
 function renderProjectRoadmap(){
  const root=document.getElementById('projectRoadmap');if(!root)return;root.innerHTML='';
