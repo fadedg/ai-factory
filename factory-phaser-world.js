@@ -7,7 +7,7 @@
   const mount = document.createElement("div");
   mount.id = "phaserFactoryWorld";
   mount.setAttribute("role", "application");
-  mount.setAttribute("aria-label", "Interactive top-down 2D futuristic AI command vessel. Tap a department to inspect it.");
+  mount.setAttribute("aria-label", "Interactive top-down 2D underground AI research complex. Tap a department to inspect it.");
   oldWorld.after(mount);
   oldWorld.hidden = true;
 
@@ -55,7 +55,7 @@
     ];
 
     class FactoryScene extends Phaser.Scene {
-      constructor() { super("FactoryVessel"); }
+      constructor() { super("DeepCoreLaboratory"); }
 
       create() {
         this.cameras.main.setBackgroundColor("#050912");
@@ -75,113 +75,141 @@
 
       drawSpace() {
         const g = this.add.graphics();
-        g.fillStyle(0x050912, 1).fillRect(0, 0, W, H);
-        for (let i = 0; i < 170; i++) {
-          const x = (i * 137) % W;
-          const y = (i * 239) % H;
-          const r = i % 9 === 0 ? 2 : 1;
-          g.fillStyle(i % 4 === 0 ? 0x70dff5 : 0x7587ad, i % 5 === 0 ? 0.7 : 0.28).fillCircle(x, y, r);
+        // Deep subterranean rock surrounds the excavated facility.
+        g.fillStyle(0x080b12, 1).fillRect(0, 0, W, H);
+        for (let i = 0; i < 230; i++) {
+          const x = (i * 149) % W;
+          const y = (i * 263) % H;
+          const width = 8 + (i % 5) * 5;
+          const height = 3 + (i % 4) * 3;
+          g.fillStyle(i % 3 === 0 ? 0x29303b : 0x171f2a, 0.48 + (i % 4) * 0.08)
+            .fillRect(x, y, width, height);
         }
-        g.fillStyle(0x17334b, 0.16).fillCircle(450, 700, 430);
+        // Uneven cavern strata and mineral seams.
+        for (let n = 0; n < 18; n++) {
+          const y = n * 82 + 18;
+          g.lineStyle(2, n % 2 ? 0x293747 : 0x3a3030, 0.34);
+          g.lineBetween(0, y, 95 + (n % 4) * 16, y + 22);
+          g.lineBetween(805 - (n % 4) * 16, y + 18, W, y - 5);
+        }
+        g.fillStyle(0x10202a, 0.22).fillEllipse(450, 690, 880, 1320);
+        // Subtle cool spill from the laboratory lighting.
+        g.fillStyle(0x1a5263, 0.12).fillEllipse(450, 690, 690, 1120);
       }
 
       drawVessel() {
         const g = this.add.graphics();
-        const hull = [
-          new Phaser.Math.Vector2(450, 28), new Phaser.Math.Vector2(590, 100),
-          new Phaser.Math.Vector2(720, 225), new Phaser.Math.Vector2(825, 410),
-          new Phaser.Math.Vector2(852, 860), new Phaser.Math.Vector2(760, 1120),
-          new Phaser.Math.Vector2(610, 1270), new Phaser.Math.Vector2(450, 1348),
-          new Phaser.Math.Vector2(290, 1270), new Phaser.Math.Vector2(140, 1120),
-          new Phaser.Math.Vector2(48, 860), new Phaser.Math.Vector2(75, 410),
-          new Phaser.Math.Vector2(180, 225), new Phaser.Math.Vector2(310, 100)
+        // Excavated footprint: irregular rock walls around one continuous facility.
+        const cavern = [
+          new Phaser.Math.Vector2(450, 34), new Phaser.Math.Vector2(650, 66),
+          new Phaser.Math.Vector2(792, 180), new Phaser.Math.Vector2(858, 370),
+          new Phaser.Math.Vector2(840, 1030), new Phaser.Math.Vector2(755, 1220),
+          new Phaser.Math.Vector2(610, 1328), new Phaser.Math.Vector2(450, 1352),
+          new Phaser.Math.Vector2(285, 1320), new Phaser.Math.Vector2(130, 1210),
+          new Phaser.Math.Vector2(52, 1015), new Phaser.Math.Vector2(42, 390),
+          new Phaser.Math.Vector2(108, 190), new Phaser.Math.Vector2(260, 72)
         ];
-        g.fillStyle(0x101c2a, 1).fillPoints(hull, true);
-        g.lineStyle(9, 0x263e55, 1).strokePoints(hull, true);
-        g.lineStyle(3, 0x55cde5, 0.9).strokePoints(hull, true);
-        const inner = hull.map(p => new Phaser.Math.Vector2(450 + (p.x - 450) * 0.94, 688 + (p.y - 688) * 0.94));
-        g.fillStyle(0x172a38, 1).fillPoints(inner, true);
-        g.lineStyle(2, 0x8b9fb8, 0.35).strokePoints(inner, true);
-        // One continuous deck: broad metal panels and subtle illuminated service lanes.
-        for (let y = 170; y < 1210; y += 86) {
-          g.lineStyle(1, 0x7894a7, 0.13).lineBetween(150, y, 750, y);
-          g.fillStyle(0x8cb5c7, 0.08).fillRect(155, y + 8, 590, 2);
-        }
-        [165, 735].forEach(x => {
-          g.fillStyle(0x0b1925, 0.55).fillRoundedRect(x - 9, 190, 18, 950, 8);
-          g.lineStyle(2, 0x4d8198, 0.45).strokeRoundedRect(x - 9, 190, 18, 950, 8);
-        });
+        g.fillStyle(0x252a32, 1).fillPoints(cavern, true);
+        g.lineStyle(10, 0x111720, 1).strokePoints(cavern, true);
+        g.lineStyle(3, 0x52606c, 0.72).strokePoints(cavern, true);
 
-        // Forward command prow and armored side plating.
-        g.fillStyle(0x1a2b3c, 1).fillPoints([
-          new Phaser.Math.Vector2(450, 48), new Phaser.Math.Vector2(565, 116),
-          new Phaser.Math.Vector2(510, 148), new Phaser.Math.Vector2(390, 148),
-          new Phaser.Math.Vector2(335, 116)
-        ], true);
-        g.lineStyle(3, 0x72e9f3, 0.9).strokePoints([
-          new Phaser.Math.Vector2(450, 48), new Phaser.Math.Vector2(565, 116),
-          new Phaser.Math.Vector2(510, 148), new Phaser.Math.Vector2(390, 148),
-          new Phaser.Math.Vector2(335, 116)
+        // Reinforced retaining wall and a broad concrete-and-steel laboratory floor.
+        const inner = cavern.map(p => new Phaser.Math.Vector2(450 + (p.x - 450) * 0.91, 693 + (p.y - 693) * 0.91));
+        g.fillStyle(0x0c1721, 1).fillPoints(inner, true);
+        g.lineStyle(8, 0x35434e, 1).strokePoints(inner, true);
+        g.lineStyle(2, 0x6c8790, 0.65).strokePoints(inner, true);
+        g.fillStyle(0x172630, 1).fillPoints([
+          new Phaser.Math.Vector2(450, 92), new Phaser.Math.Vector2(690, 150),
+          new Phaser.Math.Vector2(790, 300), new Phaser.Math.Vector2(800, 1040),
+          new Phaser.Math.Vector2(675, 1190), new Phaser.Math.Vector2(450, 1288),
+          new Phaser.Math.Vector2(225, 1190), new Phaser.Math.Vector2(100, 1040),
+          new Phaser.Math.Vector2(110, 300), new Phaser.Math.Vector2(210, 150)
         ], true);
 
-        // Twin engine nacelles, exhaust glow and rear stabilizers.
-        [170, 730].forEach((x, i) => {
-          g.fillStyle(0x101c2a, 1).fillRoundedRect(x - 40, 1130, 80, 175, 24);
-          g.lineStyle(4, 0x436d8a, 1).strokeRoundedRect(x - 40, 1130, 80, 175, 24);
-          g.fillStyle(0x173e58, 1).fillRoundedRect(x - 25, 1150, 50, 125, 16);
-          g.fillStyle(0x46d8ef, 0.18).fillEllipse(x, 1305, 74, 100);
-          g.fillStyle(0x6beeff, 0.8).fillEllipse(x, 1280, 28, 48);
-          g.fillStyle(0xb4faff, 0.9).fillEllipse(x, 1270, 10, 26);
-          g.lineStyle(2, 0x6beeff, 0.65).lineBetween(x - 20, 1160, x - 20, 1250);
-          g.lineStyle(2, 0x6beeff, 0.65).lineBetween(x + 20, 1160, x + 20, 1250);
-        });
-
-        // Wing hardpoints and external sensor arrays.
-        [-1, 1].forEach(side => {
-          const x = side < 0 ? 74 : 826;
-          g.fillStyle(0x1b2c3d, 1).fillRoundedRect(x - 22, 530, 44, 270, 12);
-          g.lineStyle(2, 0x4a7792, 1).strokeRoundedRect(x - 22, 530, 44, 270, 12);
-          for (let y = 555; y < 780; y += 36) {
-            g.fillStyle(0x5bdcf0, 0.75).fillRect(x - 13, y, 26, 3);
+        // Continuous floor panel grid, drainage channels and service insets.
+        for (let y = 170; y < 1240; y += 72) {
+          g.lineStyle(1, 0x8ba2a9, 0.12).lineBetween(135, y, 765, y);
+          for (let x = 160; x < 760; x += 120) {
+            g.lineStyle(1, 0x8ba2a9, 0.09).lineBetween(x, y, x, y + 72);
           }
-          g.fillStyle(0x8ef5ff, 0.75).fillCircle(x, 510, 7);
+        }
+        [150, 750].forEach(x => {
+          g.fillStyle(0x08121a, 0.95).fillRoundedRect(x - 13, 215, 26, 930, 8);
+          g.lineStyle(3, 0x536e78, 0.8).strokeRoundedRect(x - 13, 215, 26, 930, 8);
+          g.lineStyle(2, 0x48c5d7, 0.65).lineBetween(x, 245, x, 1115);
+          for (let y = 260; y < 1110; y += 58) {
+            g.fillStyle(0x78e9ed, 0.72).fillRect(x - 3, y, 6, 4);
+          }
         });
 
-        // Hull panel seams and illuminated navigation strips.
-        g.lineStyle(2, 0x52728b, 0.55);
-        [[115,300,225,210],[785,300,675,210],[80,900,205,1050],[820,900,695,1050]].forEach(a => g.lineBetween(...a));
-        g.lineStyle(3, 0x4dd9ef, 0.65);
-        g.lineBetween(450, 75, 450, 125);
-        g.lineBetween(450, 1260, 450, 1320);
-        [300, 650, 1000].forEach(y => {
-          g.fillStyle(0x62e9f5, 0.7).fillRect(95, y, 16, 4);
-          g.fillStyle(0x62e9f5, 0.7).fillRect(789, y, 16, 4);
+        // Heavy structural beams, wall buttresses and recessed inspection windows.
+        [260, 560, 860, 1160].forEach(y => {
+          g.fillStyle(0x0a141c, 1).fillRoundedRect(83, y - 12, 734, 24, 5);
+          g.lineStyle(3, 0x526a75, 0.72).strokeRoundedRect(83, y - 12, 734, 24, 5);
+          [105, 795].forEach(x => {
+            g.fillStyle(0x34434c, 1).fillRoundedRect(x - 9, y - 23, 18, 46, 4);
+            g.fillStyle(0x7adbe3, 0.65).fillRect(x - 3, y - 15, 6, 30);
+          });
         });
+        // Glass observation panels embedded in the rock-facing perimeter.
+        [0, 1, 2, 3].forEach(n => {
+          const y = 355 + n * 210;
+          g.fillStyle(0x071722, 0.95).fillRoundedRect(57, y, 32, 112, 7);
+          g.lineStyle(3, 0x548797, 0.95).strokeRoundedRect(57, y, 32, 112, 7);
+          g.fillStyle(0x42b6d0, 0.18).fillRoundedRect(63, y + 6, 20, 100, 4);
+          g.fillStyle(0x071722, 0.95).fillRoundedRect(811, y, 32, 112, 7);
+          g.lineStyle(3, 0x548797, 0.95).strokeRoundedRect(811, y, 32, 112, 7);
+          g.fillStyle(0x42b6d0, 0.18).fillRoundedRect(817, y + 6, 20, 100, 4);
+        });
+
+        // Perimeter hazard lamps and recessed wall lighting.
+        [205, 490, 775, 1060].forEach(y => {
+          [104, 796].forEach(x => {
+            g.fillStyle(0x55d9e8, 0.16).fillEllipse(x, y, 42, 20);
+            g.fillStyle(0x85f5f2, 0.9).fillRoundedRect(x - 7, y - 3, 14, 6, 2);
+          });
+        });
+        // The facility is underground: no ship prow, wings or engines.
+        g.fillStyle(0x0a141d, 1).fillRoundedRect(320, 44, 260, 46, 10);
+        g.lineStyle(3, 0x607d88, 0.9).strokeRoundedRect(320, 44, 260, 46, 10);
+        g.fillStyle(0x173846, 1).fillRoundedRect(338, 54, 224, 25, 5);
+        g.lineStyle(2, 0x63dce7, 0.8).strokeRoundedRect(338, 54, 224, 25, 5);
       }
 
       drawDeckSystems() {
         const g = this.add.graphics();
-        // Structural ribs follow the outer hull, giving the vessel depth and scale.
-        [0, 1, 2, 3, 4].forEach(n => {
-          const y = 300 + n * 190;
-          g.lineStyle(2, 0x47627a, 0.24);
-          g.lineBetween(120, y, 780, y);
-          g.fillStyle(0x192b3c, 1).fillRect(115, y - 5, 20, 10);
-          g.fillStyle(0x192b3c, 1).fillRect(765, y - 5, 20, 10);
-        });
-        // Side service corridors, conduits and maintenance access panels.
-        [120, 780].forEach(x => {
-          g.fillStyle(0x0a1420, 0.9).fillRoundedRect(x - 16, 360, 32, 620, 8);
-          g.lineStyle(2, 0x3b7790, 0.7).strokeRoundedRect(x - 16, 360, 32, 620, 8);
-          for (let y = 385; y < 960; y += 28) {
-            g.fillStyle(0x50cde3, 0.48).fillRect(x - 5, y, 10, 3);
+        // Overhead utility trunks, coolant pipes and electrical conduits.
+        [112, 788].forEach(x => {
+          g.fillStyle(0x080f17, 1).fillRoundedRect(x - 18, 170, 36, 1040, 8);
+          g.lineStyle(3, 0x526b76, 0.9).strokeRoundedRect(x - 18, 170, 36, 1040, 8);
+          g.lineStyle(5, 0x142d38, 1).lineBetween(x - 7, 185, x - 7, 1190);
+          g.lineStyle(2, 0x54c9d9, 0.85).lineBetween(x + 5, 185, x + 5, 1190);
+          for (let y = 205; y < 1180; y += 44) {
+            g.fillStyle(0x6ee4e8, 0.75).fillCircle(x + 5, y, 2);
           }
         });
-        // Floor markings and airlock symbols.
-        [380, 675, 980].forEach(y => {
-          g.fillStyle(0x0a1420, 1).fillRoundedRect(398, y, 104, 24, 8);
-          g.lineStyle(2, 0x55cfe7, 0.7).strokeRoundedRect(398, y, 104, 24, 8);
-          g.fillStyle(0x8ef5ff, 0.75).fillRect(432, y + 9, 36, 3);
+        // Cross-facility coolant lines and reinforced cable trays.
+        [345, 650, 955].forEach(y => {
+          g.lineStyle(12, 0x09121a, 1).lineBetween(125, y, 775, y);
+          g.lineStyle(5, 0x3a6470, 1).lineBetween(125, y - 3, 775, y - 3);
+          g.lineStyle(2, 0x62d9e4, 0.78).lineBetween(125, y + 3, 775, y + 3);
+          [145, 755].forEach(x => {
+            g.fillStyle(0x101e27, 1).fillRoundedRect(x - 12, y - 17, 24, 34, 4);
+            g.lineStyle(2, 0x6aa4ad, 0.8).strokeRoundedRect(x - 12, y - 17, 24, 34, 4);
+          });
+        });
+        // Ceiling-mounted light banks cast pools of cool light onto the floor.
+        [[245,185],[655,185],[245,610],[655,610],[245,915],[655,915],[450,1190]].forEach(([x,y],i) => {
+          g.fillStyle(i % 2 ? 0x9c83ff : 0x55dce9, 0.07).fillEllipse(x, y, 116, 54);
+          g.fillStyle(0x101e29, 1).fillRoundedRect(x - 31, y - 5, 62, 10, 3);
+          g.lineStyle(1, 0x6f9aa7, 0.8).strokeRoundedRect(x - 31, y - 5, 62, 10, 3);
+          g.fillStyle(i % 2 ? 0xb4a0ff : 0x91f5f5, 0.9).fillRoundedRect(x - 22, y - 2, 44, 4, 2);
+        });
+        // Safety striping and grated maintenance hatches.
+        [390, 675, 980].forEach(y => {
+          g.fillStyle(0x0b141c, 1).fillRoundedRect(395, y, 110, 28, 4);
+          g.lineStyle(2, 0x5a8792, 0.85).strokeRoundedRect(395, y, 110, 28, 4);
+          for (let x = 405; x < 500; x += 12) g.lineStyle(1, 0x7596a0, 0.65).lineBetween(x, y + 4, x, y + 24);
         });
       }
 
@@ -545,19 +573,22 @@
 
       drawWalkways() {
         const g = this.add.graphics();
-        // Open central spine: a continuous illuminated route through the vessel.
-        g.fillStyle(0x081521, 0.9).fillRoundedRect(425, 350, 50, 665, 14);
-        g.lineStyle(2, 0x397a94, 0.8).strokeRoundedRect(425, 350, 50, 665, 14);
-        g.fillStyle(0x64e6f0, 0.55).fillRect(448, 365, 4, 625);
-        [390, 670, 975].forEach(y => {
-          g.fillStyle(0x122d40, 1).fillRoundedRect(410, y, 80, 24, 6);
-          g.lineStyle(2, 0x64e6f0, 0.7).strokeRoundedRect(410, y, 80, 24, 6);
-          g.fillStyle(0xa4f8ff, 0.85).fillRect(438, y + 10, 24, 3);
+        // Main circulation spine, visibly integrated into the laboratory floor.
+        g.fillStyle(0x0a1821, 0.92).fillRoundedRect(414, 345, 72, 670, 12);
+        g.lineStyle(3, 0x476d79, 0.95).strokeRoundedRect(414, 345, 72, 670, 12);
+        g.lineStyle(2, 0x5bdce6, 0.78).lineBetween(450, 360, 450, 1000);
+        g.lineStyle(1, 0x9bf5f5, 0.32).lineBetween(430, 360, 430, 1000);
+        g.lineStyle(1, 0x9bf5f5, 0.32).lineBetween(470, 360, 470, 1000);
+        // Wide open thresholds and illuminated floor arrows link every research zone.
+        [[417,520],[483,520],[417,825],[483,825]].forEach(([x,y]) => {
+          g.fillStyle(0x18323d, 1).fillRect(x, y, 66, 20);
+          g.lineStyle(2, 0x6adce5, 0.85).lineBetween(x + 6, y + 10, x + 60, y + 10);
+          g.fillStyle(0x9cf5f7, 0.85).fillTriangle(x + 33, y + 5, x + 42, y + 10, x + 33, y + 15);
         });
-        // Department access bridges.
-        [[417, 520], [483, 520], [417, 825], [483, 825]].forEach(([x, y]) => {
-          g.fillStyle(0x112c40, 1).fillRect(x, y, 66, 18);
-          g.fillStyle(0x65e5f2, 0.6).fillRect(x + 5, y + 7, 56, 3);
+        [380, 670, 975].forEach(y => {
+          g.fillStyle(0x101f29, 1).fillRoundedRect(403, y, 94, 24, 5);
+          g.lineStyle(2, 0x6bdde6, 0.78).strokeRoundedRect(403, y, 94, 24, 5);
+          g.fillStyle(0xa4f8ff, 0.9).fillRect(435, y + 10, 30, 3);
         });
       }
 
@@ -571,7 +602,7 @@
         }
         const orb = this.add.circle(0, -3, 13, 0x7cf5ff, 0.9);
         const glow = this.add.circle(0, -3, 29, 0x4dd9ef, 0.12);
-        const label = this.add.text(0, 34, "NEURAL CORE", {
+        const label = this.add.text(0, 34, "DEEPCORE / AI CORE", {
           fontFamily: "monospace", fontSize: "9px", color: "#9af6ff", letterSpacing: 2
         }).setOrigin(0.5);
         core.add([...rings, glow, orb, label]).setDepth(12);
@@ -600,13 +631,13 @@
       }
 
       drawHud() {
-        this.add.text(450, 76, "A I   F A C T O R Y", {
+        this.add.text(450, 76, "D E E P C O R E", {
           fontFamily: "monospace", fontSize: "17px", color: "#d8faff", letterSpacing: 2
         }).setOrigin(0.5).setDepth(30);
-        this.add.text(450, 99, "AUTONOMOUS COMMAND VESSEL  /  A.F.-01", {
+        this.add.text(450, 99, "UNDERGROUND AI RESEARCH COMPLEX  /  FACILITY 01", {
           fontFamily: "monospace", fontSize: "8px", color: "#69cfe2", letterSpacing: 1.5
         }).setOrigin(0.5).setDepth(30);
-        this.add.text(450, 1320, "SELECT A DECK  ·  BOT 001 ONLINE  ·  OWNER AUTHORITY ACTIVE", {
+        this.add.text(450, 1320, "SELECT A DEPARTMENT  ·  BOT 001 ONLINE  ·  OWNER AUTHORITY ACTIVE", {
           fontFamily: "monospace", fontSize: "9px", color: "#92b8ca", letterSpacing: 0.8
         }).setOrigin(0.5).setDepth(30);
         this.add.text(450, 1350, "COMMAND  /  INTELLIGENCE  /  PRODUCTION  /  INFRASTRUCTURE", {
