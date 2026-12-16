@@ -1,5 +1,6 @@
 import { handleKaggleBridge } from "./kaggle-bridge.js";
 import { handleOwnerAuth } from "./owner-auth.js";
+import { createPendingVideoJob } from "./kaggle-jobs.js";
 import { handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 
@@ -413,7 +414,21 @@ export default {
           console.error("Bot 001 returned an unexpected AI response shape. Top-level keys:", Object.keys(result ?? {}));
           return json({ error: "The AI model responded in an unexpected format. Please try again." }, 502);
         }
-        return json({ reply: reply.trim() });
+        let finalReply = reply.trim();
+        const lastUserMessage = safeMessages[safeMessages.length - 1].content;
+        const explicitVideoRequest = /\\b(create|make|generate|produce|render)\\b.{0,100}\\b(video|clip|animation)\\b|\\b(video|clip|animation)\\b.{0,100}\\b(create|make|generate|produce|render)\\b/i.test(lastUserMessage);
+        let proposedJob = null;
+        if (explicitVideoRequest && env.DB) {
+          try {
+            const created = await createPendingVideoJob(env.DB, lastUserMessage);
+            proposedJob = { job_id: created.id, status: "pending_approval", parameters: created.parameters };
+            finalReply += "\\n\\nI've submitted a Wan 2.1 video request for your approval. It has NOT started generating. Open the Video Jobs tab to review and approve it.";
+          } catch (jobError) {
+            console.error("Bot 001 could not queue a video proposal:", jobError);
+            finalReply += "\\n\\nI couldn't submit the video request to the approval queue, so nothing was started.";
+          }
+        }
+        return json({ reply: finalReply, proposed_job: proposedJob });
       } catch (error) {
         console.error("Bot 001 inference failed:", error);
         return json({ error: "Bot 001 couldn't reach its AI model just now. Please try again shortly." }, 503);
