@@ -20,7 +20,7 @@
     ["projects","▣","PROJECTS"],
     ["videoStudio","▶","STUDIO"],
     ["approvals","◇","APPROVALS"],
-    ["settings","⚙","MEMORY"]
+    ["settings","⚙","SETTINGS"]
   ];
   shortcuts.forEach(([page,icon,label]) => {
     const button = document.createElement("button");
