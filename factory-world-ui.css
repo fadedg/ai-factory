@@ -514,3 +514,99 @@ h1{color:#302f2a!important;letter-spacing:-.02em!important}
   .manager-minion{width:68px;height:86px}
 }
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
+
+
+/* BUNKER FIX PASS: architectural rooms and a grounded, visible Manager avatar. */
+#factory .bunker-grid{
+  grid-template-columns:repeat(3,minmax(0,1fr))!important;
+  align-items:stretch!important;
+  gap:34px 12px!important;
+  padding:16px!important;
+  background:
+    linear-gradient(90deg,transparent 0 32.9%,#5e5c53 33% 33.6%,transparent 33.7% 66.2%,#5e5c53 66.3% 67%,transparent 67.1%),
+    #888477!important;
+  border:10px solid #626157!important;
+  box-shadow:inset 0 0 0 3px #c2bcae,inset 0 0 18px #3d3b3444,0 5px 0 #4e4d45!important;
+}
+#factory .bunker-grid:after{
+  top:50%!important;height:20px!important;
+  background:linear-gradient(#aaa494 0 3px,#777468 3px 17px,#5b5a51 17px 20px)!important;
+  border:0!important;box-shadow:0 2px 3px #0004!important;
+}
+#factory .room{
+  min-height:168px!important;aspect-ratio:1.04!important;
+  padding:9px!important;border:7px solid #5e5d54!important;
+  border-radius:2px!important;
+  background:
+    linear-gradient(135deg,#e2ddcf 0%,#d0cabb 52%,#c5beae 100%)!important;
+  box-shadow:inset 0 0 0 2px #f1ecdf,inset 0 -10px 18px #817b6b22,0 3px 0 #45443d!important;
+  overflow:visible!important;
+}
+#factory .room:before{
+  inset:6px!important;
+  border:1px solid #a59e8d!important;
+  background:
+    linear-gradient(90deg,transparent 49%,#aaa39118 50%,transparent 51%),
+    repeating-linear-gradient(0deg,transparent 0 22px,#7e786711 23px 24px)!important;
+}
+#factory .room:after{
+  display:block!important;content:""!important;
+  position:absolute!important;z-index:3!important;
+  width:25px!important;height:9px!important;left:17px!important;bottom:-8px!important;
+  border:2px solid #626157!important;border-top:0!important;
+  border-radius:0 0 12px 12px!important;background:#aaa597!important;
+  box-shadow:none!important;
+}
+#factory .room-illustration{
+  width:66%!important;height:64px!important;margin:4px auto!important;
+  background:#aaa493!important;border:3px solid #777263!important;
+  box-shadow:inset 0 0 0 2px #d7d0c0,0 2px 0 #777263!important;
+}
+#factory .room-prop{font-size:31px!important;filter:none!important}
+#factory .room-copy{gap:4px!important}
+#factory .room-name{font-size:clamp(10px,1.35vw,14px)!important;letter-spacing:0!important}
+#factory .room-desc{font-size:9px!important}
+#factory .room-status{padding:3px 6px!important;background:#b5b09f!important;border:1px solid #8f8979!important;color:#4c4b40!important}
+#factory .room.command{background:linear-gradient(135deg,#e5e0d1,#d2d5c1)!important;border-color:#62694f!important}
+#factory .room.command:after{border-color:#62694f!important}
+#factory .factory-agent{
+  position:relative!important;left:auto!important;top:auto!important;right:auto!important;bottom:auto!important;
+  display:flex!important;flex-direction:row!important;align-items:center!important;justify-content:center!important;
+  width:max-content!important;min-height:78px!important;max-width:100%!important;
+  margin:18px auto 2px!important;padding:7px 18px!important;
+  animation:none!important;transform:none!important;
+  border:2px solid #898474!important;border-radius:8px!important;
+  background:#e4ded1!important;color:#302f2a!important;
+  box-shadow:0 3px 5px #0002!important;
+}
+#factory .factory-agent:focus-visible{outline:3px solid #71805c!important;outline-offset:3px!important}
+#factory .factory-agent .minion-wrap{
+  display:block!important;position:relative!important;flex:none!important;
+  width:58px!important;height:72px!important;overflow:visible!important;
+  animation:minion-idle 2.4s ease-in-out infinite!important;
+}
+#factory .factory-agent .minion-avatar{display:block!important;width:100%!important;height:100%!important;overflow:visible!important}
+#factory .factory-agent .agent-bubble{
+  position:static!important;display:block!important;opacity:1!important;transform:none!important;
+  max-width:190px!important;padding:6px 9px!important;
+  border:1px solid #aaa394!important;border-radius:6px!important;
+  background:#f5f0e5!important;color:#4a493f!important;
+  font-size:10px!important;box-shadow:none!important;
+}
+#factory .factory-agent-name{color:#3c3c30!important;text-shadow:none!important;font-size:11px!important}
+.manager-minion{display:grid!important;place-items:center!important;width:92px!important;height:116px!important}
+.manager-minion .minion-avatar{display:block!important;width:92px!important;height:116px!important}
+@keyframes minion-idle{0%,100%{transform:translateY(0) rotate(-1deg)}50%{transform:translateY(-4px) rotate(1deg)}}
+@media(max-width:650px){
+ #factory .bunker-grid{gap:29px 6px!important;padding:8px!important;border-width:7px!important}
+ #factory .room{min-height:136px!important;aspect-ratio:.88!important;padding:5px!important;border-width:5px!important}
+ #factory .room-illustration{width:70%!important;height:43px!important}
+ #factory .room-prop{font-size:23px!important}
+ #factory .room-name{font-size:10px!important}
+ #factory .room-desc{font-size:8px!important}
+ #factory .factory-agent{min-height:70px!important;gap:8px!important;padding:6px 10px!important}
+ #factory .factory-agent .minion-wrap{width:47px!important;height:60px!important}
+ #factory .factory-agent .agent-bubble{max-width:115px!important;font-size:9px!important}
+ .manager-minion{width:68px!important;height:86px!important}
+ .manager-minion .minion-avatar{width:68px!important;height:86px!important}
+}
