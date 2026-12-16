@@ -137,6 +137,13 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 .agent-roster-item{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:10px 0;border-top:1px solid #28475a;font-size:11px;color:#d8edf4}
 .agent-roster-item small{display:block;color:#8daaba;font-size:9px;margin-top:3px}
 @media(max-width:650px){.stairwell{margin-left:43px}.agent-editor-layout{grid-template-columns:1fr}.factory-agent{left:40%;transform:scale(.9)}}
+
+.factory-agent .bot[data-accessory="headset"] .antenna{height:5px;top:-4px}
+.factory-agent .bot[data-accessory="visor"]:before,.agent-preview .bot[data-accessory="visor"]:before{left:3px;right:3px;height:12px;top:10px;border-radius:8px;background:linear-gradient(90deg,#17394d,#66d9e8,#17394d);border-color:#9df7f3}
+.factory-agent .bot[data-accessory="headset"]:before,.agent-preview .bot[data-accessory="headset"]:before{box-shadow:inset 0 0 8px #000,-8px 2px 0 -2px #b7a2ff,8px 2px 0 -2px #b7a2ff}
+.factory-agent .bot[data-accessory="none"] .antenna,.agent-preview .bot[data-accessory="none"] .antenna{display:none}
+.factory-agent .bot[data-accessory="none"] .badge,.agent-preview .bot[data-accessory="none"] .badge{display:none}
+
 @media(prefers-reduced-motion:reduce){.factory-agent,.factory-agent .bot{animation:none!important}}
 
 </style>
@@ -706,21 +713,27 @@ function showAgentProfile(){
  const progress=document.createElement('p');progress.style.marginTop='8px';progress.textContent='Task progress: '+a.progress+'% · No active production task.';
  d.append(hint,h,p,track,progress);
 }
+function applyAgentEditorPreview(){
+ const draft={name:document.getElementById('agentNameInput').value.trim()||'Bot 001',body:document.getElementById('agentColorInput').value,accent:document.getElementById('agentAccentInput').value,accessory:document.getElementById('agentAccessoryInput').value};
+ document.getElementById('editorPreviewName').textContent=draft.name;
+ paintAgent(document.getElementById('editorBotSprite'),draft);
+}
 function renderAgentEditor(){
  const name=document.getElementById('agentNameInput'),body=document.getElementById('agentColorInput'),accent=document.getElementById('agentAccentInput'),accessory=document.getElementById('agentAccessoryInput');
  if(!name)return;name.value=agentAppearance.name;body.value=agentAppearance.body;accent.value=agentAppearance.accent;accessory.value=agentAppearance.accessory;
  document.getElementById('editorPreviewName').textContent=agentAppearance.name;
  document.getElementById('factoryAgentName').textContent=agentAppearance.name.toUpperCase()+' · MANAGER';
  paintAgent(document.getElementById('factoryBotSprite'),agentAppearance);paintAgent(document.getElementById('editorBotSprite'),agentAppearance);
- const status=document.getElementById('agentEditorStatus');if(status)status.textContent='Appearance saved on this device only.';
+ const status=document.getElementById('agentEditorStatus');if(status)status.textContent='Changes are saved on this device only.';
 }
 document.getElementById('factoryBot001')?.addEventListener('click',showAgentProfile);
+['agentNameInput','agentColorInput','agentAccentInput','agentAccessoryInput'].forEach(id=>document.getElementById(id)?.addEventListener('input',applyAgentEditorPreview));
 document.getElementById('agentEditorForm')?.addEventListener('submit',event=>{
  event.preventDefault();
  agentAppearance={name:document.getElementById('agentNameInput').value.trim()||'Bot 001',body:document.getElementById('agentColorInput').value,accent:document.getElementById('agentAccentInput').value,accessory:document.getElementById('agentAccessoryInput').value};
  try{localStorage.setItem(AGENT_APPEARANCE_KEY,JSON.stringify(agentAppearance));renderAgentEditor();showAgentProfile();document.getElementById('agentEditorStatus').textContent='Appearance saved on this device.';}catch(error){document.getElementById('agentEditorStatus').textContent='Could not save on this device.';}
 });
-document.getElementById('resetAgentAppearance')?.addEventListener('click',()=>{agentAppearance={...defaultAppearance};renderAgentEditor();});
+document.getElementById('resetAgentAppearance')?.addEventListener('click',()=>{agentAppearance={...defaultAppearance};try{localStorage.setItem(AGENT_APPEARANCE_KEY,JSON.stringify(agentAppearance));}catch{}renderAgentEditor();});
 renderAgentRoster();renderAgentEditor();
 
 </script>
