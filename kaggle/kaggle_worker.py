@@ -151,7 +151,29 @@ def run_one_approved_job():
         if exit_code != 0 or not output_path.is_file() or output_path.stat().st_size == 0:
             raise RuntimeError(f"sd-cli failed (exit code {exit_code}).")
 
-        # Report the successful MP4 first. Preview/AI diagnosis is best-effort;
+        # Upload the MP4 to private factory storage when the R2 binding is configured.
+        # If storage is not configured yet, generation still succeeds and the file
+        # remains available in this Kaggle session.
+        video_uploaded = False
+        try:
+            with open(output_path, "rb") as video_file:
+                upload_response = requests.post(
+                    FACTORY_URL + f"/api/kaggle/jobs/{job_id}/video",
+                    headers={
+                        **HEADERS,
+                        "Content-Type": "video/mp4",
+                        "X-Worker-Run-ID": worker_run_id
+                    },
+                    data=video_file,
+                    timeout=180
+                )
+            upload_response.raise_for_status()
+            video_uploaded = True
+            print("MP4 uploaded to the private AI Factory video store.")
+        except Exception as upload_error:
+            print("Private video upload unavailable; MP4 remains in Kaggle:", str(upload_error)[:500])
+
+        # Report the successful MP4. Preview/AI diagnosis is best-effort;
         # a temporary AI outage must not incorrectly mark a good video as failed.
         frames = []
         report_id = None
@@ -189,8 +211,8 @@ def run_one_approved_job():
         report_job(
             job_id, worker_run_id, "completed",
             result_report_id=report_id or "",
-            output_path=str(output_path),
-            summary=f"Video generated successfully. {len(frames)} preview frames submitted. Bot 001: {diagnosis_summary}"
+            output_path=(f"videos/{job_id}.mp4" if video_uploaded else str(output_path)),
+            summary=f"Video generated successfully. Private factory upload: {video_uploaded}. {len(frames)} preview frames submitted. Bot 001: {diagnosis_summary}"
         )
         print("Job completed. MP4 saved in Kaggle:", output_path)
         print("Bot 001 report:", report_id or "not available")
