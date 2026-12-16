@@ -260,8 +260,17 @@ export async function handleCreative(request, env) {
       ? body.research_query.trim().slice(0, 100) : "What If hypothetical story";
     try {
       let research;
-      if (env.YOUTUBE_API_KEY) research = await collectYoutubeResearch(env, query);
-      else {
+      if (env.YOUTUBE_API_KEY) {
+        try {
+          research = await collectYoutubeResearch(env, query);
+        } catch (researchError) {
+          console.error("YouTube research failed; generating clearly labelled non-researched ideas:", researchError);
+          const savedSources = await recentResearch(env.DB);
+          research = savedSources.length
+            ? { status: "researched", query: "Previously collected: " + query, sources: savedSources, note: "Live YouTube refresh failed; using the latest saved official research snapshot. " + String(researchError.message || "").slice(0, 160) }
+            : { status: "research_error", query, sources: [], note: "YouTube research could not be loaded, so these ideas are not research-backed. Check the API key, API enablement, and quota." };
+        }
+      } else {
         const sources = await recentResearch(env.DB);
         research = sources.length ? { status: "researched", query: "Previously collected: " + query, sources, note: "Using the latest saved official YouTube Data API research snapshot." }
           : { status: "not_configured", query, sources: [], note: "Add the optional YOUTUBE_API_KEY Worker secret to enable official YouTube Data API research. No YouTube data was used for this idea cycle." };
