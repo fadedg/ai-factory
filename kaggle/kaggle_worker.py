@@ -4,11 +4,10 @@
 # arbitrary commands or notebook code received from Bot 001.
 
 import os
-import time
-import json
 import base64
 import subprocess
 from pathlib import Path
+from io import BytesIO
 
 import requests
 from PIL import Image
@@ -45,29 +44,54 @@ def check_setup():
 
 def report_frames(video_path, job_id):
     capture = cv2.VideoCapture(str(video_path))
+    if not capture.isOpened():
+        raise RuntimeError("Could not open the generated MP4 for frame extraction.")
     total = int(capture.get(cv2.CAP_PROP_FRAME_COUNT)) or 1
     indices = sorted(set([0, total // 2, total - 1]))
     images = []
-    for index in indices:
-        capture.set(cv2.CAP_PROP_POS_FRAMES, index)
-        ok, frame = capture.read()
-        if not ok:
-            continue
-        frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
-        image = Image.fromarray(frame)
-        image.thumbnail((480, 270))
-        from io import BytesIO
-        buffer = BytesIO()
-        image.save(buffer, format="JPEG", quality=65, optimize=True)
-        encoded = base64.b64encode(buffer.getvalue()).decode("ascii")
-        images.append({
-            "name": f"{job_id}-frame-{index}.jpg",
-            "data": "data:image/jpeg;base64," + encoded
-        })
-    capture.release()
+    try:
+        for index in indices:
+            capture.set(cv2.CAP_PROP_POS_FRAMES, index)
+            ok, frame = capture.read()
+            if not ok:
+                continue
+            frame = cv2.cvtColor(frame, cv2.COLOR_BGR2RGB)
+            image = Image.fromarray(frame)
+            image.thumbnail((384, 216))
+            buffer = BytesIO()
+            image.save(buffer, format="JPEG", quality=45, optimize=True)
+            raw = buffer.getvalue()
+            # Keep comfortably below the Worker API's 75 KB per-image limit.
+            if len(raw) > 55000:
+                buffer = BytesIO()
+                image.save(buffer, format="JPEG", quality=30, optimize=True)
+                raw = buffer.getvalue()
+            if len(raw) > 55000:
+                print(f"Skipping oversized preview frame {index}.")
+                continue
+            images.append({
+                "name": f"{job_id}-frame-{index}.jpg",
+                "data": "data:image/jpeg;base64," + base64.b64encode(raw).decode("ascii")
+            })
+    finally:
+        capture.release()
     return images
 
+def report_job(job_id, worker_run_id, status, **fields):
+    payload = {"status": status, "worker_run_id": worker_run_id}
+    payload.update(fields)
+    response = requests.post(
+        FACTORY_URL + f"/api/kaggle/jobs/{job_id}/report",
+        headers={**HEADERS, "Content-Type": "application/json"},
+        json=payload,
+        timeout=45
+    )
+    response.raise_for_status()
+    return response.json()
+
 def run_one_approved_job():
+    # Check local model files before claiming a job, so a missing setup does not
+    # leave an approved job stuck in the running state.
     check_setup()
     response = requests.post(
         FACTORY_URL + "/api/kaggle/jobs/next",
@@ -82,42 +106,41 @@ def run_one_approved_job():
 
     job_id = job["id"]
     worker_run_id = job["worker_run_id"]
-    params = job.get("parameters") or {}
-
-    # Enforce the same narrow allow-list locally; never trust a queued payload blindly.
-    if job.get("job_type") != "wan_video":
-        raise ValueError("Unsupported job type.")
-    if params.get("width") != 832 or params.get("height") != 480 or params.get("fps") != 8:
-        raise ValueError("Video dimensions or FPS are outside the allowed configuration.")
-    if params.get("frames") not in (9, 17) or params.get("steps") not in (10, 20):
-        raise ValueError("Frame count or step count is outside the allowed configuration.")
-    prompt = job.get("prompt")
-    if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 1200:
-        raise ValueError("The job prompt is invalid.")
-
     output_path = OUTPUT_DIR / f"{job_id}.mp4"
-    command = [
-        str(SD_CLI), "-M", "vid_gen",
-        "--diffusion-model", str(DIFFUSION_MODEL),
-        "--vae", str(VAE_MODEL),
-        "--t5xxl", str(T5_MODEL),
-        "-p", prompt,
-        "--cfg-scale", "6.0",
-        "--sampling-method", "euler",
-        "--flow-shift", "3.0",
-        "-W", "832", "-H", "480",
-        "--video-frames", str(params["frames"]),
-        "--fps", "8",
-        "--steps", str(params["steps"]),
-        "--vae-tiling",
-        "-o", str(output_path),
-        "-v",
-    ]
 
-    print(f"Starting approved Wan 2.1 job: {job_id}")
-    print("Prompt:", prompt)
-    print(f"Settings: 832x480, {params['frames']} frames, 8 FPS, {params['steps']} steps")
     try:
+        params = job.get("parameters") or {}
+        if job.get("job_type") != "wan_video":
+            raise ValueError("Unsupported job type.")
+        if params.get("width") != 832 or params.get("height") != 480 or params.get("fps") != 8:
+            raise ValueError("Video dimensions or FPS are outside the allowed configuration.")
+        if params.get("frames") not in (9, 17) or params.get("steps") not in (10, 20):
+            raise ValueError("Frame count or step count is outside the allowed configuration.")
+        prompt = job.get("prompt")
+        if not isinstance(prompt, str) or not prompt.strip() or len(prompt) > 1200:
+            raise ValueError("The job prompt is invalid.")
+
+        command = [
+            str(SD_CLI), "-M", "vid_gen",
+            "--diffusion-model", str(DIFFUSION_MODEL),
+            "--vae", str(VAE_MODEL),
+            "--t5xxl", str(T5_MODEL),
+            "-p", prompt,
+            "--cfg-scale", "6.0",
+            "--sampling-method", "euler",
+            "--flow-shift", "3.0",
+            "-W", "832", "-H", "480",
+            "--video-frames", str(params["frames"]),
+            "--fps", "8",
+            "--steps", str(params["steps"]),
+            "--vae-tiling",
+            "-o", str(output_path),
+            "-v",
+        ]
+
+        print(f"Starting approved Wan 2.1 job: {job_id}")
+        print("Prompt:", prompt)
+        print(f"Settings: 832x480, {params['frames']} frames, 8 FPS, {params['steps']} steps")
         process = subprocess.Popen(
             command, stdout=subprocess.PIPE, stderr=subprocess.STDOUT,
             text=True, bufsize=1
@@ -127,66 +150,63 @@ def run_one_approved_job():
         exit_code = process.wait()
         if exit_code != 0 or not output_path.is_file() or output_path.stat().st_size == 0:
             raise RuntimeError(f"sd-cli failed (exit code {exit_code}).")
-        
-        frames = report_frames(output_path, job_id)
-        diagnostic_response = requests.post(
-            FACTORY_URL + "/api/kaggle/report",
-            headers={**HEADERS, "Content-Type": "application/json"},
-            json={
-                "status": "completed",
-                "run_id": worker_run_id,
-                "summary": f"Wan 2.1 generated {output_path.name}; size {output_path.stat().st_size} bytes.",
-                "logs": "Generation completed successfully.",
-                "images": frames
-            },
-            timeout=90
-        )
-        diagnostic_response.raise_for_status()
-        report_id = diagnostic_response.json().get("report_id")
-        diagnosis_response = requests.post(
-            FACTORY_URL + "/api/diagnostics/analyze",
-            headers={**HEADERS, "Content-Type": "application/json"},
-            json={"report_id": report_id},
-            timeout=180
-        )
-        diagnosis_response.raise_for_status()
-        diagnosis = diagnosis_response.json().get("diagnosis") or {}
-        print("Bot 001 visual inspection:", diagnosis.get("summary", "Analysis completed."))
 
-        result_response = requests.post(
-            FACTORY_URL + f"/api/kaggle/jobs/{job_id}/report",
-            headers={**HEADERS, "Content-Type": "application/json"},
-            json={
-                "status": "completed",
-                "worker_run_id": worker_run_id,
-                "result_report_id": report_id or "",
-                "output_path": str(output_path),
-                "summary": f"Video generated successfully. {len(frames)} preview frames submitted; Bot 001 diagnosis: {diagnosis.get('summary', 'not available')}"
-            },
-            timeout=30
+        # Report the successful MP4 first. Preview/AI diagnosis is best-effort;
+        # a temporary AI outage must not incorrectly mark a good video as failed.
+        frames = []
+        report_id = None
+        diagnosis_summary = "Visual inspection not available."
+        try:
+            frames = report_frames(output_path, job_id)
+            diagnostic_response = requests.post(
+                FACTORY_URL + "/api/kaggle/report",
+                headers={**HEADERS, "Content-Type": "application/json"},
+                json={
+                    "status": "completed",
+                    "run_id": worker_run_id,
+                    "summary": f"Wan 2.1 generated {output_path.name}; size {output_path.stat().st_size} bytes.",
+                    "logs": "Generation completed successfully.",
+                    "images": frames
+                },
+                timeout=90
+            )
+            diagnostic_response.raise_for_status()
+            report_id = diagnostic_response.json().get("report_id")
+            if report_id:
+                diagnosis_response = requests.post(
+                    FACTORY_URL + "/api/diagnostics/analyze",
+                    headers={**HEADERS, "Content-Type": "application/json"},
+                    json={"report_id": report_id},
+                    timeout=180
+                )
+                diagnosis_response.raise_for_status()
+                diagnosis = diagnosis_response.json().get("diagnosis") or {}
+                diagnosis_summary = diagnosis.get("summary", diagnosis_summary)
+                print("Bot 001 visual inspection:", diagnosis_summary)
+        except Exception as inspection_error:
+            print("Video generation succeeded, but Bot 001 inspection could not finish:", str(inspection_error)[:500])
+
+        report_job(
+            job_id, worker_run_id, "completed",
+            result_report_id=report_id or "",
+            output_path=str(output_path),
+            summary=f"Video generated successfully. {len(frames)} preview frames submitted. Bot 001: {diagnosis_summary}"
         )
-        result_response.raise_for_status()
-        print("Job completed. Output:", output_path)
-        print("Bot 001 report:", report_id)
+        print("Job completed. MP4 saved in Kaggle:", output_path)
+        print("Bot 001 report:", report_id or "not available")
         return True
 
     except Exception as error:
         try:
-            requests.post(
-                FACTORY_URL + f"/api/kaggle/jobs/{job_id}/report",
-                headers={**HEADERS, "Content-Type": "application/json"},
-                json={
-                    "status": "failed",
-                    "worker_run_id": worker_run_id,
-                    "error": str(error)[:1800],
-                    "summary": "The Kaggle runner could not complete this video job."
-                },
-                timeout=30
+            report_job(
+                job_id, worker_run_id, "failed",
+                error=str(error)[:1800],
+                summary="The Kaggle runner could not complete this video job."
             )
-        except Exception:
-            pass
+        except Exception as report_error:
+            print("Could not report job failure to the factory:", str(report_error)[:500])
         raise
 
-# Run one job per cell execution. Re-run this cell when you want Kaggle
-# to check for another approved job. Keep the notebook session active.
+# Run one job per cell execution. Re-run this cell to check for another approved job.
+# Keep the notebook session active; Kaggle is not an always-on worker.
 run_one_approved_job()
