@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#07111d"><title>AI Factory — Living Operations World</title>
+<meta name="theme-color" content="#07111d"><title>AI Factory — DeepCore Command Environment</title>
 <style>
 :root{color-scheme:dark;--bg:#07111d;--panel:#102334;--line:#294b61;--cyan:#72edf2;--blue:#6bb8ff;--violet:#b7a2ff;--muted:#9bb4c5;--text:#eaf7fc}
 *{box-sizing:border-box}body{margin:0;background:radial-gradient(ellipse at 50% -12%,#1a4054 0,transparent 48%),var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif}
@@ -63,7 +63,7 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 .agent-actor .bot:before{top:8px;height:13px}.agent-actor .bot:after{top:7px;font-size:12px}
 .agent-actor .thought-bubble{position:absolute;left:18px;bottom:43px;max-width:118px;min-width:76px;padding:5px 7px;border:1px solid #6eafc0;border-radius:9px 9px 9px 2px;background:#e5fbff;color:#153448;font-size:8px;font-weight:750;line-height:1.25;box-shadow:0 4px 12px #0007;white-space:normal;opacity:0;transform:translateY(5px) scale(.92);animation:thoughtCycle 8s ease-in-out infinite}
 .agent-actor .thought-bubble:after{content:"";position:absolute;left:5px;bottom:-5px;width:8px;height:8px;background:#e5fbff;border-right:1px solid #6eafc0;border-bottom:1px solid #6eafc0;transform:rotate(45deg)}
-.agent-actor[data-agent="Bot 001"]{left:48%;animation-duration:5s}
+.agent-actor[data-agent="Ultron"]{left:48%;animation-duration:5s}
 .agent-actor[data-agent="Scout"]{animation-delay:-2s}
 .agent-actor[data-agent="Director"]{animation-delay:-4s}
 .agent-actor[data-agent="Inspector"]{animation-delay:-6s}
@@ -309,7 +309,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 <button data-page="agentStudio"><span class="nav-icon">♙</span><span>Agent Studio</span></button>
 <div class="nav-section-label nav-section-spaced">CONTROL</div>
 <button data-page="approvals"><span class="nav-icon">◇</span><span>Approval Center</span></button>
-<button data-page="settings"><span class="nav-icon">⚙</span><span>Manager Memory</span></button>
+<button data-page="settings"><span class="nav-icon">⚙</span><span>Settings &amp; Memory</span></button>
 <div class="nav-footer"><span class="nav-footer-dot"></span><span>PRIVATE FACTORY</span><small>Built around your decisions</small></div>
 </nav>
 <dialog class="command-dialog" id="commandDialog" aria-labelledby="commandTitle">
@@ -338,13 +338,13 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
   <div class="mission-grid">
    <article class="mission-stat"><small>PROJECTS</small><strong id="missionProjects">—</strong><span id="missionProjectsDetail">Loading database…</span></article>
    <article class="mission-stat"><small>TRACKED TASKS</small><strong id="missionTasks">—</strong><span>Saved factory tasks</span></article>
-   <article class="mission-stat"><small>CREATIVE IDEAS</small><strong id="missionIdeas">—</strong><span>Bot 001 idea pipeline</span></article>
+   <article class="mission-stat"><small>CREATIVE IDEAS</small><strong id="missionIdeas">—</strong><span>Ultron idea pipeline</span></article>
    <article class="mission-stat"><small>AWAITING YOUR REVIEW</small><strong id="missionApprovals">—</strong><span id="missionApprovalsDetail">Video and creative approvals</span></article>
   </div>
   <div class="mission-grid">
    <article class="mission-stat"><small>ACTIVE VIDEO JOBS</small><strong id="missionRunning">—</strong><span id="missionRunningDetail">Waiting for queue data</span></article>
-   <article class="mission-stat"><small>QUALITY REPORTS</small><strong id="missionDiagnostics">—</strong><span>Bot 001 diagnostic reports</span></article>
-   <article class="mission-stat"><small>CONNECTED AGENTS</small><strong>01</strong><span>Bot 001 · only verified worker</span></article>
+   <article class="mission-stat"><small>QUALITY REPORTS</small><strong id="missionDiagnostics">—</strong><span>Ultron diagnostic reports</span></article>
+   <article class="mission-stat"><small>CONNECTED AGENTS</small><strong>01</strong><span>Ultron · only verified worker</span></article>
    <article class="mission-stat"><small>FACTORY LEVELS</small><strong>04</strong><span>Command · Intelligence · Production · Infrastructure</span></article>
   </div>
   <div class="mission-columns">
@@ -354,7 +354,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
    </div>
    <div>
     <section class="mission-card"><h2>Service connections</h2><p class="mission-muted">A service is marked connected only when its endpoint responds successfully.</p><div id="missionConnections"><div class="mission-empty">Checking services…</div></div></section>
-    <section class="mission-card"><h2>Operational boundaries</h2><p class="mission-muted">Bot 001 is the only connected agent. Kaggle is a manually started notebook—not an always-on worker—so the dashboard does not claim a live runner heartbeat. Approved jobs can run only when the notebook runner is active. Publishing, spending, and consequential changes remain behind your explicit approval.</p></section>
+    <section class="mission-card"><h2>Operational boundaries</h2><p class="mission-muted">Ultron is the only connected agent. Kaggle is a manually started notebook—not an always-on worker—so the dashboard does not claim a live runner heartbeat. Approved jobs can run only when the notebook runner is active. Publishing, spending, and consequential changes remain behind your explicit approval.</p></section>
    </div>
   </div>
   <p class="mission-muted" id="missionLoadStatus" aria-live="polite">Connecting to factory services…</p>
@@ -371,7 +371,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 </div>
 <div class="world-activity" aria-label="Live agent count"><i class="pulse"></i><strong>LIVE AGENTS</strong><span id="agentPopulation">1 connected agent · 0 simulated workers</span><span style="margin-left:auto;color:#8bdce6">ROSTER-BASED COUNT</span></div><div class="shell"><div class="topline"><span>✦ CENTRAL OPERATIONS COMPLEX</span><span>FOUNDATION BUILD / 001</span></div><div class="world">
 <div class="level"><div class="level-label"><b>04</b><span>COMMAND</span></div>
-<button class="room command" data-title="Manager Headquarters" data-desc="This is Bot 001's home: a central command office with its own console, status displays and planning space. The AI Manager will coordinate the factory from here. It must ask for your approval before taking consequential actions."><div class="room-head"><span class="code">HQ · 04-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">MANAGER HQ</div><div class="room-desc">Bot 001 · Central command</div></div><div class="scene"><div class="glass"></div><div class="console"></div></div></button>
+<button class="room command" data-title="Manager Headquarters" data-desc="This is Ultron's home: a central command office with its own console, status displays and planning space. The AI Manager will coordinate the factory from here. It must ask for your approval before taking consequential actions."><div class="room-head"><span class="code">HQ · 04-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">MANAGER HQ</div><div class="room-desc">Ultron · Central command</div></div><div class="scene"><div class="glass"></div><div class="console"></div></div></button>
 <button class="room" data-title="Operations & Approval Room" data-desc="A future control room for reviewing proposed plans, monitoring work and presenting approval requests. It is currently an illustrated room, not a live workflow."><div class="room-head"><span class="code">OPS · 04-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">OPERATIONS</div><div class="room-desc">Monitoring · Approvals</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
 <button class="room" data-title="Planning Observatory" data-desc="A future space for mapping projects, breaking work into tasks and deciding which department should handle each job."><div class="room-head"><span class="code">PLAN · 04-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">PLANNING DECK</div><div class="room-desc">Projects · Task routing</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button></div>
 <div class="bridge"></div><div class="stairwell" aria-hidden="true"><span>STAIR ACCESS</span></div>
@@ -390,13 +390,13 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 <button class="room" data-title="Data Processing" data-desc="A future space for shared information, storage and data pipelines between departments."><div class="room-head"><span class="code">DATA · 01-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">DATA PROCESSING</div><div class="room-desc">Pipelines · Storage</div></div><div class="scene"><div class="rack"></div><div class="machine"></div><div class="rack"></div></div></button>
 <button class="room" data-title="Power & Network" data-desc="The foundation for network connections, system health and the services that keep the factory available."><div class="room-head"><span class="code">NET · 01-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">POWER & NETWORK</div><div class="room-desc">Connectivity · Health</div></div><div class="scene"><div class="machine"></div><div class="rack"></div><div class="machine"></div></div></button></div>
 <div class="base"></div>
-<button class="factory-agent" id="factoryBot001" type="button" aria-label="Open Bot 001 profile">
+<button class="factory-agent" id="factoryBot001" type="button" aria-label="Open Ultron profile">
   <span class="agent-bubble" id="factoryAgentBubble">Checking the factory…</span>
   <span class="bot" id="factoryBotSprite"><i class="antenna"></i><i class="arm left"></i><i class="arm right"></i><i class="feet"></i><i class="badge"></i></span>
-  <span class="factory-agent-name" id="factoryAgentName">BOT 001 · MANAGER</span>
-</button></div><div class="legend"><span><i></i>1 connected agent</span><span>Tap Bot 001 to inspect its live profile</span><span>Stairwells connect all four floors</span></div></div>
-<div class="detail" id="detail" aria-live="polite"><div class="hint">FACTORY DIRECTORY</div><h2>One real worker. No filler robots.</h2><p>Bot 001 is currently the only connected agent. Future agents will appear here only after they are actually created and connected.</p></div>
-<p class="note">Bot 001 is the only connected agent today. The other rooms represent planned departments, not active workers or live system telemetry. Bot 001 can help plan work, but consequential actions remain under your control and require your approval.</p>
+  <span class="factory-agent-name" id="factoryAgentName">ULTRON · MANAGER</span>
+</button></div><div class="legend"><span><i></i>1 connected agent</span><span>Tap Ultron to inspect its live profile</span><span>Stairwells connect all four floors</span></div></div>
+<div class="detail" id="detail" aria-live="polite"><div class="hint">FACTORY DIRECTORY</div><h2>One real worker. No filler robots.</h2><p>Ultron is currently the only connected agent. Future agents will appear here only after they are actually created and connected.</p></div>
+<p class="note">Ultron is the only connected agent today. The other rooms represent planned departments, not active workers or live system telemetry. Ultron can help plan work, but consequential actions remain under your control and require your approval.</p>
 </section>
 
 <section class="page" id="progress">
@@ -406,22 +406,22 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 <div class="panel"><h2>How progress is measured</h2><p>Only completed, working stages count as complete. Code in an unmerged pull request is marked “In review,” not live. Planned or blocked work does not count toward completion. The roadmap is maintained alongside the actual implementation so it can be updated as features are built and tested.</p></div>
 </section>
 <section class="page" id="manager">
-<h1>Manager</h1><p class="sub">Bot 001 — your AI Manager and the first active mind in the factory.</p>
+<h1>Manager</h1><p class="sub">Ultron — your AI Manager and the first active mind in the factory.</p>
 <div class="manager-layout">
-  <div class="manager-identity"><div class="bot manager-bot"><i class="antenna"></i><i class="arm left"></i><i class="arm right"></i><i class="feet"></i><i class="badge"></i></div><div><strong>BOT 001</strong><span>AI MANAGER</span></div><i class="manager-online"></i></div>
+  <div class="manager-identity"><div class="bot manager-bot"><i class="antenna"></i><i class="arm left"></i><i class="arm right"></i><i class="feet"></i><i class="badge"></i></div><div><strong>ULTRON</strong><span>AI MANAGER</span></div><i class="manager-online"></i></div>
   <div class="chat-panel">
     <div class="chat-heading"><div><h2>Talk to your Manager</h2><p>Ask questions, discuss ideas, or plan factory projects.</p></div><span class="chat-model">AI BRAIN · GEMMA 4</span></div>
     <div class="chat-messages" id="chatMessages" aria-live="polite">
-      <div class="chat-message bot-message"><span class="chat-speaker">BOT 001</span><p>Hello! I'm Bot 001, your AI Manager. I can help you plan projects, break goals into tasks, and think through decisions. What shall we work on?</p></div>
+      <div class="chat-message bot-message"><span class="chat-speaker">ULTRON</span><p>Hello! I'm Ultron, your AI Manager. I can help you plan projects, break goals into tasks, and think through decisions. What shall we work on?</p></div>
     </div>
     <form class="chat-form" id="chatForm">
-      <textarea id="chatInput" maxlength="1500" rows="2" placeholder="Message Bot 001..." aria-label="Message Bot 001" required></textarea>
+      <textarea id="chatInput" maxlength="1500" rows="2" placeholder="Message Ultron..." aria-label="Message Ultron" required></textarea>
       <button id="chatSend" type="submit">Send <span aria-hidden="true">↗</span></button>
     </form>
     <div class="chat-foot"><span id="chatStatus">Chat history is saved on this device.</span><button id="clearChat" type="button" style="border:0;background:transparent;color:#8edee5;font:inherit;cursor:pointer;text-decoration:underline">Clear saved chat</button><span>MAX 1,500 CHARACTERS</span></div>
   </div>
 </div>
-<div class="panel"><h2>Manager rules</h2><p>Bot 001 can discuss ideas, use the Manager Memory you save in Settings, and help break projects into milestones and tasks. Chat history and Manager Memory are stored locally in this browser. It cannot yet run jobs, control other agents, or carry out consequential actions. Those capabilities must be connected to a real approval workflow first.</p></div>
+<div class="panel"><h2>Manager rules</h2><p>Ultron can discuss ideas, use the Manager Memory you save in Settings, and help break projects into milestones and tasks. Chat history and Manager Memory are stored locally in this browser. It cannot yet run jobs, control other agents, or carry out consequential actions. Those capabilities must be connected to a real approval workflow first.</p></div>
 </section>
 <section class="page" id="projects">
 <h1>Project Workspace</h1><p class="sub">Create projects, break them into tasks, and track progress. Your workspace is saved in this browser.</p>
@@ -435,11 +435,11 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 </div>
 </div>
 <div class="panel">
-<h2>Ask Bot 001 to draft a project</h2>
-<p>Describe what you want to achieve. Bot 001 will suggest a project and tasks for you to review. Nothing is added until you approve it.</p>
+<h2>Ask Ultron to draft a project</h2>
+<p>Describe what you want to achieve. Ultron will suggest a project and tasks for you to review. Nothing is added until you approve it.</p>
 <form id="planForm" style="display:grid;gap:9px;margin-top:10px">
-<textarea id="planGoal" maxlength="700" rows="3" required placeholder="Example: Help me improve Bot 001 so it can organize my ideas into projects." style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px"></textarea>
-<button id="planButton" type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Ask Bot 001 for a plan</button>
+<textarea id="planGoal" maxlength="700" rows="3" required placeholder="Example: Help me improve Ultron so it can organize my ideas into projects." style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px"></textarea>
+<button id="planButton" type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Ask Ultron for a plan</button>
 </form>
 <div id="planPreview" aria-live="polite"></div>
 </div>
@@ -447,19 +447,19 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 <div class="panel"><h2>How this workspace works</h2><p>Projects and tasks are stored locally in this browser. Creating or completing a task updates your workspace only; it does not launch external jobs or change files.</p></div>
 </section>
 <section class="page" id="videoStudio">
-<h1>Video Studio · Shorts First</h1><p class="sub">Bot 001 will focus on original short-form What If? stories first, so we can build a repeatable publishing workflow before moving into long-form episodes.</p><div class="short-format-callout"><strong>FIRST TARGET: YouTube Shorts</strong><br>Vertical 9:16 concepts · roughly 30–60 seconds · a fast hook, one clear twist, and a memorable ending. For now, Bot 001 can prepare the short script and scene plan; the current Wan 2.1 runner still needs vertical output and scene assembly before it can export a finished Short.</div>
+<h1>Video Studio · Shorts First</h1><p class="sub">Ultron will focus on original short-form What If? stories first, so we can build a repeatable publishing workflow before moving into long-form episodes.</p><div class="short-format-callout"><strong>FIRST TARGET: YouTube Shorts</strong><br>Vertical 9:16 concepts · roughly 30–60 seconds · a fast hook, one clear twist, and a memorable ending. For now, Ultron can prepare the short script and scene plan; the current Wan 2.1 runner still needs vertical output and scene assembly before it can export a finished Short.</div>
 <div class="panel">
-<h2>Bot 001's idea engine</h2>
-<p>Bot 001 can generate ideas independently. Add a direction if you want, or leave it blank and let him choose. With the optional official YouTube Data API key configured, ideas use current public video titles, channels, publish dates, views, likes, and comments as research signals. Without it, the site clearly labels ideas as not research-backed.</p>
+<h2>Ultron's idea engine</h2>
+<p>Ultron can generate ideas independently. Add a direction if you want, or leave it blank and let him choose. With the optional official YouTube Data API key configured, ideas use current public video titles, channels, publish dates, views, likes, and comments as research signals. Without it, the site clearly labels ideas as not research-backed.</p>
 <form id="creativeIdeaForm" style="display:grid;gap:9px;margin-top:12px">
-<textarea id="creativeDirection" maxlength="700" rows="2" placeholder="Optional direction — e.g. What if you could see 5 seconds into the future? Leave blank for Bot 001 to choose."></textarea>
+<textarea id="creativeDirection" maxlength="700" rows="2" placeholder="Optional direction — e.g. What if you could see 5 seconds into the future? Leave blank for Ultron to choose."></textarea>
 <input id="creativeResearchQuery" maxlength="100" value="What If short story YouTube Shorts" placeholder="YouTube research search phrase" style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px">
 <button id="creativeGenerateButton" type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Find short-form ideas</button>
 </form>
 <p id="creativeResearchStatus" class="job-meta" aria-live="polite"></p>
 <div id="creativeResearchSources" class="research-sources" aria-live="polite"></div>
 </div>
-<div class="panel"><h2>Idea pipeline</h2><p>Scheduled ideas and newly generated ideas appear here. Select “Develop Short” to ask Bot 001 for a 30–60 second vertical script, hook, scene plan, visual prompts, captions, title, and description.</p><button id="refreshCreativeButton" type="button" class="workspace-button">Refresh ideas</button><div id="creativeIdeasList" aria-live="polite"><div class="workspace-empty">Loading Bot 001's ideas...</div></div></div>
+<div class="panel"><h2>Idea pipeline</h2><p>Scheduled ideas and newly generated ideas appear here. Select “Develop Short” to ask Ultron for a 30–60 second vertical script, hook, scene plan, visual prompts, captions, title, and description.</p><button id="refreshCreativeButton" type="button" class="workspace-button">Refresh ideas</button><div id="creativeIdeasList" aria-live="polite"><div class="workspace-empty">Loading Ultron's ideas...</div></div></div>
 <div class="panel"><h2>Short packages · Owner review</h2><p>Every Short package is saved here for review. Approval records your decision only; it does not launch generation or publish anything.</p><div id="creativeDevelopmentList" aria-live="polite"><div class="workspace-empty">Loading Shorts packages...</div></div></div>
 <div class="panel"><h2>Shorts production status</h2><p>The current Wan 2.1 Kaggle runner makes very short landscape clips. It does not yet create a complete vertical Short. Next production work is vertical 9:16 generation, multiple scene clips, voice/captions, editing and assembly, audio, and final MP4 export. We will keep these gaps visible instead of pretending a test clip is ready to publish.</p></div>
 </section>
@@ -474,26 +474,26 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 </form>
 </div>
 <div id="approvalList" aria-live="polite"></div>
-<div class="panel"><h2>Important safety boundary</h2><p>Approving or rejecting here only records your decision in this browser. It does not run the proposed action. Bot 001 currently has no tools to change files, publish content, send messages, spend money, or control external services. We will connect execution only after a separate, explicit approval step is in place.</p></div>
+<div class="panel"><h2>Important safety boundary</h2><p>Approving or rejecting here only records your decision in this browser. It does not run the proposed action. Ultron currently has no tools to change files, publish content, send messages, spend money, or control external services. We will connect execution only after a separate, explicit approval step is in place.</p></div>
 </section>
 <section class="page" id="settings">
-<h1>Manager Memory</h1><p class="sub">Give Bot 001 useful facts about your goals, projects, and preferences. This memory stays in this browser on this device.</p>
+<h1>Manager Memory</h1><p class="sub">Give Ultron useful facts about your goals, projects, and preferences. This memory stays in this browser on this device.</p>
 <div class="panel">
-<h2>What Bot 001 should remember</h2>
+<h2>What Ultron should remember</h2>
 <p style="margin-bottom:12px">Add durable facts and decisions you want the Manager to use in future chats. Avoid passwords, private keys, or sensitive personal information.</p>
-<textarea id="managerMemory" maxlength="4000" rows="8" style="width:100%;resize:vertical;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:12px;font:inherit;font-size:12px;line-height:1.6" placeholder="Example: My main goal is to build the AI Factory with free tools. I prefer small, beginner-friendly steps. Bot 001 must ask before consequential actions."></textarea>
+<textarea id="managerMemory" maxlength="4000" rows="8" style="width:100%;resize:vertical;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:12px;font:inherit;font-size:12px;line-height:1.6" placeholder="Example: My main goal is to build the AI Factory with free tools. I prefer small, beginner-friendly steps. Ultron must ask before consequential actions."></textarea>
 <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:10px"><button id="saveMemory" type="button" style="border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Save Manager Memory</button><button id="clearMemory" type="button" style="border:1px solid #476175;border-radius:8px;background:#132b3c;color:#b9d1dc;font:inherit;font-size:11px;padding:10px 14px;cursor:pointer">Clear Memory</button><span id="memoryStatus" style="font-size:10px;color:#8fb4c5">No saved memory loaded.</span></div>
 </div>
-<div class="panel"><h2>What this memory does</h2><p>When you chat with Bot 001, this saved note is sent along as background context. You can review, edit, or clear it at any time. It is separate from saved chat history and is not synced across devices.</p></div>
-<div class="panel"><h2>System setup</h2><p>External tools, other agents, and real task execution are not connected yet. Bot 001 can plan and organize work, but it cannot independently change files, publish content, send messages, spend money, or control accounts.</p></div>
+<div class="panel"><h2>What this memory does</h2><p>When you chat with Ultron, this saved note is sent along as background context. You can review, edit, or clear it at any time. It is separate from saved chat history and is not synced across devices.</p></div>
+<div class="panel"><h2>System setup</h2><p>External tools, other agents, and real task execution are not connected yet. Ultron can plan and organize work, but it cannot independently change files, publish content, send messages, spend money, or control accounts.</p></div>
 </section>
 <section class="page" id="agentStudio">
  <div class="world-head"><div><h1>Agent Studio</h1><p class="sub">Inspect the real worker roster and customize each agent's appearance.</p></div><div class="tag">AGENT EDITOR</div></div>
  <div class="agent-editor-layout">
-  <div class="agent-preview-card"><div class="hint">LIVE PREVIEW</div><div class="agent-preview" id="agentEditorPreview"><span class="bot" id="editorBotSprite"><i class="antenna"></i><i class="arm left"></i><i class="arm right"></i><i class="feet"></i><i class="badge"></i></span></div><h2 id="editorPreviewName">Bot 001</h2><p>Connected · AI Manager</p></div>
+  <div class="agent-preview-card"><div class="hint">LIVE PREVIEW</div><div class="agent-preview" id="agentEditorPreview"><span class="bot" id="editorBotSprite"><i class="antenna"></i><i class="arm left"></i><i class="arm right"></i><i class="feet"></i><i class="badge"></i></span></div><h2 id="editorPreviewName">Ultron</h2><p>Connected · AI Manager</p></div>
   <form class="agent-editor-form" id="agentEditorForm">
    <div class="hint">APPEARANCE SETTINGS</div>
-   <label>Agent display name<input id="agentNameInput" maxlength="28" value="Bot 001"></label>
+   <label>Agent display name<input id="agentNameInput" maxlength="28" value="Ultron"></label>
    <label>Body color<input id="agentColorInput" type="color" value="#d8f3f7"></label>
    <label>Accent color<input id="agentAccentInput" type="color" value="#72edf2"></label>
    <label>Accessory<select id="agentAccessoryInput"><option value="antenna">Signal antenna</option><option value="headset">Command headset</option><option value="visor">Wide visor</option><option value="none">No extra accessory</option></select></label>
@@ -509,6 +509,7 @@ const tabs=Array.from(document.querySelectorAll('nav button[data-page]'));
 const pages=Array.from(document.querySelectorAll('.page'));
 const pageLabels=new Map(tabs.map(tab=>[tab.dataset.page,tab.querySelector('span:not(.nav-icon):not(.nav-current)')?.textContent.trim()||tab.dataset.page]));
 function navigateToPage(page,{history=true,focus=false}={}){
+ if(page==='manager'&&typeof window.openFactoryManagerChat==='function'){window.openFactoryManagerChat();return true;}
  const target=document.getElementById(page);
  if(!target||!pages.includes(target))return false;
  pages.forEach(section=>section.classList.toggle('active',section===target));
@@ -523,6 +524,7 @@ function navigateToPage(page,{history=true,focus=false}={}){
  window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
  return true;
 }
+window.navigateToPage=navigateToPage;
 tabs.forEach(tab=>tab.addEventListener('click',()=>navigateToPage(tab.dataset.page)));
 window.addEventListener('popstate',()=>navigateToPage(location.hash.slice(1)||'factory',{history:false}));
 navigateToPage(pages.some(page=>page.id===location.hash.slice(1))?location.hash.slice(1):'factory',{history:false});
@@ -563,21 +565,7 @@ document.addEventListener('keydown',event=>{
 commandDialog.addEventListener('click',event=>{if(event.target===commandDialog)commandDialog.close();});
 document.querySelectorAll('.room').forEach(room=>room.addEventListener('click',()=>{const d=document.getElementById('detail');d.innerHTML='<div class="hint">ROOM DETAILS</div><h2></h2><p></p>';d.querySelector('h2').textContent=room.dataset.title;d.querySelector('p').textContent=room.dataset.desc}));
 
-const thoughtRotations={
- manager:["Planning the next short…","Checking the story hook…","Keeping the production on budget…","Waiting for your approval…"],
- research:["Looking for a surprising angle…","Comparing topic patterns…","Finding an original twist…"],
- video:["Planning vertical scenes…","Keeping the subject in frame…","Checking the 9:16 composition…"]
-};
-let thoughtIndex=0;
-window.setInterval(()=>{
-  thoughtIndex++;
-  Object.entries(thoughtRotations).forEach(([agent,lines])=>{
-    const bubble=document.querySelector('[data-thought="'+agent+'"]');
-    if(bubble)bubble.textContent=lines[thoughtIndex%lines.length];
-  });
-},4200);
-
-const chatForm=document.getElementById('chatForm');
+// Agent activity is shown only when backed by real task state; no simulated thought bubbles.\nconst chatForm=document.getElementById('chatForm');
 const chatInput=document.getElementById('chatInput');
 const chatMessages=document.getElementById('chatMessages');
 const chatSend=document.getElementById('chatSend');
@@ -603,7 +591,7 @@ function loadChatHistory(){
 function addChatMessage(role,text){
   const item=document.createElement('div');
   item.className='chat-message '+(role==='user'?'user-message':'bot-message');
-  const speaker=document.createElement('span');speaker.className='chat-speaker';speaker.textContent=role==='user'?'YOU':'BOT 001';
+  const speaker=document.createElement('span');speaker.className='chat-speaker';speaker.textContent=role==='user'?'YOU':'ULTRON';
   const paragraph=document.createElement('p');paragraph.textContent=text;
   item.append(speaker,paragraph);chatMessages.appendChild(item);chatMessages.scrollTop=chatMessages.scrollHeight;return item;
 }
@@ -612,7 +600,7 @@ chatForm.addEventListener('submit',async event=>{
   const message=chatInput.value.trim();
   if(!message||chatSend.disabled)return;
   chatHistory.push({role:'user',content:message});
-  addChatMessage('user',message);saveChatHistory();chatInput.value='';chatSend.disabled=true;chatInput.disabled=true;chatStatus.textContent='Message saved on this device. Bot 001 is thinking...';
+  addChatMessage('user',message);saveChatHistory();chatInput.value='';chatSend.disabled=true;chatInput.disabled=true;chatStatus.textContent='Message saved on this device. Ultron is thinking...';
   const thinking=addChatMessage('assistant','Thinking...');
   try{
     const response=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:chatHistory,memory:loadManagerMemory()})});
@@ -621,7 +609,7 @@ chatForm.addEventListener('submit',async event=>{
     thinking.querySelector('p').textContent=data.reply;
     chatHistory.push({role:'assistant',content:data.reply});
     saveChatHistory();
-    chatStatus.textContent='Bot 001 is online. Chat history is saved on this device.';
+    chatStatus.textContent='Ultron is online. Chat history is saved on this device.';
   }catch(error){
     thinking.remove();saveChatHistory();
     addChatMessage('assistant',error.message);
@@ -635,7 +623,7 @@ document.getElementById('clearChat').addEventListener('click',()=>{
   try{localStorage.removeItem(MEMORY_KEY);}catch(error){}
   chatHistory.length=0;
   chatMessages.innerHTML='';
-  addChatMessage('assistant',"Hello! I'm Bot 001, your AI Manager. What would you like us to work on?");
+  addChatMessage('assistant',"Hello! I'm Ultron, your AI Manager. What would you like us to work on?");
   chatStatus.textContent='Saved chat cleared from this device.';
 });
 loadChatHistory();
@@ -650,7 +638,7 @@ function loadManagerMemory(){
 function refreshMemoryEditor(){
   if(!managerMemoryInput)return;
   const savedMemory=loadManagerMemory();
-  managerMemoryInput.value=savedMemory||"My main project is a personal AI Factory website. Keep the current workflow free and iPhone-friendly. Explain things in small, beginner-friendly steps. The factory is a dark futuristic 2D environment with four levels: Command, Intelligence, Production, and Infrastructure. Bot 001 is the AI Manager and first active agent. I own the factory and must approve every consequential action before it happens. Do not add a crypto mining department or agent. Future agents should be friendly robots with expressive screen eyes and department-specific accessories. Build Bot 001's memory, project planning, task organization, and safe approval process before adding more agents.";
+  managerMemoryInput.value=savedMemory||"My main project is a personal AI Factory website. Keep the current workflow free and iPhone-friendly. Explain things in small, beginner-friendly steps. The factory is a dark futuristic 2D environment with four levels: Command, Intelligence, Production, and Infrastructure. Ultron is the AI Manager and first active agent. I own the factory and must approve every consequential action before it happens. Do not add a crypto mining department or agent. Future agents should be friendly robots with expressive screen eyes and department-specific accessories. Build Ultron's memory, project planning, task organization, and safe approval process before adding more agents.";
   memoryStatus.textContent=savedMemory?'Saved memory loaded from this device.':'Starter notes are shown but not saved yet. Review and tap Save Manager Memory to activate them.';
 }
 document.getElementById('saveMemory').addEventListener('click',()=>{
@@ -704,8 +692,8 @@ function renderProjects(){
       const text=document.createElement('span');text.textContent=task.text;row.append(checkbox,text);card.append(row);
     });
     const improvementArea=document.createElement('div');improvementArea.style.marginTop='10px';
-    const improveButton=makeWorkspaceButton('Ask Bot 001 to improve this project',async()=>{
-      improveButton.disabled=true;improveButton.textContent='Reviewing project...';improvementArea.textContent='Bot 001 is reviewing this project and preparing suggested tasks.';
+    const improveButton=makeWorkspaceButton('Ask Ultron to improve this project',async()=>{
+      improveButton.disabled=true;improveButton.textContent='Reviewing project...';improvementArea.textContent='Ultron is reviewing this project and preparing suggested tasks.';
       try{
         const response=await fetch('/api/project-update',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({project:{name:project.name,goal:project.goal||'',tasks:(project.tasks||[]).map(task=>({text:task.text,done:!!task.done}))},memory:loadManagerMemory()})});
         const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not prepare project suggestions.');
@@ -724,7 +712,7 @@ function renderProjects(){
         const discard=makeWorkspaceButton('Discard Suggestions',()=>{improvementArea.textContent='Suggestions discarded. No project changes were made.';});
         const buttons=document.createElement('div');buttons.className='workspace-row';buttons.append(approve,discard);preview.append(buttons);improvementArea.append(preview);
       }catch(error){improvementArea.textContent=error.message;}
-      finally{improveButton.disabled=false;improveButton.textContent='Ask Bot 001 to improve this project';}
+      finally{improveButton.disabled=false;improveButton.textContent='Ask Ultron to improve this project';}
     });
     improvementArea.append(improveButton);card.append(improvementArea);
     const actions=document.createElement('div');actions.className='workspace-row';actions.style.marginTop='10px';
@@ -741,16 +729,16 @@ const planPreview=document.getElementById('planPreview');
 planForm.addEventListener('submit',async event=>{
   event.preventDefault();
   const goal=planGoal.value.trim();if(!goal)return;
-  planButton.disabled=true;planButton.textContent='Bot 001 is planning...';planPreview.textContent='Preparing a project proposal. This may take a moment.';
+  planButton.disabled=true;planButton.textContent='Ultron is planning...';planPreview.textContent='Preparing a project proposal. This may take a moment.';
   pendingProjectPlan=null;
   try{
     const response=await fetch('/api/plan',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({goal,memory:loadManagerMemory()})});
     const data=await response.json();
-    if(!response.ok)throw new Error(data.error||'Bot 001 could not create a plan.');
+    if(!response.ok)throw new Error(data.error||'Ultron could not create a plan.');
     pendingProjectPlan=data.plan;
     renderPlanPreview();
   }catch(error){planPreview.textContent=error.message;}
-  finally{planButton.disabled=false;planButton.textContent='Ask Bot 001 for a plan';}
+  finally{planButton.disabled=false;planButton.textContent='Ask Ultron for a plan';}
 });
 function renderPlanPreview(){
   planPreview.innerHTML='';
@@ -800,7 +788,7 @@ function renderResearchSources(){
 }
 function renderCreativeIdeas(){
  creativeIdeasRoot.innerHTML='';
- if(!creativeIdeas.length){creativeIdeasRoot.append(makeText('div','workspace-empty','No ideas yet. Bot 001 will add scheduled ideas here when its autonomous cycle runs, or generate some now above.'));return;}
+ if(!creativeIdeas.length){creativeIdeasRoot.append(makeText('div','workspace-empty','No ideas yet. Ultron will add scheduled ideas here when its autonomous cycle runs, or generate some now above.'));return;}
  creativeIdeas.forEach(idea=>{
   const card=document.createElement('article');card.className='workspace-card';
   card.append(makeText('h2','',idea.title));
@@ -857,7 +845,7 @@ async function loadCreativeWorkspace(){
  try{
   const response=await fetch('/api/creative/ideas',{credentials:'same-origin',cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load creative workspace.');
   creativeIdeas=data.ideas||[];creativeSources=data.research||[];creativeDevelopments=data.developments||[];
-  const researchStatus=document.getElementById('creativeResearchStatus');if(researchStatus&&!researchStatus.textContent)researchStatus.textContent=data.youtube_research_configured?'YouTube Data API research is configured. Source metrics are public snapshots, not retention or click-through data.':'YouTube research is not configured yet. Bot 001 can still generate ideas, but they will be labelled not research-backed.';
+  const researchStatus=document.getElementById('creativeResearchStatus');if(researchStatus&&!researchStatus.textContent)researchStatus.textContent=data.youtube_research_configured?'YouTube Data API research is configured. Source metrics are public snapshots, not retention or click-through data.':'YouTube research is not configured yet. Ultron can still generate ideas, but they will be labelled not research-backed.';
   renderCreativeIdeas();renderResearchSources();
   creativeDevelopmentsRoot.innerHTML='';
   for(const item of creativeDevelopments){
@@ -867,24 +855,24 @@ async function loadCreativeWorkspace(){
     else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Episode package saved. Sign in through Video Jobs to view private review details.'));
    }else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Package '+item.id+' · '+item.status.toUpperCase()+' · '+item.created_at));
   }
-  if(!creativeDevelopments.length)creativeDevelopmentsRoot.append(makeText('div','workspace-empty','No Shorts packages yet. Choose an idea and ask Bot 001 to develop it.'));
+  if(!creativeDevelopments.length)creativeDevelopmentsRoot.append(makeText('div','workspace-empty','No Shorts packages yet. Choose an idea and ask Ultron to develop it.'));
  }catch(error){creativeIdeasRoot.textContent=error.message;}
 }
 document.getElementById('refreshCreativeButton').addEventListener('click',()=>loadCreativeWorkspace());
 document.getElementById('creativeIdeaForm').addEventListener('submit',async event=>{
  event.preventDefault();const button=document.getElementById('creativeGenerateButton');const status=document.getElementById('creativeResearchStatus');
- button.disabled=true;button.textContent='Researching and developing ideas...';status.textContent='Bot 001 is checking available niche research and generating original ideas.';
+ button.disabled=true;button.textContent='Researching and developing ideas...';status.textContent='Ultron is checking available niche research and generating original ideas.';
  try{
   const response=await fetch('/api/creative/ideas/generate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({direction:document.getElementById('creativeDirection').value,research_query:document.getElementById('creativeResearchQuery').value})});
   const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not generate ideas.');
   status.textContent=data.research?.note||'Idea cycle completed.';creativeSources=data.research?.sources||[];renderResearchSources();await loadCreativeWorkspace();
  }catch(error){status.textContent=error.message;}
- finally{button.disabled=false;button.textContent='Ask Bot 001 to find promising ideas';}
+ finally{button.disabled=false;button.textContent='Ask Ultron to find promising ideas';}
 });
 loadCreativeWorkspace();
 const projectMilestones=[
  {name:'2D AI Factory website',area:'Foundation',state:'complete',detail:'The miniature dark/neon factory world and core navigation are implemented.'},
- {name:'Bot 001 Manager chat',area:'Command',state:'complete',detail:'The website can send messages to the Workers AI Manager and use saved manager context.'},
+ {name:'Ultron Manager chat',area:'Command',state:'complete',detail:'The website can send messages to the Workers AI Manager and use saved manager context.'},
  {name:'Persistent factory data',area:'Infrastructure',state:'review',detail:'D1-backed server endpoints exist for factory records, but the current Projects/tasks interface still uses local browser storage. Cross-device workspace sync is not complete.'},
  {name:'Autonomous idea generation',area:'Creative intelligence',state:'review',detail:'Scheduled twice-daily brainstorming is coded in PR #2; this branch adds research-aware idea records. Not live until the PR is reviewed, merged, and deployed.'},
  {name:'YouTube niche research',area:'Research',state:'blocked',detail:'Official YouTube Data API integration is coded. It needs the optional YOUTUBE_API_KEY secret and a runtime test. No paid service is required, but Google quota and API terms apply.'},
@@ -899,7 +887,7 @@ const projectMilestones=[
  {name:'Automated full-video quality control',area:'Quality',state:'review',detail:'Frame diagnostics and visual inspection are coded in the PR, but full-episode checks and runtime reliability still need testing.'},
  {name:'YouTube packaging and publishing',area:'Release',state:'planned',detail:'Titles, descriptions and thumbnail concepts can be drafted; channel connection and publishing automation are not implemented.'},
  {name:'Cross-device workspace sync',area:'Infrastructure',state:'planned',detail:'Projects, tasks, manager memory, and the creative workspace need consistent account-backed sync across devices. Some current workspace data remains local to this browser.'},
- {name:'Additional department agents',area:'Factory expansion',state:'planned',detail:'Bot 001 remains the only active agent. Other departments and agents will be added after the core pipeline is reliable.'}
+ {name:'Additional department agents',area:'Factory expansion',state:'planned',detail:'Ultron remains the only active agent. Other departments and agents will be added after the core pipeline is reliable.'}
 ];
 function renderProjectRoadmap(){
  const root=document.getElementById('projectRoadmap');if(!root)return;root.innerHTML='';
@@ -953,10 +941,10 @@ renderApprovals();
 
 
 
-// The roster is deliberately truthful: Bot 001 is the only connected worker today.
+// The roster is deliberately truthful: Ultron is the only connected worker today.
 const AGENT_APPEARANCE_KEY='ai-factory-agent-appearance-v1';
-const connectedAgents=[{id:'bot-001',name:'Bot 001',role:'AI Manager',department:'Command',status:'Connected · idle',task:'Monitoring factory requests; no production job is currently running.',progress:0,location:'Manager Headquarters',connected:true}];
-const defaultAppearance={name:'Bot 001',body:'#d8f3f7',accent:'#72edf2',accessory:'antenna'};
+const connectedAgents=[{id:'bot-001',name:'Ultron',role:'AI Manager',department:'Command',status:'Connected · idle',task:'Monitoring factory requests; no production job is currently running.',progress:0,location:'Manager Headquarters',connected:true}];
+const defaultAppearance={name:'Ultron',body:'#d8f3f7',accent:'#72edf2',accessory:'antenna'};
 function loadAgentAppearance(){try{return {...defaultAppearance,...JSON.parse(localStorage.getItem(AGENT_APPEARANCE_KEY)||'{}')};}catch{return {...defaultAppearance};}}
 let agentAppearance=loadAgentAppearance();
 function paintAgent(el,appearance){
@@ -983,7 +971,7 @@ function showAgentProfile(){
  d.append(hint,h,p,track,progress);
 }
 function applyAgentEditorPreview(){
- const draft={name:document.getElementById('agentNameInput').value.trim()||'Bot 001',body:document.getElementById('agentColorInput').value,accent:document.getElementById('agentAccentInput').value,accessory:document.getElementById('agentAccessoryInput').value};
+ const draft={name:document.getElementById('agentNameInput').value.trim()||'Ultron',body:document.getElementById('agentColorInput').value,accent:document.getElementById('agentAccentInput').value,accessory:document.getElementById('agentAccessoryInput').value};
  document.getElementById('editorPreviewName').textContent=draft.name;
  paintAgent(document.getElementById('editorBotSprite'),draft);
 }
@@ -999,7 +987,7 @@ document.getElementById('factoryBot001')?.addEventListener('click',showAgentProf
 ['agentNameInput','agentColorInput','agentAccentInput','agentAccessoryInput'].forEach(id=>document.getElementById(id)?.addEventListener('input',applyAgentEditorPreview));
 document.getElementById('agentEditorForm')?.addEventListener('submit',event=>{
  event.preventDefault();
- agentAppearance={name:document.getElementById('agentNameInput').value.trim()||'Bot 001',body:document.getElementById('agentColorInput').value,accent:document.getElementById('agentAccentInput').value,accessory:document.getElementById('agentAccessoryInput').value};
+ agentAppearance={name:document.getElementById('agentNameInput').value.trim()||'Ultron',body:document.getElementById('agentColorInput').value,accent:document.getElementById('agentAccentInput').value,accessory:document.getElementById('agentAccessoryInput').value};
  try{localStorage.setItem(AGENT_APPEARANCE_KEY,JSON.stringify(agentAppearance));renderAgentEditor();showAgentProfile();document.getElementById('agentEditorStatus').textContent='Appearance saved on this device.';}catch(error){document.getElementById('agentEditorStatus').textContent='Could not save on this device.';}
 });
 document.getElementById('resetAgentAppearance')?.addEventListener('click',()=>{agentAppearance={...defaultAppearance};try{localStorage.setItem(AGENT_APPEARANCE_KEY,JSON.stringify(agentAppearance));}catch{}renderAgentEditor();});
