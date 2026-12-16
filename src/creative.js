@@ -26,6 +26,8 @@ export async function ensureCreativeTables(db) {
       hook TEXT NOT NULL,
       concept TEXT NOT NULL,
       format TEXT NOT NULL,
+      why_promising TEXT,
+      originality_angle TEXT,
       research_status TEXT NOT NULL DEFAULT 'not_configured',
       research_summary TEXT,
       source_ids TEXT,
@@ -58,6 +60,10 @@ export async function ensureCreativeTables(db) {
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
+  const ideaColumns = await db.prepare("PRAGMA table_info(creative_ideas)").all();
+  const ideaColumnNames = new Set((ideaColumns.results || []).map(column => column.name));
+  if (!ideaColumnNames.has("why_promising")) await db.prepare("ALTER TABLE creative_ideas ADD COLUMN why_promising TEXT").run();
+  if (!ideaColumnNames.has("originality_angle")) await db.prepare("ALTER TABLE creative_ideas ADD COLUMN originality_angle TEXT").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_creative_ideas_created ON creative_ideas(created_at)").run();
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_idea_developments_idea ON idea_developments(idea_id, created_at)").run();
 }
@@ -163,9 +169,9 @@ async function createIdeas(env, direction, research) {
   if (ideas.length !== 3 || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than three complete ideas.");
   await ensureCreativeTables(env.DB);
   const statements = ideas.map(idea => env.DB.prepare(`
-    INSERT INTO creative_ideas (id, title, hook, concept, format, research_status, research_summary, source_ids, status)
-    VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')
-  `).bind(crypto.randomUUID(), idea.title, idea.hook, idea.concept, idea.format,
+    INSERT INTO creative_ideas (id, title, hook, concept, format, why_promising, originality_angle, research_status, research_summary, source_ids, status)
+    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')
+  `).bind(crypto.randomUUID(), idea.title, idea.hook, idea.concept, idea.format, idea.why_promising, idea.originality_angle,
     research.status, research.note, JSON.stringify(idea.source_ids)));
   statements.push(env.DB.prepare(
     "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
@@ -233,7 +239,7 @@ export async function handleCreative(request, env) {
         env.DB.prepare("SELECT id, idea_id, status, created_at, updated_at FROM idea_developments ORDER BY created_at DESC LIMIT 40").all(),
         recentResearch(env.DB)
       ]);
-      return json({ ok: true, ideas: (ideas.results || []).map(item => ({ ...item, source_ids: JSON.parse(item.source_ids || "[]") })), developments: developments.results || [], research });
+      return json({ ok: true, ideas: (ideas.results || []).map(item => { const source_ids = JSON.parse(item.source_ids || "[]"); return { ...item, source_ids, sources: research.filter(source => source_ids.includes(source.video_id)) }; }), developments: developments.results || [], research });
     } catch (error) {
       console.error("Creative workspace read failed:", error);
       return json({ error: "Creative workspace could not be loaded." }, 503);
