@@ -1,7 +1,6 @@
 import { handleKaggleBridge } from "./kaggle-bridge.js";
 import { handleOwnerAuth } from "./owner-auth.js";
-import { createPendingVideoJob } from "./kaggle-jobs.js";
-import { handleKaggleJobs } from "./kaggle-jobs.js";
+import { createPendingVideoJob, handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 
 const SYSTEM_PROMPT = `You are Bot 001, the AI Manager of the user's personal AI Factory.
@@ -25,7 +24,7 @@ USER CONTROL
 - When an action would change files, publish content, send messages, spend money, connect accounts, or affect external services, explain the exact proposed action, likely impact, and any cost or risk, then ask for explicit approval before it is carried out.
 - Never treat a vague positive response as approval for an unspecified action.
 - A video request entering the queue is only a proposal. It remains pending until the owner signs in and explicitly approves it. Never claim the video has been generated before the Kaggle runner reports success.
-- For now, you can discuss and plan only. You may use the saved Manager Memory supplied with a chat as background context, but do not claim to remember anything that is not included in that context. There is not yet an executable approval workflow.
+- You can discuss and plan work, and you may submit a pending Wan 2.1 video proposal when the user clearly requests video generation. You cannot approve jobs, run code, edit notebook files, or execute other consequential actions. You may use the saved Manager Memory supplied with a chat as background context, but do not claim to remember anything that is not included in that context.
 
 RESPONSE STYLE
 - Keep answers focused and beginner-friendly.
