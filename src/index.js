@@ -97,7 +97,7 @@ async function runAutonomousCycle(controller, env) {
       `).bind(crypto.randomUUID(), idea.title, idea.hook, idea.concept, idea.format, idea.why_promising, idea.originality_angle, research.status, research.note, JSON.stringify(idea.source_ids)));
       statements.push(env.DB.prepare(
         "INSERT INTO ideas (id, title, description, category, status) VALUES (?, ?, ?, ?, 'new')"
-      ).bind(crypto.randomUUID(), idea.title, idea.concept + "\\nHook: " + idea.hook, idea.format));
+      ).bind(crypto.randomUUID(), idea.title, idea.concept + "\nHook: " + idea.hook, idea.format));
     }
     statements.push(env.DB.prepare(
       "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
@@ -132,7 +132,10 @@ export default {
     const authResponse = await handleOwnerAuth(request, env);
     if (authResponse) return authResponse;
 
-    const creativeResponse = await handleCreative(request, env);\n    if (creativeResponse) return creativeResponse;\n\n    // Approval-gated Kaggle generation job queue must run before the broader
+    const creativeResponse = await handleCreative(request, env);
+    if (creativeResponse) return creativeResponse;
+
+    // Approval-gated Kaggle generation job queue must run before the broader
     // diagnostic bridge, which also matches the /api/kaggle/ path prefix.
     const jobsResponse = await handleKaggleJobs(request, env);
     if (jobsResponse) return jobsResponse;
