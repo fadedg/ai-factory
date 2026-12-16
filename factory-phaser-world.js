@@ -240,6 +240,9 @@
           this.drawServerRack(g, x + w - 70, y + 135, pal);
         }
 
+        // Dense environmental dressing: storage, access panels, cable trays and safety markings.
+        this.drawRoomDetails(g, room, layout, pal, type);
+
         // Header strip and live status panel.
         g.fillStyle(0x07121d, 0.97).fillRoundedRect(x + 15, y + 36, w - 30, 28, 5);
         g.fillStyle(pal.trim, 0.75).fillRect(x + 22, y + 39, 3, 22);
@@ -276,6 +279,184 @@
           g.lineStyle(5, pal.wall, 1).strokePoints(points, true);
           g.lineStyle(2, pal.trim, 0.95).strokePoints(points, true);
         });
+      }
+
+      drawRoomDetails(g, room, layout, pal, type) {
+        const { x, y, w, h } = layout;
+        // Wall-mounted conduit runs with junction boxes and small status LEDs.
+        const pipeY = y + h - 49;
+        g.lineStyle(4, 0x09131e, 1).lineBetween(x + 28, pipeY, x + w - 28, pipeY);
+        g.lineStyle(2, 0x477b92, 0.9).lineBetween(x + 28, pipeY - 2, x + w - 28, pipeY - 2);
+        [x + 42, x + w - 42].forEach(px => {
+          g.fillStyle(0x101e2b, 1).fillRoundedRect(px - 8, pipeY - 12, 16, 24, 3);
+          g.lineStyle(1, pal.trim, 0.8).strokeRoundedRect(px - 8, pipeY - 12, 16, 24, 3);
+          g.fillStyle(pal.light, 0.9).fillCircle(px, pipeY, 2);
+        });
+
+        // Floor hazard stripes near doors, service hatches and equipment zones.
+        [x + 28, x + w - 68].forEach(px => {
+          g.fillStyle(0x111a24, 0.95).fillRoundedRect(px, y + h - 78, 40, 12, 2);
+          for (let n = 0; n < 5; n++) {
+            g.fillStyle(n % 2 ? 0xd6a94f : 0x24303a, 0.9)
+              .fillPoints([
+                new Phaser.Math.Vector2(px + n * 9, y + h - 78),
+                new Phaser.Math.Vector2(px + n * 9 + 5, y + h - 78),
+                new Phaser.Math.Vector2(px + n * 9 - 1, y + h - 66),
+                new Phaser.Math.Vector2(px + n * 9 - 6, y + h - 66)
+              ], true);
+          }
+        });
+
+        // Access hatches and floor-level storage units vary by department.
+        const hatchX = x + 34, hatchY = y + 83;
+        g.fillStyle(0x0a1420, 1).fillRoundedRect(hatchX, hatchY, 42, 30, 4);
+        g.lineStyle(2, 0x456b83, 0.85).strokeRoundedRect(hatchX, hatchY, 42, 30, 4);
+        g.lineStyle(1, 0x7c9eae, 0.7).lineBetween(hatchX + 7, hatchY + 8, hatchX + 35, hatchY + 8);
+        g.lineStyle(1, 0x7c9eae, 0.7).lineBetween(hatchX + 7, hatchY + 21, hatchX + 35, hatchY + 21);
+        g.fillStyle(pal.light, 0.85).fillCircle(hatchX + 35, hatchY + 15, 2);
+
+        const crateX = x + w - 42, crateY = y + h - 90;
+        g.fillStyle(0x111c28, 1).fillRoundedRect(crateX - 19, crateY - 15, 38, 30, 4);
+        g.lineStyle(2, 0x55758a, 0.9).strokeRoundedRect(crateX - 19, crateY - 15, 38, 30, 4);
+        g.lineStyle(2, 0x7693a3, 0.75).lineBetween(crateX - 13, crateY - 10, crateX + 13, crateY + 10);
+        g.lineStyle(2, 0x7693a3, 0.75).lineBetween(crateX + 13, crateY - 10, crateX - 13, crateY + 10);
+        g.fillStyle(pal.trim, 0.75).fillRect(crateX - 5, crateY - 2, 10, 4);
+
+        // A small department-specific wall display makes every room read as a working space.
+        const panelX = x + w - 47, panelY = y + 82;
+        g.fillStyle(0x07111c, 1).fillRoundedRect(panelX - 23, panelY - 17, 46, 34, 4);
+        g.lineStyle(1, pal.trim, 0.85).strokeRoundedRect(panelX - 23, panelY - 17, 46, 34, 4);
+        g.fillStyle(pal.light, 0.8).fillRect(panelX - 16, panelY - 10, 30, 2);
+        g.fillStyle(0x8d8cff, 0.8).fillRect(panelX - 16, panelY - 3, 11, 3);
+        g.fillStyle(0x68e8db, 0.8).fillRect(panelX + 1, panelY - 3, 13, 3);
+        g.fillStyle(0x7b9eaf, 0.65).fillRect(panelX - 16, panelY + 6, 30, 2);
+
+        // Different departments get distinct practical props and visual identity.
+        if (type === "lab" || type === "observatory") {
+          this.drawSpecimenPod(g, x + 48, y + 157, pal);
+          this.drawSpecimenPod(g, x + w - 48, y + 157, pal);
+          this.drawPlantConsole(g, x + w / 2, y + h - 75, pal);
+        } else if (type === "animation" || type === "studio") {
+          this.drawToolCart(g, x + 48, y + 155, pal);
+          this.drawToolCart(g, x + w - 48, y + 155, pal);
+          this.drawFloorCable(g, x + w / 2 - 22, y + 175, x + w / 2 + 24, y + 190);
+        } else if (type === "reactor") {
+          this.drawPipeManifold(g, x + 56, y + 74, pal);
+          this.drawPipeManifold(g, x + w - 56, y + 74, pal);
+          this.drawWarningBeacon(g, x + w / 2, y + 42, pal);
+        } else {
+          this.drawWallTerminal(g, x + 48, y + 153, pal);
+          this.drawWallTerminal(g, x + w - 48, y + 153, pal);
+        }
+
+        // Tiny maintenance drones and staff bots give the deck scale and activity.
+        const botCount = type === "bridge" ? 1 : 2;
+        for (let n = 0; n < botCount; n++) {
+          const bx = x + (n === 0 ? w * 0.35 : w * 0.68);
+          const by = y + h * (type === "reactor" ? 0.78 : 0.72) + (n ? 7 : -5);
+          this.drawCrewBot(bx, by, pal, n, room.index);
+        }
+      }
+
+      drawSpecimenPod(g, x, y, pal) {
+        g.fillStyle(0x08131f, 1).fillRoundedRect(x - 13, y - 23, 26, 46, 8);
+        g.lineStyle(2, pal.trim, 0.85).strokeRoundedRect(x - 13, y - 23, 26, 46, 8);
+        g.fillStyle(pal.light, 0.12).fillEllipse(x, y - 1, 17, 31);
+        g.lineStyle(1, pal.light, 0.8).strokeEllipse(x, y - 1, 17, 31);
+        g.fillStyle(0x9d8cff, 0.75).fillCircle(x, y - 4, 5);
+        g.fillStyle(0x72f4dc, 0.9).fillCircle(x + 3, y + 3, 2);
+        g.fillStyle(0x6a8291, 1).fillRect(x - 18, y + 22, 36, 4);
+      }
+
+      drawPlantConsole(g, x, y, pal) {
+        g.fillStyle(0x0b1721, 1).fillRoundedRect(x - 27, y - 13, 54, 26, 6);
+        g.lineStyle(1, pal.trim, 0.7).strokeRoundedRect(x - 27, y - 13, 54, 26, 6);
+        g.fillStyle(0x285d50, 1).fillEllipse(x, y - 1, 25, 13);
+        g.lineStyle(2, 0x75dba7, 0.9).lineBetween(x, y + 5, x - 7, y - 8);
+        g.lineStyle(2, 0x75dba7, 0.9).lineBetween(x, y + 5, x + 8, y - 10);
+        g.fillStyle(0x78dba5, 0.9).fillEllipse(x - 8, y - 8, 10, 5);
+        g.fillStyle(0x78dba5, 0.9).fillEllipse(x + 8, y - 10, 10, 5);
+      }
+
+      drawToolCart(g, x, y, pal) {
+        g.fillStyle(0x111c27, 1).fillRoundedRect(x - 17, y - 16, 34, 29, 4);
+        g.lineStyle(1, pal.trim, 0.85).strokeRoundedRect(x - 17, y - 16, 34, 29, 4);
+        g.fillStyle(0x42667b, 1).fillRect(x - 12, y - 10, 24, 4);
+        for (let n = 0; n < 3; n++) {
+          g.fillStyle(n === 1 ? 0xa28bff : 0x76eaf0, 0.9).fillRect(x - 11 + n * 9, y - 2, 5, 9);
+        }
+        g.fillStyle(0x060c13, 1).fillCircle(x - 10, y + 16, 3);
+        g.fillStyle(0x060c13, 1).fillCircle(x + 10, y + 16, 3);
+        g.lineStyle(2, 0x91aaba, 0.8).lineBetween(x + 11, y - 14, x + 19, y - 24);
+      }
+
+      drawFloorCable(g, x1, y1, x2, y2) {
+        g.lineStyle(5, 0x07101a, 1).lineBetween(x1, y1, x2, y2);
+        g.lineStyle(2, 0x56c9df, 0.85).lineBetween(x1, y1 - 1, x2, y2 - 1);
+        g.fillStyle(0x9cb5c2, 0.8).fillCircle(x1, y1, 3);
+        g.fillStyle(0x9cb5c2, 0.8).fillCircle(x2, y2, 3);
+      }
+
+      drawPipeManifold(g, x, y, pal) {
+        g.lineStyle(8, 0x09131d, 1).lineBetween(x - 23, y, x + 23, y);
+        g.lineStyle(4, 0x4d7489, 1).lineBetween(x - 23, y - 2, x + 23, y - 2);
+        [-16, 0, 16].forEach((dx, i) => {
+          g.fillStyle(i === 1 ? pal.light : 0x6e899a, 1).fillCircle(x + dx, y, 5);
+          g.fillStyle(0x102333, 1).fillCircle(x + dx, y, 2);
+        });
+        g.lineStyle(3, 0x4d7489, 1).lineBetween(x - 12, y, x - 12, y + 17);
+        g.lineStyle(3, 0x4d7489, 1).lineBetween(x + 12, y, x + 12, y + 17);
+      }
+
+      drawWarningBeacon(g, x, y, pal) {
+        g.fillStyle(0x101923, 1).fillRoundedRect(x - 19, y - 9, 38, 18, 5);
+        g.lineStyle(1, 0x637c8b, 0.8).strokeRoundedRect(x - 19, y - 9, 38, 18, 5);
+        g.fillStyle(0xffc45d, 0.95).fillCircle(x, y, 5);
+        g.fillStyle(0xffe3a3, 0.75).fillCircle(x, y, 2);
+      }
+
+      drawWallTerminal(g, x, y, pal) {
+        g.fillStyle(0x09131e, 1).fillRoundedRect(x - 15, y - 23, 30, 46, 5);
+        g.lineStyle(2, pal.trim, 0.8).strokeRoundedRect(x - 15, y - 23, 30, 46, 5);
+        g.fillStyle(0x20445a, 1).fillRoundedRect(x - 10, y - 16, 20, 23, 3);
+        g.fillStyle(pal.light, 0.9).fillRect(x - 6, y - 10, 12, 2);
+        g.fillStyle(0x9d8cff, 0.85).fillRect(x - 6, y - 4, 7, 3);
+        for (let n = 0; n < 3; n++) g.fillStyle(0x9db7c5, 0.85).fillCircle(x - 6 + n * 6, y + 14, 1.5);
+      }
+
+      drawCrewBot(x, y, pal, variant, roomIndex) {
+        const bot = this.add.container(x, y).setDepth(16);
+        const shadow = this.add.ellipse(0, 8, 21, 7, 0x000000, 0.45);
+        const body = this.add.graphics();
+        const shell = variant === 0 ? 0xc4e9ed : 0x9fb9d0;
+        body.fillStyle(0x263e51, 1).fillRoundedRect(-8, -1, 16, 11, 4);
+        body.fillStyle(shell, 1).fillRoundedRect(-7, -10, 14, 12, 4);
+        body.fillStyle(0x0b1d2b, 1).fillRoundedRect(-5, -8, 10, 6, 2);
+        body.fillStyle(variant === 0 ? 0x72f4ff : 0xb29cff, 1).fillCircle(-2.5, -5, 1.4);
+        body.fillStyle(variant === 0 ? 0x72f4ff : 0xb29cff, 1).fillCircle(2.5, -5, 1.4);
+        body.fillStyle(0x63899e, 1).fillRoundedRect(-6, 8, 4, 3, 1);
+        body.fillStyle(0x63899e, 1).fillRoundedRect(2, 8, 4, 3, 1);
+        body.fillStyle(pal.trim, 0.95).fillRect(-2, 1, 4, 2);
+        const antenna = this.add.circle(0, -13, 1.7, pal.light, 1);
+        bot.add([shadow, body, antenna]);
+
+        const left = x - 24 + (variant * 22);
+        const right = x + 24 - (variant * 22);
+        const top = y - 5;
+        const bottom = y + 5;
+        const route = [
+          { x: left, y: top }, { x: right, y: top },
+          { x: right, y: bottom }, { x: left, y: bottom }
+        ];
+        this.tweens.add({
+          targets: bot,
+          x: route.map(point => ({ value: point.x, duration: 950 })),
+          y: route.map(point => ({ value: point.y, duration: 950 })),
+          duration: 3800,
+          repeat: -1,
+          ease: "Sine.easeInOut"
+        });
+        this.tweens.add({ targets: body, angle: { from: -3, to: 3 }, duration: 220, yoyo: true, repeat: -1 });
       }
 
       drawCommandConsole(g, cx, cy, pal) {
