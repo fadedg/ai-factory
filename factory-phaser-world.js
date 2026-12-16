@@ -128,7 +128,7 @@
         g.fillStyle(0x6b3b1d,1).fillCircle(cx,cy,28);
         g.fillStyle(0xff9d37,1).fillCircle(cx,cy,20);
         g.fillStyle(0xffdf86,1).fillCircle(cx,cy,10);
-        this.tweens.add({targets:g,alpha:.8,duration:800,yoyo:true,repeat:-1});
+        
       }
       drawDesk(g,cx,cy,pal){
         g.fillStyle(0x101116,1).fillRoundedRect(cx-36,cy-23,72,48,3);
@@ -144,7 +144,7 @@
         g.fillStyle(0x101b24,1).fillRect(cx-23,cy-15,46,20);
         g.fillStyle(pal.light,1).fillRect(cx-18,cy-10,5,3);
         g.fillStyle(pal.light,1).fillRect(cx-9,cy-10,5,3);
-        g.fillStyle(pal.light,1).fillRect(cx,y-10,5,3);
+        g.fillStyle(pal.light,1).fillRect(cx,cy-10,5,3);
         g.fillStyle(0x6e9cac,1).fillRect(cx-7,cy+22,14,5);
       }
       drawServerRack(g,cx,cy,pal){
@@ -184,7 +184,7 @@
         body.lineStyle(2,0x70e7ef,1).lineBetween(0,-25,0,-36);
         body.fillStyle(0x70e7ef,1).fillCircle(0,-38,3);
         bot.add([shadow,body]).setDepth(12);
-        this.tweens.add({targets:bot,y:y-5,duration:650,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+        this.tweens.add({targets:bot,x:{from:x-22,to:x+22},duration:4200,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});\n        this.tweens.add({targets:bot,y:y-4,duration:520,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
         this.tweens.add({targets:body,angle:3,duration:1100,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
       }
     }
