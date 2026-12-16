@@ -282,7 +282,7 @@
           fontStyle: "bold", color: "#e9f8ff", letterSpacing: 1
         }).setOrigin(0.5).setDepth(8);
 
-        const status = room.connected ? "BOT 001 / ACTIVE" : "NO ASSIGNED AGENTS";
+        const status = room.connected ? "ULTRON / ACTIVE" : "NO ASSIGNED AGENTS";
         this.add.text(x + w / 2, y + h - 5, status, {
           fontFamily: "monospace", fontSize: "8px",
           color: room.connected ? "#8dffd5" : "#83b9d2", letterSpacing: 0.5
@@ -612,7 +612,7 @@
       }
 
       drawManagerBot(x, y) {
-        // Bot 001: original silver command android with an imposing, angular silhouette.
+        // Ultron: original silver command android with an imposing, angular silhouette.
         // The design uses the factory's established pixel-art rendering and palette.
         const bot = this.add.container(x, y);
         const shadow = this.add.ellipse(0, 24, 58, 15, 0x000000, 0.58);
@@ -746,7 +746,7 @@
         this.add.text(450, 99, "UNDERGROUND AI RESEARCH COMPLEX  /  FACILITY 01", {
           fontFamily: "monospace", fontSize: "8px", color: "#69cfe2", letterSpacing: 1.5
         }).setOrigin(0.5).setDepth(30);
-        this.add.text(450, 1320, "SELECT A DEPARTMENT  ·  BOT 001 ONLINE  ·  OWNER AUTHORITY ACTIVE", {
+        this.add.text(450, 1320, "SELECT A DEPARTMENT  ·  ULTRON ONLINE  ·  OWNER AUTHORITY ACTIVE", {
           fontFamily: "monospace", fontSize: "9px", color: "#92b8ca", letterSpacing: 0.8
         }).setOrigin(0.5).setDepth(30);
         this.add.text(450, 1350, "COMMAND  /  INTELLIGENCE  /  PRODUCTION  /  INFRASTRUCTURE", {
