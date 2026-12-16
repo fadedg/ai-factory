@@ -267,6 +267,8 @@
         }).setDepth(8);
 
         const beacon = this.add.circle(x + w - 23, y + 49, 4, room.connected ? 0x8dffd5 : pal.light, 1).setDepth(9);
+        const servicePulse = this.add.circle(x + w - 47, y + 83, 3, pal.light, 0.95).setDepth(10);
+        this.tweens.add({ targets: servicePulse, alpha: 0.18, scale: 1.7, duration: 1050 + room.index * 90, yoyo: true, repeat: -1 });
         if (room.connected) this.tweens.add({ targets: beacon, alpha: 0.25, duration: 850, yoyo: true, repeat: -1 });
 
         const zone = this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true }).setDepth(15);
@@ -448,13 +450,12 @@
           { x: left, y: top }, { x: right, y: top },
           { x: right, y: bottom }, { x: left, y: bottom }
         ];
-        this.tweens.add({
+        this.tweens.chain({
           targets: bot,
-          x: route.map(point => ({ value: point.x, duration: 950 })),
-          y: route.map(point => ({ value: point.y, duration: 950 })),
-          duration: 3800,
-          repeat: -1,
-          ease: "Sine.easeInOut"
+          loop: -1,
+          tweens: route.map(point => ({
+            x: point.x, y: point.y, duration: 1050, ease: "Sine.easeInOut"
+          }))
         });
         this.tweens.add({ targets: body, angle: { from: -3, to: 3 }, duration: 220, yoyo: true, repeat: -1 });
       }
