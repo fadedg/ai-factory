@@ -137,13 +137,14 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    // Approval-gated Kaggle generation job queue must run before the broader
+    // diagnostic bridge, which also matches the /api/kaggle/ path prefix.
+    const jobsResponse = await handleKaggleJobs(request, env);
+    if (jobsResponse) return jobsResponse;
+
     // Authenticated Kaggle diagnostic bridge; unrelated routes continue below.
     const kaggleResponse = await handleKaggleBridge(request, env);
     if (kaggleResponse) return kaggleResponse;
-
-    // Approval-gated Kaggle generation job queue.
-    const jobsResponse = await handleKaggleJobs(request, env);
-    if (jobsResponse) return jobsResponse;
 
     // Authenticated AI diagnosis; creates proposals only and never edits notebook code.
     const diagnosticResponse = await handleDiagnostics(request, env);
