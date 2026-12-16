@@ -184,7 +184,8 @@
         body.lineStyle(2,0x70e7ef,1).lineBetween(0,-25,0,-36);
         body.fillStyle(0x70e7ef,1).fillCircle(0,-38,3);
         bot.add([shadow,body]).setDepth(12);
-        this.tweens.add({targets:bot,x:{from:x-22,to:x+22},duration:4200,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});\n        this.tweens.add({targets:bot,y:y-4,duration:520,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+        this.tweens.add({targets:bot,x:{from:x-22,to:x+22},duration:4200,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+        this.tweens.add({targets:bot,y:y-4,duration:520,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
         this.tweens.add({targets:body,angle:3,duration:1100,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
       }
     }
