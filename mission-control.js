@@ -76,6 +76,7 @@
     signedIn = value;
     authPanel.hidden = value;
     dashboard.hidden = !value;
+    refreshButton.disabled = !value;
   }
 
   function renderFeed(items) {
