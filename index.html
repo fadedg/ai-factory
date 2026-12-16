@@ -459,7 +459,8 @@ function renderDevelopmentPackage(id,pack,title,status){
 async function loadCreativeWorkspace(){
  try{
   const response=await fetch('/api/creative/ideas',{credentials:'same-origin',cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load creative workspace.');
-  creativeIdeas=data.ideas||[];creativeSources=data.research||[];creativeDevelopments=data.developments||[];\n  const researchStatus=document.getElementById('creativeResearchStatus');if(researchStatus&&!researchStatus.textContent)researchStatus.textContent=data.youtube_research_configured?'YouTube Data API research is configured. Source metrics are public snapshots, not retention or click-through data.':'YouTube research is not configured yet. Bot 001 can still generate ideas, but they will be labelled not research-backed.';
+  creativeIdeas=data.ideas||[];creativeSources=data.research||[];creativeDevelopments=data.developments||[];
+  const researchStatus=document.getElementById('creativeResearchStatus');if(researchStatus&&!researchStatus.textContent)researchStatus.textContent=data.youtube_research_configured?'YouTube Data API research is configured. Source metrics are public snapshots, not retention or click-through data.':'YouTube research is not configured yet. Bot 001 can still generate ideas, but they will be labelled not research-backed.';
   renderCreativeIdeas();renderResearchSources();
   creativeDevelopmentsRoot.innerHTML='';
   for(const item of creativeDevelopments){
@@ -472,7 +473,8 @@ async function loadCreativeWorkspace(){
   if(!creativeDevelopments.length)creativeDevelopmentsRoot.append(makeText('div','workspace-empty','No episode packages yet. Choose an idea and ask Bot 001 to develop it.'));
  }catch(error){creativeIdeasRoot.textContent=error.message;}
 }
-document.getElementById('refreshCreativeButton').addEventListener('click',()=>loadCreativeWorkspace());\ndocument.getElementById('creativeIdeaForm').addEventListener('submit',async event=>{
+document.getElementById('refreshCreativeButton').addEventListener('click',()=>loadCreativeWorkspace());
+document.getElementById('creativeIdeaForm').addEventListener('submit',async event=>{
  event.preventDefault();const button=document.getElementById('creativeGenerateButton');const status=document.getElementById('creativeResearchStatus');
  button.disabled=true;button.textContent='Researching and developing ideas...';status.textContent='Bot 001 is checking available niche research and generating original ideas.';
  try{
