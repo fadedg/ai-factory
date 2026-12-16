@@ -373,3 +373,35 @@ input:focus,textarea:focus,select:focus{border-color:#69e7ef!important;box-shado
 @media(prefers-reduced-motion:reduce){
   *,*:before,*:after{scroll-behavior:auto!important;animation-duration:.01ms!important;animation-iteration-count:1!important;transition-duration:.01ms!important}
 }
+
+
+/* Cinematic nine-room laboratory pass */
+:root{--world-ink:#080909;--world-panel:#141413;--world-line:#4a4138;--world-muted:#b3a89b;--world-white:#e6dfd5}
+html,body{background:#090909!important;color:#e6dfd5!important}
+body{background:radial-gradient(ellipse at 50% 0%,#3a3027 0,transparent 43%),linear-gradient(180deg,#10100f,#080808 68%,#0c0b0a)!important}
+body:before{opacity:.025!important;background-image:linear-gradient(#d6c4aa0a 1px,transparent 1px),linear-gradient(90deg,#d6c4aa0a 1px,transparent 1px)!important}
+.app-header{background:linear-gradient(180deg,#151311f5,#0b0a09f5)!important;border-bottom:1px solid #4a4036!important;box-shadow:0 12px 32px #000b!important}
+.mark{border-color:#8a745c!important;background:linear-gradient(145deg,#514234,#191715)!important;box-shadow:inset 0 1px #fff2!important;color:#d2b38d!important}
+.command-trigger{border-color:#75604b!important;background:linear-gradient(145deg,#29231e,#151311)!important;color:#e0d2c1!important;box-shadow:inset 0 1px #fff1,0 5px 18px #0008!important}
+main{max-width:1180px!important;padding:clamp(12px,2.4vw,28px) clamp(8px,2vw,22px) 28px!important}
+#factory .page-intro,#factory .overview-strip{display:none!important}
+#factory .world-activity{background:#15120f!important;border-color:#554536!important;color:#b9aa99!important}
+#factory .shell{border:1px solid #55483b!important;border-radius:13px!important;background:#0b0a09!important;box-shadow:0 26px 72px #000d!important}
+#factory .topline{background:linear-gradient(90deg,#29221b,#171513)!important;border-bottom:1px solid #514336!important;color:#c8b8a4!important}
+#factory .topline span:last-child{color:#c3a47c!important}
+#factory .world{background:#0b0a09!important}
+#phaserFactoryWorld{width:100%!important;max-width:1000px!important;aspect-ratio:900/1380!important;border:1px solid #514438!important;border-radius:8px!important;background:#080807!important;box-shadow:0 26px 80px #000e,0 0 34px #b28d6210!important}
+#phaserFactoryWorld canvas{filter:saturate(.72) contrast(1.08)!important;image-rendering:pixelated!important}
+.factory-world-ticker{border-color:#4b4034!important;background:linear-gradient(90deg,#17130f,#11100e)!important;color:#b9aa99!important}
+.factory-world-ticker i{background:#a8a18f!important;box-shadow:0 0 7px #a8a18f55!important}
+.factory-world-ticker strong{color:#d1b38c!important}
+.factory-dock{display:none!important}
+.factory-room-dialog{border-color:#65513e!important;background:linear-gradient(145deg,#1a1713,#0b0a09)!important;color:#e8dfd3!important}
+.factory-room-head{background:linear-gradient(100deg,#33271c,#171411)!important;border-bottom-color:#5a4937!important}
+.factory-room-head small{color:#c7a77e!important}
+.factory-room-copy{color:#c1b4a5!important}
+.factory-room-unavailable{border-color:#554536!important;background:#17130f!important}
+.factory-room-unavailable strong{color:#d5b48b!important}
+.factory-room-unavailable p{color:#b8aa9a!important}
+.factory-room-action{border-color:#8b6d4c!important;background:linear-gradient(120deg,#493522,#282018)!important;color:#f0e3d2!important}
+@media(max-width:650px){main{padding:10px 5px 18px!important}#phaserFactoryWorld{border-radius:5px!important;aspect-ratio:900/1380!important}}
