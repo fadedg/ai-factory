@@ -108,7 +108,7 @@
         }else if(room.index===3||room.index===4){
           this.drawDesk(g,cx-105,y+112,pal);this.drawDesk(g,cx+105,y+112,pal);
           this.drawConsole(g,cx-105,y+roomH-105,pal);this.drawConsole(g,cx+105,y+roomH-105,pal);
-          this.drawTable(g,cx,y+cy-y+cy-10,pal);
+          this.drawTable(g,cx,cy,pal);
         }else if(room.index===6||room.index===7){
           this.drawDesk(g,cx-105,y+105,pal);this.drawDesk(g,cx+105,y+105,pal);
           this.drawConsole(g,cx-105,y+roomH-105,pal);this.drawConsole(g,cx+105,y+roomH-105,pal);
