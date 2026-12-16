@@ -260,7 +260,7 @@
           fontFamily: "monospace", fontSize: w < 350 ? "10px" : "11px",
           fontStyle: "bold", color: "#e9f8ff", letterSpacing: 1
         }).setDepth(8);
-        const status = room.connected ? "BOT 001  /  LINK ESTABLISHED" : "DECK SYSTEM  /  STANDBY";
+        const status = room.connected ? "BOT 001  /  ACTIVE" : "NO ASSIGNED AGENTS  /  STANDBY";
         this.add.text(x + 22, y + h - 25, status, {
           fontFamily: "monospace", fontSize: "8px",
           color: room.connected ? "#8dffd5" : "#83b9d2", letterSpacing: 0.5
@@ -351,13 +351,7 @@
           this.drawWallTerminal(g, x + w - 48, y + 153, pal);
         }
 
-        // Tiny maintenance drones and staff bots give the deck scale and activity.
-        const botCount = type === "bridge" ? 1 : 2;
-        for (let n = 0; n < botCount; n++) {
-          const bx = x + (n === 0 ? w * 0.35 : w * 0.68);
-          const by = y + h * (type === "reactor" ? 0.78 : 0.72) + (n ? 7 : -5);
-          this.drawCrewBot(bx, by, pal, n, room.index);
-        }
+        // No decorative crew bots: only agents with a real active assignment should appear.
       }
 
       drawSpecimenPod(g, x, y, pal) {
