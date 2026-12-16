@@ -106,6 +106,8 @@ export async function collectYoutubeResearch(env, query = "What If hypothetical 
       view_count: Number(statistics.viewCount || 0),
       like_count: Number(statistics.likeCount || 0),
       comment_count: Number(statistics.commentCount || 0),
+      views_per_day: Math.round(Number(statistics.viewCount || 0) / Math.max(1, (Date.now() - (Date.parse(snippet.publishedAt || "") || Date.now())) / 86400000)),
+      like_rate_percent: Number(statistics.viewCount || 0) > 0 ? Number((Number(statistics.likeCount || 0) / Number(statistics.viewCount || 1) * 100).toFixed(2)) : 0,
       video_url: "https://www.youtube.com/watch?v=" + encodeURIComponent(videoId)
     };
   });
@@ -126,7 +128,7 @@ async function recentResearch(db) {
     FROM youtube_research_sources ORDER BY researched_at DESC, view_count DESC LIMIT 8
   `).all();
   return (result.results || []).map(item => ({
-    ...item, video_url: "https://www.youtube.com/watch?v=" + encodeURIComponent(item.video_id)
+    ...item,\n    views_per_day: Math.round(Number(item.view_count || 0) / Math.max(1, (Date.now() - (Date.parse(item.published_at || "") || Date.now())) / 86400000)),\n    like_rate_percent: Number(item.view_count || 0) > 0 ? Number((Number(item.like_count || 0) / Number(item.view_count || 1) * 100).toFixed(2)) : 0,\n    video_url: "https://www.youtube.com/watch?v=" + encodeURIComponent(item.video_id)
   }));
 }
 
@@ -134,6 +136,7 @@ async function createIdeas(env, direction, research) {
   const researchContext = research.sources.map(source => ({
     video_id: source.video_id, title: source.title, channel: source.channel_title,
     published_at: source.published_at, views: source.view_count,
+    views_per_day: source.views_per_day, like_rate_percent: source.like_rate_percent,
     likes: source.like_count, comments: source.comment_count,
     description: source.description.slice(0, 500)
   }));
@@ -239,7 +242,7 @@ export async function handleCreative(request, env) {
         env.DB.prepare("SELECT id, idea_id, status, created_at, updated_at FROM idea_developments ORDER BY created_at DESC LIMIT 40").all(),
         recentResearch(env.DB)
       ]);
-      return json({ ok: true, ideas: (ideas.results || []).map(item => { const source_ids = JSON.parse(item.source_ids || "[]"); return { ...item, source_ids, sources: research.filter(source => source_ids.includes(source.video_id)) }; }), developments: developments.results || [], research });
+      return json({ ok: true, youtube_research_configured: Boolean(env.YOUTUBE_API_KEY), ideas: (ideas.results || []).map(item => { const source_ids = JSON.parse(item.source_ids || "[]"); return { ...item, source_ids, sources: research.filter(source => source_ids.includes(source.video_id)) }; }), developments: developments.results || [], research });
     } catch (error) {
       console.error("Creative workspace read failed:", error);
       return json({ error: "Creative workspace could not be loaded." }, 503);
