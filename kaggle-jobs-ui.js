@@ -75,6 +75,7 @@
     document.querySelectorAll("nav button").forEach(item => item.classList.toggle("active", item === tab));
   }
   tab.addEventListener("click", activatePage);
+  nav.querySelectorAll("button:not([data-page=\\"videoJobs\\"])").forEach(otherTab => otherTab.addEventListener("click", () => tab.classList.remove("active")));
 
   const authCard = page.querySelector("#ownerAuthCard");
   const jobsArea = page.querySelector("#ownerJobsArea");
