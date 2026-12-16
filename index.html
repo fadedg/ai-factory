@@ -219,10 +219,37 @@ h1{font-size:28px}.sub{font-size:12px}.page-intro{gap:13px;margin-bottom:18px}.o
 }
 @media(prefers-reduced-motion:reduce){.page.active{animation:none}}
 
+ 
+/* Quick navigation: searchable command launcher for desktop and mobile. */
+.command-trigger{display:inline-flex;align-items:center;gap:8px;padding:8px 11px;border:1px solid #31435e;border-radius:9px;background:#111d30;color:#dceafa;font:inherit;font-size:10px;font-weight:650;cursor:pointer}
+.command-trigger>span:first-child{font-size:17px;color:#8cecf0;line-height:1}
+.command-trigger kbd,.command-search kbd,.command-footer kbd{padding:3px 6px;border:1px solid #3b4d67;border-radius:5px;background:#17243a;color:#9eb1c9;font:inherit;font-size:8px}
+.command-dialog{width:min(560px,calc(100vw - 28px));max-width:none;padding:0;border:1px solid #405778;border-radius:17px;background:#0c1728;color:#eef5ff;box-shadow:0 30px 100px #000b}
+.command-dialog::backdrop{background:#030814bb;backdrop-filter:blur(7px)}
+.command-panel{padding:18px;background:radial-gradient(ellipse at 80% 0,#1c3656 0,transparent 52%),#0c1728;border-radius:17px}
+.command-heading{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;margin-bottom:15px}
+.command-heading .eyebrow{font-size:8px;letter-spacing:.18em;color:#7ddfe9}
+.command-heading h2{font-size:17px;letter-spacing:-.02em;margin:5px 0 0}
+.command-close{width:30px;height:30px;border:1px solid #344963;border-radius:8px;background:#142238;color:#b9c9dd;font-size:19px;cursor:pointer}
+.command-search{display:flex;align-items:center;gap:10px;padding:0 11px;border:1px solid #4c718f;border-radius:10px;background:#081321;color:#8cecf0}
+.command-search>span{font-size:18px}
+.command-search input{flex:1;min-width:0;height:45px;border:0!important;outline:0;background:transparent!important;color:#eef5ff!important;font:inherit;font-size:12px}
+.command-results{display:grid;gap:5px;max-height:min(52vh,390px);overflow:auto;padding:10px 0}
+.command-result{width:100%;display:flex;align-items:center;gap:11px;padding:11px 12px;border:1px solid transparent;border-radius:9px;background:transparent;color:#dceafa;text-align:left;font:inherit;cursor:pointer}
+.command-result:hover,.command-result:focus-visible{outline:0;border-color:#3b6884;background:#142b40}
+.command-result-icon{width:30px;height:30px;display:grid;place-items:center;border:1px solid #36556f;border-radius:8px;background:#12263b;color:#83eaf0;font-size:15px}
+.command-result-copy{display:flex;flex:1;flex-direction:column;gap:3px}
+.command-result-copy strong{font-size:11px;font-weight:700}
+.command-result-copy small{font-size:9px;color:#8ea4bd}
+.command-result kbd{font-size:8px;color:#8399b2}
+.command-empty{padding:22px 10px;text-align:center;color:#8fa4bb;font-size:11px}
+.command-footer{display:flex;justify-content:space-between;gap:10px;padding-top:11px;border-top:1px solid #263a54;color:#8297b1;font-size:8px;letter-spacing:.08em}
+@media(max-width:700px){.app-header{padding-right:12px}.header-right{gap:8px}.command-trigger{padding:7px 8px;gap:5px;font-size:9px}.command-trigger kbd{display:none}.status{font-size:7px}.command-panel{padding:14px}.command-heading h2{font-size:15px}}
+
 </style>
 </head>
 <body>
-<header class="app-header"><div class="brand"><div class="mark">✦</div><span>AI FACTORY</span><span class="brand-edition">PERSONAL WORKSPACE</span></div><div class="header-right"><span class="status">PREVIEW ENVIRONMENT</span><span class="header-divider"></span><span class="owner-label">OWNER CONTROL</span></div></header>
+<header class="app-header"><div class="brand"><div class="mark">✦</div><span>AI FACTORY</span><span class="brand-edition">PERSONAL WORKSPACE</span></div><div class="header-right"><button class="command-trigger" id="openCommand" type="button" aria-haspopup="dialog" aria-controls="commandDialog"><span aria-hidden="true">⌕</span><span>Quick jump</span><kbd>⌘ K</kbd></button><span class="status">PREVIEW ENVIRONMENT</span><span class="header-divider"></span><span class="owner-label">OWNER CONTROL</span></div></header>
 <nav aria-label="Main navigation">
 <div class="nav-section-label">WORKSPACE</div>
 <button class="active" data-page="factory"><span class="nav-icon">◈</span><span>Factory World</span><span class="nav-current"></span></button>
@@ -237,6 +264,14 @@ h1{font-size:28px}.sub{font-size:12px}.page-intro{gap:13px;margin-bottom:18px}.o
 <button data-page="settings"><span class="nav-icon">⚙</span><span>Manager Memory</span></button>
 <div class="nav-footer"><span class="nav-footer-dot"></span><span>PRIVATE FACTORY</span><small>Built around your decisions</small></div>
 </nav>
+<dialog class="command-dialog" id="commandDialog" aria-labelledby="commandTitle">
+ <div class="command-panel">
+  <div class="command-heading"><div><span class="eyebrow">FACTORY NAVIGATION</span><h2 id="commandTitle">Where would you like to go?</h2></div><button class="command-close" id="closeCommand" type="button" aria-label="Close quick navigation">×</button></div>
+  <label class="command-search"><span aria-hidden="true">⌕</span><input id="commandSearch" type="search" placeholder="Search pages and tools..." autocomplete="off" aria-label="Search factory pages"><kbd>ESC</kbd></label>
+  <div class="command-results" id="commandResults" role="listbox" aria-label="Factory destinations"></div>
+  <div class="command-footer"><span>Navigate your factory in one step</span><span><kbd>↵</kbd> OPEN</span></div>
+ </div>
+</dialog>
 <main>
 <section class="page active" id="factory">
 <div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR COMMAND ENVIRONMENT</div><h1>The Factory World</h1><p class="sub">A miniature headquarters for building, coordinating, and creating — with you in control.</p></div><div class="intro-actions"><span class="tag">2D OPERATIONS MAP</span><span class="owner-chip"><i></i> OWNER ACCESS</span></div></div>
@@ -382,8 +417,62 @@ h1{font-size:28px}.sub{font-size:12px}.page-intro{gap:13px;margin-bottom:18px}.o
 </section>
 </main>
 <script>
-const tabs=document.querySelectorAll('nav button');
-tabs.forEach(tab=>tab.addEventListener('click',()=>{document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));tabs.forEach(t=>t.classList.remove('active'));document.getElementById(tab.dataset.page).classList.add('active');tab.classList.add('active')}));
+const tabs=Array.from(document.querySelectorAll('nav button[data-page]'));
+const pages=Array.from(document.querySelectorAll('.page'));
+const pageLabels=new Map(tabs.map(tab=>[tab.dataset.page,tab.querySelector('span:not(.nav-icon):not(.nav-current)')?.textContent.trim()||tab.dataset.page]));
+function navigateToPage(page,{history=true,focus=false}={}){
+ const target=document.getElementById(page);
+ if(!target||!pages.includes(target))return false;
+ pages.forEach(section=>section.classList.toggle('active',section===target));
+ tabs.forEach(tab=>{
+  const active=tab.dataset.page===page;
+  tab.classList.toggle('active',active);
+  if(active)tab.setAttribute('aria-current','page');else tab.removeAttribute('aria-current');
+ });
+ document.title=(pageLabels.get(page)||'Workspace')+' · AI Factory';
+ if(history&&location.hash!=='#'+page)window.history.pushState({page},'', '#'+page);
+ if(focus){const heading=target.querySelector('h1');if(heading){heading.setAttribute('tabindex','-1');heading.focus({preventScroll:true});}}
+ window.scrollTo({top:0,behavior:window.matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+ return true;
+}
+tabs.forEach(tab=>tab.addEventListener('click',()=>navigateToPage(tab.dataset.page)));
+window.addEventListener('popstate',()=>navigateToPage(location.hash.slice(1)||'factory',{history:false}));
+navigateToPage(pages.some(page=>page.id===location.hash.slice(1))?location.hash.slice(1):'factory',{history:false});
+const commandDialog=document.getElementById('commandDialog');
+const commandSearch=document.getElementById('commandSearch');
+const commandResults=document.getElementById('commandResults');
+function renderCommandResults(query=''){
+ const normalized=query.trim().toLowerCase();
+ const matches=tabs.filter(tab=>{
+  const label=pageLabels.get(tab.dataset.page)||'';
+  return (label+' '+tab.dataset.page).toLowerCase().includes(normalized);
+ });
+ commandResults.innerHTML='';
+ if(!matches.length){const empty=document.createElement('div');empty.className='command-empty';empty.textContent='No matching destination. Try another search.';commandResults.append(empty);return;}
+ matches.forEach((tab,index)=>{
+  const button=document.createElement('button');button.type='button';button.className='command-result';button.setAttribute('role','option');
+  const icon=document.createElement('span');icon.className='command-result-icon';icon.textContent=tab.querySelector('.nav-icon')?.textContent||'◈';
+  const copy=document.createElement('span');copy.className='command-result-copy';
+  const title=document.createElement('strong');title.textContent=pageLabels.get(tab.dataset.page)||tab.dataset.page;
+  const description=document.createElement('small');description.textContent=tab.dataset.page==='videoStudio'?'Create and review short-form video ideas':tab.dataset.page==='approvals'?'Review proposals before anything consequential happens':'Open this factory workspace';
+  copy.append(title,description);button.append(icon,copy);
+  if(index===0){const key=document.createElement('kbd');key.textContent='↵';button.append(key);}
+  button.addEventListener('click',()=>{navigateToPage(tab.dataset.page,{focus:true});commandDialog.close();});
+  commandResults.append(button);
+ });
+}
+function openCommand(){if(!commandDialog.open)commandDialog.showModal();commandSearch.value='';renderCommandResults();requestAnimationFrame(()=>commandSearch.focus());}
+document.getElementById('openCommand').addEventListener('click',openCommand);
+document.getElementById('closeCommand').addEventListener('click',()=>commandDialog.close());
+commandSearch.addEventListener('input',()=>renderCommandResults(commandSearch.value));
+commandSearch.addEventListener('keydown',event=>{
+ if(event.key==='Enter'){event.preventDefault();commandResults.querySelector('.command-result')?.click();}
+ if(event.key==='ArrowDown'){event.preventDefault();commandResults.querySelector('.command-result')?.focus();}
+});
+document.addEventListener('keydown',event=>{
+ if((event.metaKey||event.ctrlKey)&&event.key.toLowerCase()==='k'){event.preventDefault();openCommand();}
+});
+commandDialog.addEventListener('click',event=>{if(event.target===commandDialog)commandDialog.close();});
 document.querySelectorAll('.room').forEach(room=>room.addEventListener('click',()=>{const d=document.getElementById('detail');d.innerHTML='<div class="hint">ROOM DETAILS</div><h2></h2><p></p>';d.querySelector('h2').textContent=room.dataset.title;d.querySelector('p').textContent=room.dataset.desc}));
 
 const thoughtRotations={
