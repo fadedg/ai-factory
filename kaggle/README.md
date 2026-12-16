@@ -8,7 +8,7 @@ This branch is a review build. It is not live until the owner reviews and merges
 - Optional official YouTube Data API research. Bot 001 can use public video titles, channel names, publish dates, views, likes, and comments as niche signals, while proposing original ideas rather than copying existing videos.
 - A Video Studio pipeline where Bot 001 can develop a selected idea into an episode outline, complete narration script, scene-by-scene visual prompts, motion notes, sound design, title options, thumbnail concept, and YouTube description.
 - A Project Progress page that separates working features, code awaiting review, blocked configuration, and work not yet built. It does not present speculative percentages as completed progress.
-- Owner-only review decisions for completed episode packages. Approving a script records your decision; it does not start generation or publish anything.
+- Owner-only review decisions for completed Shorts packages. Approving a script records your decision; it does not start generation or publish anything.
 - An approval-gated Wan 2.1 job queue and fixed Kaggle runner. Kaggle can claim only owner-approved jobs.
 - Preview-frame diagnostics. Bot 001 can suggest fixes, but does not edit or execute notebook code.
 
@@ -53,8 +53,8 @@ Kaggle must be active; a free Kaggle notebook is not a permanent always-on worke
 
 ## Important production limitations
 
-- The current Wan 2.1 runner produces short clips (the existing tested setup is a 9-frame clip), not a finished 8–10 minute episode.
-- Full episode production still needs multi-scene orchestration, reliable scene generation, narration/voice, music and sound mixing, editing, subtitles, final MP4 export, and full-video quality checks.
+- The current Wan 2.1 runner produces very short landscape test clips (the existing tested setup is a 9-frame clip), not a finished vertical 30–60 second Short.
+- Shorts production still needs vertical 9:16 generation, multi-scene orchestration, reliable scene generation, narration/voice, music and sound mixing, editing, subtitles, final MP4 export, and quality checks. This is the immediate production priority; 8–10 minute episodes are deferred until Shorts work reliably.
 - MP4 transfer and in-site playback are not included. The generated MP4 remains in the Kaggle session for download. **Do not create an R2 bucket or add payment details for this project.**
 - YouTube publishing and channel-account integration are not implemented.
 - Bot 001 is currently the only active robot. Other department agents are later work.
