@@ -45,6 +45,10 @@ async function ensureDiagnosticsTable(db) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
+  const reportColumns = await db.prepare("PRAGMA table_info(kaggle_reports)").all();
+  if (!(reportColumns.results || []).some(column => column.name === "images")) {
+    await db.prepare("ALTER TABLE kaggle_reports ADD COLUMN images TEXT").run();
+  }
   await db.prepare(
     "CREATE INDEX IF NOT EXISTS idx_kaggle_diagnostics_created ON kaggle_diagnostics(created_at)"
   ).run();
