@@ -51,11 +51,14 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 @media(prefers-reduced-motion:reduce){*,*:before,*:after{animation:none!important;transition:none!important}}
 
 .workspace-card{border:1px solid #2c4d62;border-radius:12px;background:linear-gradient(145deg,#11283a,#0b1a27);padding:14px;margin-top:12px}.workspace-card h2{font-size:14px;margin:0 0 6px}.workspace-card p{font-size:11px;line-height:1.55;color:#a5bdcb;margin:0 0 10px;white-space:pre-wrap}.workspace-row{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.workspace-row input{flex:1;min-width:150px;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:9px;font:inherit;font-size:11px}.workspace-button{border:1px solid #42677a;border-radius:7px;background:#153347;color:#d9f3fa;padding:8px 10px;font:inherit;font-size:10px;cursor:pointer}.workspace-button.primary{border-color:#4b9eae;background:#17475c}.workspace-button.danger{border-color:#80505b;color:#ffc5c5;background:#3a202a}.workspace-task{display:flex;align-items:flex-start;gap:8px;padding:8px 0;border-top:1px solid #28475a;font-size:11px;color:#c4d9e3}.workspace-task input{margin-top:2px;accent-color:#71e5e9}.workspace-task.done span{text-decoration:line-through;color:#7896a6}.workspace-status{font-size:9px;letter-spacing:.08em;color:#80dfe4;margin-left:auto}.workspace-empty{border:1px dashed #35566b;border-radius:10px;padding:17px;color:#89a8b9;font-size:11px;text-align:center;margin-top:12px}
+
+.progress-summary{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:14px 0}.progress-stat{border:1px solid #31556a;border-radius:11px;background:linear-gradient(145deg,#153247,#0b1a27);padding:14px}.progress-stat strong{display:block;font-size:23px;color:#8cecf0}.progress-stat span{font-size:10px;color:#9bb4c5}.progress-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}.progress-item{border:1px solid #2c4d62;border-radius:11px;background:linear-gradient(145deg,#11283a,#0b1a27);padding:13px}.progress-item h3{font-size:12px;margin:0 0 6px}.progress-item p{font-size:10px;line-height:1.55;color:#a5bdcb;margin:7px 0 0}.progress-state{font-size:9px;letter-spacing:.08em;color:#8deaf0}.progress-track{height:5px;background:#1b3547;border-radius:99px;overflow:hidden;margin-top:9px}.progress-fill{height:100%;background:linear-gradient(90deg,#4da9bd,#79edf0);border-radius:99px}.research-sources{display:grid;gap:8px;margin-top:10px}.research-source{border:1px solid #294c60;border-radius:8px;padding:10px;background:#0b1c29}.research-source a{color:#8cecf0;font-size:11px}.research-source p{font-size:10px;color:#9bb4c5;margin:5px 0 0}.idea-detail{font-size:11px;line-height:1.6;color:#b9cfdb;white-space:pre-wrap;overflow-wrap:anywhere}.episode-section{border-top:1px solid #29475a;margin-top:12px;padding-top:10px}.episode-section h3{font-size:12px;margin:0 0 7px;color:#8deaf0}.episode-scene{border:1px solid #294c60;border-radius:8px;padding:10px;margin:8px 0;background:#0b1c29}.episode-scene strong{font-size:10px}.episode-scene p{font-size:10px;white-space:pre-wrap;overflow-wrap:anywhere;margin:6px 0}.research-tag{font-size:9px;border:1px solid #39778a;border-radius:99px;padding:4px 7px;color:#8deaf0;display:inline-block;margin:0 5px 6px 0}
+@media(max-width:650px){.progress-summary{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}.progress-stat{padding:10px 7px}.progress-stat strong{font-size:18px}.progress-stat span{font-size:8px}.progress-grid{grid-template-columns:1fr}}
 </style>
 </head>
 <body>
 <header><div class="brand"><div class="mark">✦</div><span>AI FACTORY</span></div><div class="status">WORLD BLUEPRINT</div></header>
-<nav aria-label="Main navigation"><button class="active" data-page="factory">Factory World</button><button data-page="manager">Manager</button><button data-page="projects">Projects</button><button data-page="videoStudio">Video Studio</button><button data-page="approvals">Approvals</button><button data-page="settings">Settings</button></nav>
+<nav aria-label="Main navigation"><button class="active" data-page="factory">Factory World</button><button data-page="progress">Project Progress</button><button data-page="manager">Manager</button><button data-page="projects">Projects</button><button data-page="videoStudio">Video Studio</button><button data-page="approvals">Approvals</button><button data-page="settings">Settings</button></nav>
 <main>
 <section class="page active" id="factory">
 <div class="world-head"><div><h1>The Factory World</h1><p class="sub">A miniature headquarters, with four connected levels and one robot to start.</p></div><div class="tag">2D HYBRID ISOMETRIC · 001 BOT</div></div>
@@ -82,6 +85,13 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 <div class="base"></div></div><div class="legend"><span><i></i>Bot 001 · AI Manager</span><span><i></i>Future department spaces</span><span><i></i>Tap a room for details</span></div></div>
 <div class="detail" id="detail" aria-live="polite"><div class="hint">FACTORY DIRECTORY</div><h2>Meet Bot 001</h2><p>Your first robot lives in Manager HQ. The other rooms are being built as spaces for future agents—we'll add those robots one at a time.</p></div>
 <p class="note">Visual foundation only: Bot 001 is currently a CSS illustration, not a connected AI agent. The rooms and indicator lights are placeholders until we connect real systems. Important actions will always remain under your control.</p>
+</section>
+
+<section class="page" id="progress">
+<h1>Entire Project Progress</h1><p class="sub">A truthful overview of the AI Factory and video-production system—from the website to a finished, reviewable YouTube episode. Statuses distinguish what exists, what is in this branch, and what is still missing.</p>
+<div class="progress-summary" id="progressSummary"></div>
+<div class="progress-grid" id="projectRoadmap" aria-live="polite"></div>
+<div class="panel"><h2>How progress is measured</h2><p>Only completed, working stages count as complete. Code in an unmerged pull request is marked “In review,” not live. Planned or blocked work does not count toward completion. The roadmap is maintained alongside the actual implementation so it can be updated as features are built and tested.</p></div>
 </section>
 <section class="page" id="manager">
 <h1>Manager</h1><p class="sub">Bot 001 — your AI Manager and the first active mind in the factory.</p>
@@ -125,17 +135,21 @@ main{max-width:1450px;margin:auto;padding:clamp(14px,3vw,28px)}.page{display:non
 <div class="panel"><h2>How this workspace works</h2><p>Projects and tasks are stored locally in this browser. Creating or completing a task updates your workspace only; it does not launch external jobs or change files.</p></div>
 </section>
 <section class="page" id="videoStudio">
-<h1>Video Idea Lab</h1><p class="sub">Brainstorm original video concepts with Bot 001, review the hooks and formats, and save the ideas worth developing.</p>
+<h1>Video Studio · Creative Command</h1><p class="sub">Bot 001 finds promising story opportunities, researches the niche when YouTube access is configured, develops selected ideas into complete episode packages, and waits for your review.</p>
 <div class="panel">
-<h2>What kind of videos should we explore?</h2>
-<p>Describe a topic, channel direction, audience, or simply ask Bot 001 to surprise you with ideas.</p>
-<form id="ideaForm" style="display:grid;gap:9px;margin-top:10px">
-<textarea id="ideaPrompt" maxlength="700" rows="3" required placeholder="Example: Give me original What If? story ideas that could become engaging 8–10 minute YouTube videos." style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px"></textarea>
-<button id="ideaButton" type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Brainstorm video ideas</button>
-</form><div id="ideaPreview" aria-live="polite"></div>
+<h2>Bot 001's idea engine</h2>
+<p>Bot 001 can generate ideas independently. Add a direction if you want, or leave it blank and let him choose. With the optional official YouTube Data API key configured, ideas use current public video titles, channels, publish dates, views, likes, and comments as research signals. Without it, the site clearly labels ideas as not research-backed.</p>
+<form id="creativeIdeaForm" style="display:grid;gap:9px;margin-top:12px">
+<textarea id="creativeDirection" maxlength="700" rows="2" placeholder="Optional direction — e.g. surprising What If? stories about time, memory, or human abilities. Leave blank for Bot 001 to choose."></textarea>
+<input id="creativeResearchQuery" maxlength="100" value="What If hypothetical story" placeholder="YouTube research search phrase" style="width:100%;border:1px solid #31566b;border-radius:8px;background:#091a28;color:#eaf7fc;padding:11px;font:inherit;font-size:12px">
+<button id="creativeGenerateButton" type="submit" style="justify-self:start;border:1px solid #4b9eae;border-radius:8px;background:linear-gradient(145deg,#1d6475,#17475c);color:#eaffff;font:inherit;font-size:11px;font-weight:750;padding:10px 14px;cursor:pointer">Ask Bot 001 to find promising ideas</button>
+</form>
+<p id="creativeResearchStatus" class="job-meta" aria-live="polite"></p>
+<div id="creativeResearchSources" class="research-sources" aria-live="polite"></div>
 </div>
-<div class="panel"><h2>Saved video ideas</h2><p>Ideas you save stay in this browser. Saving an idea does not generate or publish a video.</p><div id="savedIdeas" aria-live="polite"></div></div>
-<div class="panel"><h2>Production pipeline status</h2><p>Idea development is the first stage. Script generation, visual and voice generation, video assembly, subtitles, quality checks, and publishing automation will be connected in later stages. No video-generation service is connected yet.</p></div>
+<div class="panel"><h2>Idea pipeline</h2><p>Scheduled ideas and newly generated ideas appear here. Select “Develop episode” to ask Bot 001 to write the full narration script, episode outline, scene-by-scene visual prompts, motion notes, sound design, title options, and thumbnail concept.</p><div id="creativeIdeasList" aria-live="polite"><div class="workspace-empty">Loading Bot 001's ideas...</div></div></div>
+<div class="panel"><h2>Episode packages · Owner review</h2><p>Every developed episode is saved here for review. Approval records your decision only; it does not launch a video job or publish anything. Long-form scene assembly is a separate production milestone.</p><div id="creativeDevelopmentList" aria-live="polite"><div class="workspace-empty">Loading episode packages...</div></div></div>
+<div class="panel"><h2>Production reality check</h2><p>The current Wan 2.1 Kaggle runner produces short clips, not a finished 8–10 minute episode. A full episode still needs reliable scene generation, narration/voice, editing and assembly, subtitles, audio mixing, final quality review, and export. The project progress page tracks those gaps rather than pretending a single clip is a finished video.</p></div>
 </section>
 <section class="page" id="approvals">
 <h1>Approval Center</h1><p class="sub">Review proposed actions and record your decision. Nothing is executed from this page yet.</p>
@@ -370,48 +384,133 @@ document.getElementById('projectForm').addEventListener('submit',event=>{
   projects.unshift({id:Date.now()+'-'+Math.random().toString(36).slice(2),name,goal,tasks:[],createdAt:new Date().toISOString()});
   if(saveWorkspaceData(PROJECTS_KEY,projects)){event.target.reset();renderProjects();}
 });
-const VIDEO_IDEAS_KEY='ai-factory-video-ideas-v1';
-let savedIdeas=readWorkspaceData(VIDEO_IDEAS_KEY);
-let pendingIdeas=[];
-const ideaForm=document.getElementById('ideaForm');
-const ideaPrompt=document.getElementById('ideaPrompt');
-const ideaButton=document.getElementById('ideaButton');
-const ideaPreview=document.getElementById('ideaPreview');
-ideaForm.addEventListener('submit',async event=>{
-  event.preventDefault();const prompt=ideaPrompt.value.trim();if(!prompt)return;
-  ideaButton.disabled=true;ideaButton.textContent='Brainstorming...';ideaPreview.textContent='Bot 001 is developing original concepts. This may take a moment.';pendingIdeas=[];
-  try{
-    const response=await fetch('/api/ideas',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({prompt,memory:loadManagerMemory()})});
-    const data=await response.json();if(!response.ok)throw new Error(data.error||'Bot 001 could not brainstorm ideas.');
-    pendingIdeas=data.ideas;renderIdeaPreview();
-  }catch(error){ideaPreview.textContent=error.message;}
-  finally{ideaButton.disabled=false;ideaButton.textContent='Brainstorm video ideas';}
+const creativeIdeasRoot=document.getElementById('creativeIdeasList');
+const creativeDevelopmentsRoot=document.getElementById('creativeDevelopmentList');
+let creativeIdeas=[];
+let creativeDevelopments=[];
+let creativeSources=[];
+let activeDevelopments={};
+function safeText(value){return String(value??'');}
+function makeText(tag,className,value){const el=document.createElement(tag);if(className)el.className=className;el.textContent=safeText(value);return el;}
+function renderResearchSources(){
+ const root=document.getElementById('creativeResearchSources');root.innerHTML='';
+ creativeSources.slice(0,8).forEach(source=>{
+  const card=document.createElement('article');card.className='research-source';
+  const link=document.createElement('a');link.href=source.video_url||('https://www.youtube.com/watch?v='+encodeURIComponent(source.video_id));link.target='_blank';link.rel='noopener noreferrer';link.textContent=source.title||'YouTube video';
+  const meta=makeText('p','',safeText(source.channel_title)+' · '+Number(source.view_count||0).toLocaleString()+' views · '+Number(source.like_count||0).toLocaleString()+' likes · '+(source.published_at||''));
+  card.append(link,meta);root.append(card);
+ });
+}
+function renderCreativeIdeas(){
+ creativeIdeasRoot.innerHTML='';
+ if(!creativeIdeas.length){creativeIdeasRoot.append(makeText('div','workspace-empty','No ideas yet. Bot 001 will add scheduled ideas here when its autonomous cycle runs, or generate some now above.'));return;}
+ creativeIdeas.forEach(idea=>{
+  const card=document.createElement('article');card.className='workspace-card';
+  card.append(makeText('h2','',idea.title));
+  card.append(makeText('p','idea-detail','Opening hook: '+idea.hook));
+  card.append(makeText('p','idea-detail','Concept: '+idea.concept));
+  card.append(makeText('p','idea-detail','Format: '+idea.format));
+  card.append(makeText('p','idea-detail','Why promising: '+(idea.why_promising||idea.research_summary||'Creative assessment pending.')));
+  card.append(makeText('p','idea-detail','Originality angle: '+(idea.originality_angle||'Original concept; review before production.')));
+  const tag=makeText('span','research-tag',idea.research_status==='researched'?'YOUTUBE RESEARCH':'NOT RESEARCH-BACKED');card.append(tag);
+  (idea.sources||[]).forEach(source=>{const a=document.createElement('a');a.href=source.video_url||('https://www.youtube.com/watch?v='+encodeURIComponent(source.video_id));a.target='_blank';a.rel='noopener noreferrer';a.className='research-tag';a.textContent='Source: '+(source.title||source.video_id);card.append(a);});
+  const actions=document.createElement('div');actions.className='workspace-row';
+  const develop=makeWorkspaceButton('Develop episode',async()=>{
+   develop.disabled=true;develop.textContent='Writing episode...';
+   try{
+    const response=await fetch('/api/creative/ideas/'+encodeURIComponent(idea.id)+'/develop',{method:'POST',credentials:'same-origin'});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not develop this idea.');
+    activeDevelopments[data.development_id]={id:data.development_id,idea_id:idea.id,idea_title:idea.title,status:'awaiting_review',development:data.development};
+    renderDevelopmentPackage(data.development_id,data.development,idea.title,'awaiting_review');
+    await loadCreativeWorkspace();
+   }catch(error){alert(error.message);}
+   finally{develop.disabled=false;develop.textContent='Develop episode';}
+  },'primary');
+  actions.append(develop);card.append(actions);creativeIdeasRoot.append(card);
+ });
+}
+function renderDevelopmentPackage(id,pack,title,status){
+ const root=creativeDevelopmentsRoot;
+ let card=document.getElementById('development-'+id);
+ if(!card){card=document.createElement('article');card.id='development-'+id;card.className='workspace-card';root.prepend(card);}
+ card.innerHTML='';
+ card.append(makeText('h2','',title+' — Episode Package'));
+ card.append(makeText('p','idea-detail','Status: '+status.toUpperCase()+' · Target length: '+pack.target_duration_minutes+' minutes'));
+ card.append(makeText('p','idea-detail','Logline: '+pack.logline));
+ card.append(makeText('p','idea-detail','Audience promise: '+pack.audience_promise));
+ const titles=document.createElement('div');titles.className='episode-section';titles.append(makeText('h3','','Title options'));(pack.title_options||[]).forEach(t=>titles.append(makeText('p','idea-detail','• '+t)));card.append(titles);
+ const thumb=document.createElement('div');thumb.className='episode-section';thumb.append(makeText('h3','','Thumbnail concept'),makeText('p','idea-detail',pack.thumbnail_concept));card.append(thumb);
+ const outline=document.createElement('div');outline.className='episode-section';outline.append(makeText('h3','','Episode outline'));(pack.outline||[]).forEach(item=>outline.append(makeText('p','idea-detail',item.heading+' — '+item.purpose)));card.append(outline);
+ const script=document.createElement('div');script.className='episode-section';script.append(makeText('h3','','Complete narration script'),makeText('p','idea-detail',pack.narration_script));card.append(script);
+ const scenes=document.createElement('div');scenes.className='episode-section';scenes.append(makeText('h3','','Scene-by-scene production prompts'));(pack.scenes||[]).forEach(scene=>{const item=document.createElement('div');item.className='episode-scene';item.append(makeText('strong','','SCENE '+scene.scene_number+' · '+scene.duration_seconds+' sec'),makeText('p','', 'Narration: '+scene.narration_excerpt),makeText('p','','Visual prompt: '+scene.visual_prompt),makeText('p','','Motion: '+scene.motion_notes),makeText('p','','Sound: '+scene.sound_design));scenes.append(item);});card.append(scenes);
+ const notes=document.createElement('div');notes.className='episode-section';notes.append(makeText('h3','','Production notes'),makeText('p','idea-detail',(pack.production_notes||[]).join('\n')));card.append(notes);
+ card.append(makeText('p','idea-detail','Originality check: '+pack.originality_check));
+ card.append(makeText('p','idea-detail','YouTube description: '+pack.youtube_description));
+ if(status==='awaiting_review'){
+  const note=makeText('p','idea-detail','Review requires owner sign-in in the Video Jobs tab. Your decision will be recorded only; it will not start video generation or publishing.');
+  card.append(note);
+  const actions=document.createElement('div');actions.className='workspace-row';
+  [['Approve package','approved'],['Request changes','changes_requested'],['Reject','rejected']].forEach(([label,decision])=>actions.append(makeWorkspaceButton(label,async()=>{
+   try{const response=await fetch('/api/creative/developments/'+encodeURIComponent(id)+'/decision',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Owner sign-in is required. Open Video Jobs and sign in, then return here.');await loadCreativeWorkspace();}catch(error){alert(error.message);}
+  },decision==='rejected'?'danger':'primary')));
+  card.append(actions);
+ }
+}
+async function loadCreativeWorkspace(){
+ try{
+  const response=await fetch('/api/creative/ideas',{credentials:'same-origin',cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load creative workspace.');
+  creativeIdeas=data.ideas||[];creativeSources=data.research||[];creativeDevelopments=data.developments||[];
+  renderCreativeIdeas();renderResearchSources();
+  creativeDevelopmentsRoot.innerHTML='';
+  for(const item of creativeDevelopments){
+   if(item.status==='awaiting_review'){
+    const detail=await fetch('/api/creative/developments/'+encodeURIComponent(item.id),{credentials:'same-origin',cache:'no-store'});
+    if(detail.ok){const d=await detail.json();renderDevelopmentPackage(item.id,d.development,d.idea_title,item.status);}
+    else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Episode package saved. Sign in through Video Jobs to view private review details.'));
+   }else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Package '+item.id+' · '+item.status.toUpperCase()+' · '+item.created_at));
+  }
+  if(!creativeDevelopments.length)creativeDevelopmentsRoot.append(makeText('div','workspace-empty','No episode packages yet. Choose an idea and ask Bot 001 to develop it.'));
+ }catch(error){creativeIdeasRoot.textContent=error.message;}
+}
+document.getElementById('creativeIdeaForm').addEventListener('submit',async event=>{
+ event.preventDefault();const button=document.getElementById('creativeGenerateButton');const status=document.getElementById('creativeResearchStatus');
+ button.disabled=true;button.textContent='Researching and developing ideas...';status.textContent='Bot 001 is checking available niche research and generating original ideas.';
+ try{
+  const response=await fetch('/api/creative/ideas/generate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({direction:document.getElementById('creativeDirection').value,research_query:document.getElementById('creativeResearchQuery').value})});
+  const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not generate ideas.');
+  status.textContent=data.research?.note||'Idea cycle completed.';creativeSources=data.research?.sources||[];renderResearchSources();await loadCreativeWorkspace();
+ }catch(error){status.textContent=error.message;}
+ finally{button.disabled=false;button.textContent='Ask Bot 001 to find promising ideas';}
 });
-function renderIdeaPreview(){
-  ideaPreview.innerHTML='';
-  pendingIdeas.forEach((idea,index)=>{
-    const card=document.createElement('article');card.className='workspace-card';
-    const title=document.createElement('h2');title.textContent=idea.title;card.append(title);
-    [['Opening hook',idea.hook],['Concept',idea.concept],['Format',idea.format]].forEach(([label,value])=>{const p=document.createElement('p');p.textContent=label+': '+value;card.append(p);});
-    const save=makeWorkspaceButton('Save this idea',()=>{
-      if(savedIdeas.some(item=>item.title===idea.title)){card.append(Object.assign(document.createElement('p'),{textContent:'This idea is already saved.'}));return;}
-      savedIdeas.unshift({...idea,id:Date.now()+'-'+index+'-'+Math.random().toString(36).slice(2),savedAt:new Date().toISOString()});
-      if(saveWorkspaceData(VIDEO_IDEAS_KEY,savedIdeas)){save.textContent='Saved';save.disabled=true;renderSavedIdeas();}
-    },'primary');card.append(save);ideaPreview.append(card);
-  });
+loadCreativeWorkspace();
+const projectMilestones=[
+ {name:'2D AI Factory website',area:'Foundation',state:'complete',detail:'The miniature dark/neon factory world and core navigation are implemented.'},
+ {name:'Bot 001 Manager chat',area:'Command',state:'complete',detail:'The website can send messages to the Workers AI Manager and use saved manager context.'},
+ {name:'Persistent factory data',area:'Infrastructure',state:'complete',detail:'The existing D1-backed project, activity, ideas, and approval data endpoints are available.'},
+ {name:'Autonomous idea generation',area:'Creative intelligence',state:'review',detail:'Scheduled twice-daily brainstorming is coded in PR #2; this branch adds research-aware idea records. Not live until the PR is reviewed, merged, and deployed.'},
+ {name:'YouTube niche research',area:'Research',state:'blocked',detail:'Official YouTube Data API integration is coded. It needs the optional YOUTUBE_API_KEY secret and a runtime test. No paid service is required, but Google quota and API terms apply.'},
+ {name:'Full episode writing and scene planning',area:'Creative production',state:'review',detail:'The branch adds full narration, outline, scene prompts, motion and sound notes, title and thumbnail concepts. Needs live-model testing and owner review.'},
+ {name:'Owner review and approvals',area:'Governance',state:'review',detail:'Owner authentication and the existing approval-gated video queue are coded in the PR. Creative-package review is added here; no production starts from a script approval.'},
+ {name:'Wan 2.1 short-clip generation',area:'Video engine',state:'review',detail:'The fixed Kaggle runner and approval-gated job queue are in the PR. Kaggle must be started manually; it is not an always-on worker.'},
+ {name:'Full 8–10 minute scene generation',area:'Video engine',state:'planned',detail:'Not complete. The current working Wan 2.1 setup produces short clips; a complete multi-scene episode needs orchestration and repeatable scene generation.'},
+ {name:'Narration / voice generation',area:'Audio',state:'planned',detail:'Not connected yet. Must use a free option and be tested for quality and licensing.'},
+ {name:'Music and sound mixing',area:'Audio',state:'planned',detail:'Not connected yet. Use properly licensed or original audio and preserve a $0 workflow.'},
+ {name:'Editing, subtitles and final export',area:'Post-production',state:'planned',detail:'Not complete. Scene assembly, transitions, captions, audio sync, and final MP4 export remain.'},
+ {name:'Automated full-video quality control',area:'Quality',state:'review',detail:'Frame diagnostics and visual inspection are coded in the PR, but full-episode checks and runtime reliability still need testing.'},
+ {name:'YouTube packaging and publishing',area:'Release',state:'planned',detail:'Titles, descriptions and thumbnail concepts can be drafted; channel connection and publishing automation are not implemented.'},
+ {name:'Additional department agents',area:'Factory expansion',state:'planned',detail:'Bot 001 remains the only active agent. Other departments and agents will be added after the core pipeline is reliable.'}
+];
+function renderProjectRoadmap(){
+ const root=document.getElementById('projectRoadmap');if(!root)return;root.innerHTML='';
+ const counts={complete:0,review:0,blocked:0,planned:0};projectMilestones.forEach(m=>counts[m.state]++);
+ const summary=document.getElementById('progressSummary');summary.innerHTML='';
+ [['Working',counts.complete],['In this PR · review',counts.review],['Not yet complete',counts.blocked+counts.planned]].forEach(([label,value])=>{const card=document.createElement('div');card.className='progress-stat';card.append(makeText('strong','',value),makeText('span','',label));summary.append(card);});
+ projectMilestones.forEach(m=>{
+  const card=document.createElement('article');card.className='progress-item';card.append(makeText('h3','',m.name),makeText('span','progress-state',m.area+' · '+m.state.toUpperCase()),makeText('p','',m.detail));
+  const track=document.createElement('div');track.className='progress-track';const fill=document.createElement('div');fill.className='progress-fill';fill.style.width=m.state==='complete'?'100%':m.state==='review'?'65%':m.state==='blocked'?'20%':'0%';track.append(fill);card.append(track);root.append(card);
+ });
 }
-function renderSavedIdeas(){
-  const root=document.getElementById('savedIdeas');root.innerHTML='';
-  if(!savedIdeas.length){const empty=document.createElement('div');empty.className='workspace-empty';empty.textContent='No saved ideas yet. Brainstorm above and save the concepts you like.';root.append(empty);return;}
-  savedIdeas.forEach(idea=>{
-    const card=document.createElement('article');card.className='workspace-card';
-    const title=document.createElement('h2');title.textContent=idea.title;card.append(title);
-    [['Opening hook',idea.hook],['Concept',idea.concept],['Format',idea.format]].forEach(([label,value])=>{const p=document.createElement('p');p.textContent=label+': '+value;card.append(p);});
-    card.append(makeWorkspaceButton('Remove saved idea',()=>{if(confirm('Remove this idea from saved ideas on this device?')){savedIdeas=savedIdeas.filter(item=>item.id!==idea.id);if(saveWorkspaceData(VIDEO_IDEAS_KEY,savedIdeas))renderSavedIdeas();}},'danger'));
-    root.append(card);
-  });
-}
-renderSavedIdeas();
+renderProjectRoadmap();
 
 function renderApprovals(){
   const root=document.getElementById('approvalList');root.innerHTML='';
