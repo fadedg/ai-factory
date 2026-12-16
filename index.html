@@ -397,7 +397,7 @@ function renderResearchSources(){
  creativeSources.slice(0,8).forEach(source=>{
   const card=document.createElement('article');card.className='research-source';
   const link=document.createElement('a');link.href=source.video_url||('https://www.youtube.com/watch?v='+encodeURIComponent(source.video_id));link.target='_blank';link.rel='noopener noreferrer';link.textContent=source.title||'YouTube video';
-  const meta=makeText('p','',safeText(source.channel_title)+' · '+Number(source.view_count||0).toLocaleString()+' views · '+Number(source.like_count||0).toLocaleString()+' likes · '+(source.published_at||''));
+  const meta=makeText('p','',safeText(source.channel_title)+' · '+Number(source.view_count||0).toLocaleString()+' views · '+Number(source.like_count||0).toLocaleString()+' likes · '+Number(source.views_per_day||0).toLocaleString()+' views/day · '+Number(source.like_rate_percent||0)+'% like/view · '+(source.published_at||''));
   card.append(link,meta);root.append(card);
  });
 }
@@ -459,7 +459,7 @@ function renderDevelopmentPackage(id,pack,title,status){
 async function loadCreativeWorkspace(){
  try{
   const response=await fetch('/api/creative/ideas',{credentials:'same-origin',cache:'no-store'});const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not load creative workspace.');
-  creativeIdeas=data.ideas||[];creativeSources=data.research||[];creativeDevelopments=data.developments||[];
+  creativeIdeas=data.ideas||[];creativeSources=data.research||[];creativeDevelopments=data.developments||[];\n  const researchStatus=document.getElementById('creativeResearchStatus');if(researchStatus&&!researchStatus.textContent)researchStatus.textContent=data.youtube_research_configured?'YouTube Data API research is configured. Source metrics are public snapshots, not retention or click-through data.':'YouTube research is not configured yet. Bot 001 can still generate ideas, but they will be labelled not research-backed.';
   renderCreativeIdeas();renderResearchSources();
   creativeDevelopmentsRoot.innerHTML='';
   for(const item of creativeDevelopments){
@@ -472,7 +472,7 @@ async function loadCreativeWorkspace(){
   if(!creativeDevelopments.length)creativeDevelopmentsRoot.append(makeText('div','workspace-empty','No episode packages yet. Choose an idea and ask Bot 001 to develop it.'));
  }catch(error){creativeIdeasRoot.textContent=error.message;}
 }
-document.getElementById('creativeIdeaForm').addEventListener('submit',async event=>{
+document.getElementById('refreshCreativeButton').addEventListener('click',()=>loadCreativeWorkspace());\ndocument.getElementById('creativeIdeaForm').addEventListener('submit',async event=>{
  event.preventDefault();const button=document.getElementById('creativeGenerateButton');const status=document.getElementById('creativeResearchStatus');
  button.disabled=true;button.textContent='Researching and developing ideas...';status.textContent='Bot 001 is checking available niche research and generating original ideas.';
  try{
