@@ -25,7 +25,7 @@
   };
   dialog.querySelector(".factory-room-close").addEventListener("click",close);
   dialog.addEventListener("click",event=>{if(event.target===dialog)close();});
-  dialog.addEventListener("cancel",()=>{managerChatOpen=false;if(managerLayout&&managerPlaceholder?.parentNode)managerPlaceholder.before(managerLayout);updateDock();});
+  dialog.addEventListener("cancel",()=>{managerChatOpen=false;if(managerLayout&&managerPlaceholder?.parentNode)managerPlaceholder.before(managerLayout);});
 
   const managerLayout = document.querySelector("#manager .manager-layout");
   const managerPlaceholder = document.createElement("div");
@@ -43,7 +43,7 @@
     body.append(intro);
     if (managerLayout) body.append(managerLayout);
     if (!dialog.open) dialog.showModal();
-    updateDock();
+    
     const input = document.getElementById("chatInput");
     if (input) setTimeout(()=>input.focus(),80);
   }
