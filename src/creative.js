@@ -1,7 +1,7 @@
 import { isOwnerAuthenticated } from "./owner-auth.js";
 
 // Creative workflow: optional YouTube Data API research, original idea generation,
-// full episode development, and owner-only review decisions. No publishing or
+// short-form Shorts development, and owner-only review decisions. No publishing or
 // production job is launched by this module.
 
 const json = (data, status = 200) => new Response(JSON.stringify(data), {
@@ -312,7 +312,7 @@ export async function handleCreative(request, env) {
       await env.DB.batch([
         env.DB.prepare("INSERT INTO idea_developments (id, idea_id, development, status) VALUES (?, ?, ?, 'awaiting_review')").bind(id, idea.id, JSON.stringify(development)),
         env.DB.prepare("UPDATE creative_ideas SET status = 'developed' WHERE id = ?").bind(idea.id),
-        env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), "idea_developed", "Bot 001 developed an idea into a full episode package for owner review.", JSON.stringify({ idea_id: idea.id, development_id: id, scenes: development.scenes.length }))
+        env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), "idea_developed", "Bot 001 developed an idea into a YouTube Shorts package for owner review.", JSON.stringify({ idea_id: idea.id, development_id: id, scenes: development.scenes.length }))
       ]);
       return json({ ok: true, development_id: id, idea_id: idea.id, status: "awaiting_review", development });
     } catch (error) {
