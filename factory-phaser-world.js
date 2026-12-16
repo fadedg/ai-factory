@@ -7,301 +7,466 @@
   const mount = document.createElement("div");
   mount.id = "phaserFactoryWorld";
   mount.setAttribute("role", "application");
-  mount.setAttribute("aria-label", "Interactive top-down pixel-art AI factory map. Tap a room to inspect it.");
+  mount.setAttribute("aria-label", "Interactive top-down 2D futuristic AI command vessel. Tap a department to inspect it.");
   oldWorld.after(mount);
   oldWorld.hidden = true;
 
   const loadPhaser = () => {
     if (window.Phaser) return Promise.resolve();
-    return new Promise((resolve,reject) => {
-      const script=document.createElement("script");
-      script.src="https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js";
-      script.onload=resolve;
-      script.onerror=()=>reject(new Error("The 2D game engine could not be loaded."));
+    return new Promise((resolve, reject) => {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/phaser@3.90.0/dist/phaser.min.js";
+      script.onload = resolve;
+      script.onerror = () => reject(new Error("The 2D game engine could not be loaded."));
       document.head.append(script);
     });
   };
 
-  // Six larger destination rooms retain the four-level department structure.
-  const selectedRooms = [0,3,4,6,7,9];
+  const selectedRooms = [0, 3, 4, 6, 7, 9];
   const roomData = selectedRooms.filter(index => sourceRooms[index]).map(index => {
     const button = sourceRooms[index];
     const departmentIndex = index === 0 ? 0 : index <= 5 ? 1 : index <= 8 ? 2 : 3;
     return {
-      title:button.dataset.title || "Factory room",
-      description:button.dataset.desc || "",
-      code:button.querySelector(".code")?.textContent || "",
-      department:["COMMAND","INTELLIGENCE","PRODUCTION","INFRASTRUCTURE"][departmentIndex],
-      connected:index===0,
-      color:["#b87843","#4d91aa","#829a4d","#9364ad"][departmentIndex],
+      title: button.dataset.title || "Factory compartment",
+      description: button.dataset.desc || "",
+      code: button.querySelector(".code")?.textContent || "",
+      department: ["COMMAND", "INTELLIGENCE", "PRODUCTION", "INFRASTRUCTURE"][departmentIndex],
+      connected: index === 0,
       index
     };
   });
 
-  function startWorld(){
-    const Phaser=window.Phaser;
-    const W=900,H=1300, roomW=390,roomH=330;
-    const positions=roomData.map((_,i)=>({x:35+(i%2)*435,y:38+Math.floor(i/2)*410}));
-    const palette=[
-      {floor:0x34302b,wall:0x75523b,trim:0xe3a45e,light:0xffbd68},
-      {floor:0x243640,wall:0x467c8e,trim:0x74d8e8,light:0x76e6f2},
-      {floor:0x303426,wall:0x697b43,trim:0xb2cb73,light:0xb5e17d},
-      {floor:0x2b2638,wall:0x795a91,trim:0xc08be6,light:0xd2a2ff}
+  function startWorld() {
+    const Phaser = window.Phaser;
+    const W = 900, H = 1380;
+    const layouts = [
+      { x: 260, y: 135, w: 380, h: 215, type: "bridge" },
+      { x: 82, y: 405, w: 335, h: 235, type: "lab" },
+      { x: 483, y: 405, w: 335, h: 235, type: "observatory" },
+      { x: 82, y: 710, w: 335, h: 235, type: "animation" },
+      { x: 483, y: 710, w: 335, h: 235, type: "studio" },
+      { x: 260, y: 1015, w: 380, h: 235, type: "reactor" }
+    ];
+    const palette = [
+      { floor: 0x182c3b, wall: 0x456b83, trim: 0x65e6f2, light: 0x8af8ff },
+      { floor: 0x172b37, wall: 0x315d76, trim: 0x58cfe6, light: 0x83edff },
+      { floor: 0x20243b, wall: 0x514c87, trim: 0xa28bff, light: 0xc1aaff },
+      { floor: 0x1c2639, wall: 0x3c6487, trim: 0x69c9ff, light: 0x91e6ff }
     ];
 
-    class FactoryScene extends Phaser.Scene{
-      constructor(){super("FactoryWorld");}
-      create(){
-        this.cameras.main.setBackgroundColor("#09080c");
-        const bg=this.add.graphics();
-        bg.fillStyle(0x0b090d,1).fillRect(0,0,W,H);
-        // Walkways connect every room and all four department levels.
-        bg.fillStyle(0x171318,1);
-        bg.fillRect(18,385,W-36,38);bg.fillRect(18,795,W-36,38);
-        bg.fillRect(430,20,40,H-40);
-        bg.lineStyle(2,0x5b4438,.65);
-        [404,814].forEach(y=>{bg.lineBetween(20,y+19,W-20,y+19);});
-        bg.lineBetween(450,20,450,H-20);
-        // Corridor floor lights and doorway connections.
-        [404,814].forEach(y=>{for(let x=48;x<W-30;x+=42){bg.fillStyle(0x986d4c,.75).fillRect(x,y+16,12,4);}});
-        for(let y=60;y<H-40;y+=42){bg.fillStyle(0x986d4c,.65).fillRect(448,y,4,12);}
-        roomData.forEach((room,i)=>this.drawRoom(room,palette[room.index===0?0:room.index<=5?1:room.index<=8?2:3],positions[i]));
-        this.drawStairwells();
-        this.drawManagerBot(positions[0].x+130,positions[0].y+190);
-        this.add.text(22,8,"AI FACTORY  /  CENTRAL OPERATIONS COMPLEX",{fontFamily:"monospace",fontSize:"13px",color:"#e4c49f",letterSpacing:2}).setDepth(20);
-        this.add.text(22,H-25,"TAP ANY ROOM TO INSPECT  ·  ONE AGENT CONNECTED",{fontFamily:"monospace",fontSize:"10px",color:"#a99686",letterSpacing:1}).setDepth(20);
-      }
-      drawRoom(room,pal,iPos){
-        const x=iPos.x,y=iPos.y,g=this.add.graphics();
-        // Exterior shadow, thick wall frame, inner floor.
-        g.fillStyle(0x000000,.55).fillRoundedRect(x+5,y+7,roomW,roomH,4);
-        g.fillStyle(pal.wall,1).fillRect(x,y,roomW,roomH);
-        g.fillStyle(0x161319,1).fillRect(x+7,y+7,roomW-14,roomH-14);
-        g.fillStyle(pal.floor,1).fillRect(x+12,y+12,roomW-24,roomH-24);
-        // Richer hand-laid floor: checker tiles, grout, inset metal strips and scattered wear.
-        for(let ty=y+14;ty<y+roomH-15;ty+=18){
-          for(let tx=x+14;tx<x+roomW-15;tx+=18){
-            const checker=((Math.floor((tx-x)/18)+Math.floor((ty-y)/18))%2);
-            g.fillStyle(checker?0xaaa08a:0x15151b,checker?.075:.16).fillRect(tx,ty,16,16);
-            g.lineStyle(1,0x090a0d,.48).strokeRect(tx,ty,16,16);
-            if((Math.floor(tx/18)*7+Math.floor(ty/18)*11)%13===0){
-              g.fillStyle(pal.trim,.22).fillRect(tx+4,ty+4,2,2);
-            }
-          }
-        }
-        // Inset perimeter skirting and floor guide lines.
-        g.fillStyle(0x08090c,.65).fillRect(x+14,y+49,roomW-28,3);
-        g.fillStyle(pal.trim,.26).fillRect(x+14,y+52,roomW-28,2);
-        g.fillStyle(0x08090c,.55).fillRect(x+14,y+roomH-15,roomW-28,3);
-        for(let n=0;n<5;n++){
-          g.fillStyle(pal.trim,.23).fillRect(x+30+n*18,y+roomH-20,9,2);
-        }
-        // Outer metal trim and corner rivets.
-        g.lineStyle(3,pal.trim,1).strokeRect(x+3,y+3,roomW-6,roomH-6);
-        [[12,12],[roomW-12,12],[12,roomH-12],[roomW-12,roomH-12]].forEach(([dx,dy])=>{
-          g.fillStyle(0xe7c08c,1).fillCircle(x+dx,y+dy,2);
+    class FactoryScene extends Phaser.Scene {
+      constructor() { super("FactoryVessel"); }
+
+      create() {
+        this.cameras.main.setBackgroundColor("#050912");
+        this.drawSpace();
+        this.drawVessel();
+        this.drawDeckSystems();
+        roomData.forEach((room, i) => {
+          const layout = layouts[i];
+          const pal = palette[room.index === 0 ? 0 : room.index <= 5 ? 1 : room.index <= 8 ? 2 : 3];
+          this.drawCompartment(room, pal, layout);
         });
-        // Doorway threshold and floor path.
-        g.fillStyle(0x100e12,1).fillRect(x+roomW/2-24,y+roomH-9,48,11);
-        g.fillStyle(pal.trim,.8).fillRect(x+roomW/2-18,y+roomH-7,36,3);
-        // Room-specific layouts: larger, layered workspaces with dedicated furniture.
-        const cx=x+roomW/2, cy=y+roomH/2;
-        // Wall-mounted windows, conduit, warning stripes and ceiling light pools.
-        this.drawWindow(g,cx,y+58,pal);
-        this.drawWallPipes(g,x,y,roomW,roomH,pal);
-        this.drawShelf(g,x+65,y+80,pal);
-        this.drawShelf(g,x+roomW-65,y+80,pal);
-        this.drawPlant(g,x+35,y+62);this.drawPlant(g,x+roomW-35,y+62);
-        this.drawPlant(g,x+35,y+roomH-55);this.drawPlant(g,x+roomW-35,y+roomH-55);
-        this.drawFloorLamp(g,x+27,y+125,pal);this.drawFloorLamp(g,x+roomW-27,y+125,pal);
-        this.drawCrate(g,x+55,y+roomH-95,pal);
-        this.drawCrate(g,x+roomW-55,y+roomH-95,pal);
-        if(room.index===0){
-          this.drawReactor(g,cx,cy-8,pal);
-          this.drawWorkstation(g,cx-112,y+135,pal);this.drawWorkstation(g,cx+112,y+135,pal);
-          this.drawConsole(g,cx-112,y+roomH-105,pal);this.drawConsole(g,cx+112,y+roomH-105,pal);
-          this.drawShelf(g,cx,y+roomH-55,pal);
-        }else if(room.index===3||room.index===4){
-          this.drawWorkstation(g,cx-112,y+135,pal);this.drawWorkstation(g,cx+112,y+135,pal);
-          this.drawConsole(g,cx-112,y+roomH-105,pal);this.drawConsole(g,cx+112,y+roomH-105,pal);
-          this.drawTable(g,cx,cy,pal);
-        }else if(room.index===6||room.index===7){
-          this.drawWorkstation(g,cx-112,y+135,pal);this.drawWorkstation(g,cx+112,y+135,pal);
-          this.drawConsole(g,cx-112,y+roomH-105,pal);this.drawConsole(g,cx+112,y+roomH-105,pal);
-          this.drawTable(g,cx,cy,pal);
-        }else{
-          this.drawServerRack(g,cx-110,cy,pal);this.drawServerRack(g,cx,cy,pal);this.drawServerRack(g,cx+110,cy,pal);
-          this.drawConsole(g,cx,y+roomH-85,pal);
-          this.drawShelf(g,cx,y+80,pal);
-        }
-        // Label panel.
-        g.fillStyle(0x100d11,.94).fillRoundedRect(x+12,y+12,roomW-24,35,3);
-        this.add.text(x+20,y+19,room.code,{fontFamily:"monospace",fontSize:"11px",color:"#e0b57e",letterSpacing:1}).setDepth(5);
-        const short=room.title.toUpperCase().replace("HEADQUARTERS","HQ").replace("VIDEO PRODUCTION STUDIO","VIDEO STUDIO").replace("OPERATIONS & APPROVAL ROOM","OPERATIONS").replace("PLANNING OBSERVATORY","PLANNING").replace("ENGINEERING WORKSHOP","ENGINEERING").replace("ANIMATION WORKSHOP","ANIMATION").replace("QUALITY CONTROL","QUALITY CONTROL").replace("POWER & NETWORK","POWER / NET").replace("DATA PROCESSING","DATA").replace("DEVELOPMENT LAB","DEV LAB").replace("RESEARCH CENTER","RESEARCH");
-        this.add.text(x+20,y+roomH-58,short,{fontFamily:"monospace",fontSize:"12px",fontStyle:"bold",color:"#f2e7d9",letterSpacing:1}).setDepth(5);
-        this.add.text(x+20,y+roomH-36,room.connected?"BOT 001 · ONLINE":"DEPARTMENT · PLANNED",{fontFamily:"monospace",fontSize:"8px",color:room.connected?"#83e9c2":"#b9a99b"}).setDepth(5);
-        // Small glowing status lamp.
-        const lamp=this.add.circle(x+roomW-20,y+25,4,room.connected?0x73f0bf:pal.light,1).setDepth(6);
-        if(room.connected)this.tweens.add({targets:lamp,alpha:.35,duration:950,yoyo:true,repeat:-1});
-        const zone=this.add.zone(x+roomW/2,y+roomH/2,roomW,roomH).setInteractive({useHandCursor:true}).setDepth(10);
-        zone.on("pointerdown",()=>{if(window.openFactoryRoom)window.openFactoryRoom(room.index);});
-        zone.on("pointerover",()=>{g.lineStyle(3,0xffd69a,1).strokeRect(x+2,y+2,roomW-4,roomH-4);});
-        zone.on("pointerout",()=>{g.lineStyle(3,pal.trim,1).strokeRect(x+3,y+3,roomW-6,roomH-6);});
-      }
-      drawReactor(g,cx,cy,pal){
-        g.fillStyle(0x171116,1).fillCircle(cx,cy,55);
-        g.lineStyle(4,pal.trim,1).strokeCircle(cx,cy,48);
-        g.lineStyle(2,0xffd18a,.8).strokeCircle(cx,cy,38);
-        g.fillStyle(0x6b3b1d,1).fillCircle(cx,cy,28);
-        g.fillStyle(0xff9d37,1).fillCircle(cx,cy,20);
-        g.fillStyle(0xffdf86,1).fillCircle(cx,cy,10);
-        
-      }
-      drawWindow(g,cx,cy,pal){
-        g.fillStyle(0x11131b,1).fillRect(cx-48,cy-13,96,28);
-        g.fillStyle(0x27485b,1).fillRect(cx-44,cy-9,88,20);
-        g.fillStyle(pal.light,.18).fillRect(cx-41,cy-6,82,14);
-        g.lineStyle(2,pal.trim,.85).strokeRect(cx-48,cy-13,96,28);
-        g.lineStyle(2,0x8bbac7,.65).lineBetween(cx,cy-10,cx,cy+12);
-        g.lineStyle(2,0x8bbac7,.65).lineBetween(cx-43,cy,cx+43,cy);
-        g.fillStyle(0xe9f6f5,.35).fillRect(cx-36,cy-5,20,2);
-      }
-      drawWallPipes(g,x,y,w,h,pal){
-        g.fillStyle(0x11151b,1).fillRect(x+18,y+52,5,h-90);
-        g.fillStyle(pal.trim,.55).fillRect(x+20,y+52,2,h-90);
-        g.fillStyle(0x11151b,1).fillRect(x+w-23,y+52,5,h-90);
-        g.fillStyle(pal.trim,.42).fillRect(x+w-22,y+52,2,h-90);
-        [y+92,y+185,y+h-72].forEach(py=>{
-          g.fillStyle(0x0b0d12,1).fillRect(x+14,py,w-28,5);
-          g.fillStyle(pal.trim,.38).fillRect(x+14,py+1,w-28,1);
-        });
-      }
-      drawFloorLamp(g,x,y,pal){
-        g.fillStyle(0x101116,.9).fillEllipse(x,y+12,22,8);
-        g.fillStyle(0x30343a,1).fillRect(x-5,y-9,10,19);
-        g.fillStyle(pal.trim,1).fillRect(x-8,y-14,16,7);
-        g.fillStyle(pal.light,.28).fillCircle(x,y-10,15);
-        g.fillStyle(pal.light,.85).fillRect(x-3,y-12,6,3);
-      }
-      drawCrate(g,x,y,pal){
-        g.fillStyle(0x111218,.7).fillRect(x-18,y-12,38,29);
-        g.fillStyle(0x6d5038,1).fillRect(x-20,y-15,38,27);
-        g.lineStyle(2,0x9b7950,1).strokeRect(x-20,y-15,38,27);
-        g.lineStyle(2,0x3a2d24,1).lineBetween(x-17,y-12,x+15,y+8);
-        g.lineStyle(2,0x3a2d24,1).lineBetween(x+15,y-12,x-17,y+8);
-        g.fillStyle(pal.trim,.8).fillRect(x-4,y-14,6,24);
-      }
-      drawWorkstation(g,cx,cy,pal){
-        this.drawDesk(g,cx,cy,pal);
-        // Chair, footrest, keyboard, mouse and desk-side drawers.
-        g.fillStyle(0x11151b,1).fillRoundedRect(cx-13,cy+31,26,18,4);
-        g.fillStyle(0x527181,1).fillRoundedRect(cx-11,cy+29,22,12,3);
-        g.fillStyle(0x263640,1).fillRect(cx-3,cy+40,6,8);
-        g.fillStyle(0x61727a,1).fillRect(cx-13,cy+47,26,3);
-        g.fillStyle(0x1a242b,1).fillRect(cx-12,cy-18,25,5);
-        for(let k=0;k<5;k++)g.fillStyle(0x8bbac7,.7).fillRect(cx-10+k*4,cy-17,2,2);
-        g.fillStyle(0x9ce9e8,.8).fillCircle(cx+20,cy-15,2);
-        g.fillStyle(0x543e30,1).fillRect(cx+31,cy-15,7,38);
-        g.fillStyle(0x92704e,1).fillRect(cx+31,cy-15,7,4);
-        // Cable run under desk.
-        g.lineStyle(2,0x111c23,.95).lineBetween(cx-25,cy+22,cx-25,cy+39);
-        g.lineStyle(2,0x111c23,.95).lineBetween(cx-25,cy+39,cx+2,cy+39);
-      }
-      drawShelf(g,cx,cy,pal){
-        g.fillStyle(0x151216,1).fillRect(cx-45,cy-9,90,25);
-        g.fillStyle(0x8b6847,1).fillRect(cx-48,cy-13,96,6);
-        for(let n=0;n<5;n++){
-          g.fillStyle([0x9b7149,0x557d78,0x7f8f4f,0x8b6b9d,0xb18a5d][n],1).fillRect(cx-38+n*17,cy-7,11,14);
-          g.fillStyle(0xd9c49c,.55).fillRect(cx-37+n*17,cy-6,2,10);
-        }
-        g.fillStyle(0x5c4635,1).fillRect(cx-44,cy+16,4,7);
-        g.fillStyle(0x5c4635,1).fillRect(cx+40,cy+16,4,7);
+        this.drawWalkways();
+        this.drawHolographicCore();
+        this.drawManagerBot(450, 250);
+        this.drawHud();
       }
 
-      drawTable(g,cx,cy,pal){
-        g.fillStyle(0x17151a,1).fillRoundedRect(cx-47,cy-28,94,56,5);
-        g.fillStyle(0x76543a,1).fillRect(cx-50,cy-31,100,7);
-        g.fillStyle(0x344d5b,1).fillRect(cx-24,cy-17,48,27);
-        g.fillStyle(pal.light,1).fillRect(cx-16,cy-10,32,3);
-        g.fillStyle(0x4d3b2d,1).fillRect(cx-37,cy+27,7,12);
-        g.fillStyle(0x4d3b2d,1).fillRect(cx+30,cy+27,7,12);
-      }
-      drawDesk(g,cx,cy,pal){
-        g.fillStyle(0x101116,1).fillRoundedRect(cx-36,cy-23,72,48,3);
-        g.fillStyle(0x78583e,1).fillRect(cx-39,cy-27,78,8);
-        g.fillStyle(0x31566a,1).fillRect(cx-19,cy-48,38,24);
-        g.fillStyle(0x79e6ec,1).fillRect(cx-14,cy-43,28,14);
-        g.fillStyle(0x1a2730,1).fillRect(cx-12,cy-41,24,10);
-        g.fillStyle(0x9fdfe1,.8).fillRect(cx-15,cy+25,30,4);
-      }
-      drawConsole(g,cx,cy,pal){
-        g.fillStyle(0x11151b,1).fillRoundedRect(cx-31,cy-22,62,43,3);
-        g.fillStyle(0x456b7d,1).fillRect(cx-28,cy-19,56,29);
-        g.fillStyle(0x101b24,1).fillRect(cx-23,cy-15,46,20);
-        g.fillStyle(pal.light,1).fillRect(cx-18,cy-10,5,3);
-        g.fillStyle(pal.light,1).fillRect(cx-9,cy-10,5,3);
-        g.fillStyle(pal.light,1).fillRect(cx,cy-10,5,3);
-        g.fillStyle(0x6e9cac,1).fillRect(cx-7,cy+22,14,5);
-      }
-      drawServerRack(g,cx,cy,pal){
-        g.fillStyle(0x111820,1).fillRoundedRect(cx-23,cy-43,46,86,3);
-        g.fillStyle(0x365466,1).fillRect(cx-18,cy-37,36,74);
-        for(let n=0;n<4;n++){
-          g.fillStyle(0x0d1720,1).fillRect(cx-14,cy-31+n*17,28,12);
-          g.fillStyle(n%2?0x66c9d0:0x83e8ba,1).fillRect(cx-10,cy-27+n*17,4,4);
-          g.fillStyle(0x7b9baa,1).fillRect(cx-3,cy-26+n*17,18,2);
+      drawSpace() {
+        const g = this.add.graphics();
+        g.fillStyle(0x050912, 1).fillRect(0, 0, W, H);
+        for (let i = 0; i < 170; i++) {
+          const x = (i * 137) % W;
+          const y = (i * 239) % H;
+          const r = i % 9 === 0 ? 2 : 1;
+          g.fillStyle(i % 4 === 0 ? 0x70dff5 : 0x7587ad, i % 5 === 0 ? 0.7 : 0.28).fillCircle(x, y, r);
         }
+        g.fillStyle(0x17334b, 0.16).fillCircle(450, 700, 430);
       }
-      drawPlant(g,x,y){
-        g.fillStyle(0x463b2b,1).fillRect(x-10,y+8,20,12);
-        g.fillStyle(0x557c43,1).fillRect(x-7,y-4,7,13);
-        g.fillStyle(0x75a85b,1).fillRect(x+1,y-9,8,14);
-        g.fillStyle(0x3e7149,1).fillRect(x-2,y-14,7,9);
-      }
-      drawStairwells(){
-        const g=this.add.graphics();
-        [404,814].forEach(y=>{
-          g.fillStyle(0x2b2524,1).fillRect(428,y-12,44,24);
-          for(let n=0;n<6;n++){g.fillStyle(n%2?0x87694f:0x554335,1).fillRect(431+n*7,y-10,5,20);}
-          g.lineStyle(1,0xd6a36e,.7).strokeRect(428,y-12,44,24);
+
+      drawVessel() {
+        const g = this.add.graphics();
+        const hull = [
+          new Phaser.Math.Vector2(450, 28), new Phaser.Math.Vector2(590, 100),
+          new Phaser.Math.Vector2(720, 225), new Phaser.Math.Vector2(825, 410),
+          new Phaser.Math.Vector2(852, 860), new Phaser.Math.Vector2(760, 1120),
+          new Phaser.Math.Vector2(610, 1270), new Phaser.Math.Vector2(450, 1348),
+          new Phaser.Math.Vector2(290, 1270), new Phaser.Math.Vector2(140, 1120),
+          new Phaser.Math.Vector2(48, 860), new Phaser.Math.Vector2(75, 410),
+          new Phaser.Math.Vector2(180, 225), new Phaser.Math.Vector2(310, 100)
+        ];
+        g.fillStyle(0x101c2a, 1).fillPoints(hull, true);
+        g.lineStyle(9, 0x263e55, 1).strokePoints(hull, true);
+        g.lineStyle(3, 0x55cde5, 0.9).strokePoints(hull, true);
+        const inner = hull.map(p => new Phaser.Math.Vector2(450 + (p.x - 450) * 0.94, 688 + (p.y - 688) * 0.94));
+        g.lineStyle(2, 0x8b9fb8, 0.35).strokePoints(inner, true);
+
+        // Forward command prow and armored side plating.
+        g.fillStyle(0x1a2b3c, 1).fillPoints([
+          new Phaser.Math.Vector2(450, 48), new Phaser.Math.Vector2(565, 116),
+          new Phaser.Math.Vector2(510, 148), new Phaser.Math.Vector2(390, 148),
+          new Phaser.Math.Vector2(335, 116)
+        ], true);
+        g.lineStyle(3, 0x72e9f3, 0.9).strokePoints([
+          new Phaser.Math.Vector2(450, 48), new Phaser.Math.Vector2(565, 116),
+          new Phaser.Math.Vector2(510, 148), new Phaser.Math.Vector2(390, 148),
+          new Phaser.Math.Vector2(335, 116)
+        ], true);
+
+        // Twin engine nacelles, exhaust glow and rear stabilizers.
+        [170, 730].forEach((x, i) => {
+          g.fillStyle(0x101c2a, 1).fillRoundedRect(x - 40, 1130, 80, 175, 24);
+          g.lineStyle(4, 0x436d8a, 1).strokeRoundedRect(x - 40, 1130, 80, 175, 24);
+          g.fillStyle(0x173e58, 1).fillRoundedRect(x - 25, 1150, 50, 125, 16);
+          g.fillStyle(0x46d8ef, 0.18).fillEllipse(x, 1305, 74, 100);
+          g.fillStyle(0x6beeff, 0.8).fillEllipse(x, 1280, 28, 48);
+          g.fillStyle(0xb4faff, 0.9).fillEllipse(x, 1270, 10, 26);
+          g.lineStyle(2, 0x6beeff, 0.65).lineBetween(x - 20, 1160, x - 20, 1250);
+          g.lineStyle(2, 0x6beeff, 0.65).lineBetween(x + 20, 1160, x + 20, 1250);
+        });
+
+        // Wing hardpoints and external sensor arrays.
+        [-1, 1].forEach(side => {
+          const x = side < 0 ? 74 : 826;
+          g.fillStyle(0x1b2c3d, 1).fillRoundedRect(x - 22, 530, 44, 270, 12);
+          g.lineStyle(2, 0x4a7792, 1).strokeRoundedRect(x - 22, 530, 44, 270, 12);
+          for (let y = 555; y < 780; y += 36) {
+            g.fillStyle(0x5bdcf0, 0.75).fillRect(x - 13, y, 26, 3);
+          }
+          g.fillStyle(0x8ef5ff, 0.75).fillCircle(x, 510, 7);
+        });
+
+        // Hull panel seams and illuminated navigation strips.
+        g.lineStyle(2, 0x52728b, 0.55);
+        [[115,300,225,210],[785,300,675,210],[80,900,205,1050],[820,900,695,1050]].forEach(a => g.lineBetween(...a));
+        g.lineStyle(3, 0x4dd9ef, 0.65);
+        g.lineBetween(450, 75, 450, 125);
+        g.lineBetween(450, 1260, 450, 1320);
+        [300, 650, 1000].forEach(y => {
+          g.fillStyle(0x62e9f5, 0.7).fillRect(95, y, 16, 4);
+          g.fillStyle(0x62e9f5, 0.7).fillRect(789, y, 16, 4);
         });
       }
-      drawManagerBot(x,y){
-        const bot=this.add.container(x,y);
-        const shadow=this.add.ellipse(0,16,42,12,0x000000,.45);
-        const body=this.add.graphics();
-        body.fillStyle(0x5c8594,1).fillRoundedRect(-15,-13,30,27,6);
-        body.fillStyle(0xd8f3f7,1).fillRoundedRect(-13,-25,26,25,7);
-        body.fillStyle(0x10232d,1).fillRoundedRect(-10,-20,20,13,4);
-        body.fillStyle(0x5ff0f0,1).fillRect(-6,-16,4,4);body.fillStyle(0x5ff0f0,1).fillRect(3,-16,4,4);
-        body.fillStyle(0x8ab4c2,1).fillRect(-11,11,7,7);body.fillStyle(0x8ab4c2,1).fillRect(4,11,7,7);
-        body.lineStyle(2,0x70e7ef,1).lineBetween(0,-25,0,-36);
-        body.fillStyle(0x70e7ef,1).fillCircle(0,-38,3);
-        bot.add([shadow,body]).setDepth(12);
-        this.tweens.add({targets:bot,x:{from:x-22,to:x+22},duration:4200,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
-        this.tweens.add({targets:bot,y:y-4,duration:520,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
-        this.tweens.add({targets:body,angle:3,duration:1100,yoyo:true,repeat:-1,ease:"Sine.easeInOut"});
+
+      drawDeckSystems() {
+        const g = this.add.graphics();
+        // Structural ribs follow the outer hull, giving the vessel depth and scale.
+        [0, 1, 2, 3, 4].forEach(n => {
+          const y = 300 + n * 190;
+          g.lineStyle(2, 0x47627a, 0.24);
+          g.lineBetween(120, y, 780, y);
+          g.fillStyle(0x192b3c, 1).fillRect(115, y - 5, 20, 10);
+          g.fillStyle(0x192b3c, 1).fillRect(765, y - 5, 20, 10);
+        });
+        // Side service corridors, conduits and maintenance access panels.
+        [120, 780].forEach(x => {
+          g.fillStyle(0x0a1420, 0.9).fillRoundedRect(x - 16, 360, 32, 620, 8);
+          g.lineStyle(2, 0x3b7790, 0.7).strokeRoundedRect(x - 16, 360, 32, 620, 8);
+          for (let y = 385; y < 960; y += 28) {
+            g.fillStyle(0x50cde3, 0.48).fillRect(x - 5, y, 10, 3);
+          }
+        });
+        // Floor markings and airlock symbols.
+        [380, 675, 980].forEach(y => {
+          g.fillStyle(0x0a1420, 1).fillRoundedRect(398, y, 104, 24, 8);
+          g.lineStyle(2, 0x55cfe7, 0.7).strokeRoundedRect(398, y, 104, 24, 8);
+          g.fillStyle(0x8ef5ff, 0.75).fillRect(432, y + 9, 36, 3);
+        });
+      }
+
+      drawCompartment(room, pal, layout) {
+        const { x, y, w, h, type } = layout;
+        const g = this.add.graphics();
+        const chamfer = 18;
+        const points = [
+          new Phaser.Math.Vector2(x + chamfer, y),
+          new Phaser.Math.Vector2(x + w - chamfer, y),
+          new Phaser.Math.Vector2(x + w, y + chamfer),
+          new Phaser.Math.Vector2(x + w, y + h - chamfer),
+          new Phaser.Math.Vector2(x + w - chamfer, y + h),
+          new Phaser.Math.Vector2(x + chamfer, y + h),
+          new Phaser.Math.Vector2(x, y + h - chamfer),
+          new Phaser.Math.Vector2(x, y + chamfer)
+        ];
+        g.fillStyle(0x030811, 0.65).fillRoundedRect(x + 7, y + 9, w, h, 16);
+        g.fillStyle(0x0d1b29, 1).fillPoints(points, true);
+        g.lineStyle(5, pal.wall, 1).strokePoints(points, true);
+        g.lineStyle(2, pal.trim, 0.95).strokePoints(points, true);
+        g.fillStyle(pal.floor, 1).fillRoundedRect(x + 9, y + 9, w - 18, h - 18, 12);
+
+        // Metallic deck plating, inset seams, bolts and luminous floor tracks.
+        for (let ty = y + 20; ty < y + h - 20; ty += 24) {
+          for (let tx = x + 18; tx < x + w - 18; tx += 24) {
+            const alternate = ((Math.floor((tx - x) / 24) + Math.floor((ty - y) / 24)) % 2) === 0;
+            g.fillStyle(alternate ? 0x8ab5c8 : 0x06111c, alternate ? 0.07 : 0.19).fillRect(tx, ty, 21, 21);
+            g.lineStyle(1, 0x07101a, 0.55).strokeRect(tx, ty, 21, 21);
+          }
+        }
+        g.fillStyle(pal.trim, 0.22).fillRect(x + 17, y + 47, w - 34, 2);
+        g.fillStyle(pal.trim, 0.17).fillRect(x + 17, y + h - 22, w - 34, 2);
+        [[x+15,y+15],[x+w-15,y+15],[x+15,y+h-15],[x+w-15,y+h-15]].forEach(([bx,by]) => {
+          g.fillStyle(0xb9d7e8, 0.9).fillCircle(bx, by, 2);
+        });
+
+        // Panoramic viewport, overhead light bars and wall conduits.
+        g.fillStyle(0x07121f, 1).fillRoundedRect(x + w / 2 - 58, y + 12, 116, 20, 6);
+        g.fillStyle(0x1c526b, 1).fillRoundedRect(x + w / 2 - 53, y + 16, 106, 12, 4);
+        g.fillStyle(0x8cf2ff, 0.22).fillRect(x + w / 2 - 48, y + 19, 96, 2);
+        g.lineStyle(2, pal.trim, 0.8).strokeRoundedRect(x + w / 2 - 58, y + 12, 116, 20, 6);
+        g.fillStyle(pal.light, 0.24).fillRect(x + 24, y + 55, w - 48, 3);
+        g.fillStyle(pal.trim, 0.18).fillRect(x + 24, y + h - 42, w - 48, 2);
+
+        // Department-specific equipment layouts.
+        if (type === "bridge") {
+          this.drawCommandConsole(g, x + w / 2, y + 115, pal);
+          this.drawPilotStations(g, x + 82, y + 132, pal);
+          this.drawPilotStations(g, x + w - 82, y + 132, pal);
+          this.drawScreenBank(g, x + w / 2, y + 64, pal, 5);
+        } else if (type === "lab" || type === "observatory") {
+          this.drawResearchTable(g, x + w / 2, y + 137, pal);
+          this.drawScreenBank(g, x + 80, y + 88, pal, 3);
+          this.drawScreenBank(g, x + w - 80, y + 88, pal, 3);
+          this.drawEquipmentPod(g, x + 60, y + h - 55, pal);
+          this.drawEquipmentPod(g, x + w - 60, y + h - 55, pal);
+        } else if (type === "animation" || type === "studio") {
+          this.drawWorkBay(g, x + 88, y + 133, pal);
+          this.drawWorkBay(g, x + w - 88, y + 133, pal);
+          this.drawHoloTable(g, x + w / 2, y + 137, pal);
+          this.drawScreenBank(g, x + w / 2, y + 66, pal, 4);
+        } else {
+          this.drawReactor(g, x + w / 2, y + 130, pal);
+          this.drawServerRack(g, x + 70, y + 135, pal);
+          this.drawServerRack(g, x + w - 70, y + 135, pal);
+        }
+
+        // Header strip and live status panel.
+        g.fillStyle(0x07121d, 0.97).fillRoundedRect(x + 15, y + 36, w - 30, 28, 5);
+        g.fillStyle(pal.trim, 0.75).fillRect(x + 22, y + 39, 3, 22);
+        const short = room.title.toUpperCase()
+          .replace("HEADQUARTERS", "HQ")
+          .replace("VIDEO PRODUCTION STUDIO", "VIDEO STUDIO")
+          .replace("OPERATIONS & APPROVAL ROOM", "OPERATIONS")
+          .replace("PLANNING OBSERVATORY", "PLANNING")
+          .replace("ENGINEERING WORKSHOP", "ENGINEERING")
+          .replace("ANIMATION WORKSHOP", "ANIMATION")
+          .replace("POWER & NETWORK", "POWER / NETWORK")
+          .replace("DEVELOPMENT LAB", "DEV LAB")
+          .replace("RESEARCH CENTER", "RESEARCH");
+        this.add.text(x + 31, y + 44, short, {
+          fontFamily: "monospace", fontSize: w < 350 ? "10px" : "11px",
+          fontStyle: "bold", color: "#e9f8ff", letterSpacing: 1
+        }).setDepth(8);
+        const status = room.connected ? "BOT 001  /  LINK ESTABLISHED" : "DECK SYSTEM  /  STANDBY";
+        this.add.text(x + 22, y + h - 25, status, {
+          fontFamily: "monospace", fontSize: "8px",
+          color: room.connected ? "#8dffd5" : "#83b9d2", letterSpacing: 0.5
+        }).setDepth(8);
+
+        const beacon = this.add.circle(x + w - 23, y + 49, 4, room.connected ? 0x8dffd5 : pal.light, 1).setDepth(9);
+        if (room.connected) this.tweens.add({ targets: beacon, alpha: 0.25, duration: 850, yoyo: true, repeat: -1 });
+
+        const zone = this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true }).setDepth(15);
+        zone.on("pointerdown", () => { if (window.openFactoryRoom) window.openFactoryRoom(room.index); });
+        zone.on("pointerover", () => {
+          g.lineStyle(3, 0xb4faff, 1).strokePoints(points, true);
+          this.tweens.add({ targets: beacon, scale: 1.6, duration: 160, yoyo: true });
+        });
+        zone.on("pointerout", () => {
+          g.lineStyle(5, pal.wall, 1).strokePoints(points, true);
+          g.lineStyle(2, pal.trim, 0.95).strokePoints(points, true);
+        });
+      }
+
+      drawCommandConsole(g, cx, cy, pal) {
+        g.fillStyle(0x07101a, 1).fillRoundedRect(cx - 68, cy - 30, 136, 65, 12);
+        g.lineStyle(3, pal.trim, 0.9).strokeRoundedRect(cx - 68, cy - 30, 136, 65, 12);
+        g.fillStyle(0x173b50, 1).fillEllipse(cx, cy - 1, 96, 38);
+        g.fillStyle(pal.light, 0.18).fillEllipse(cx, cy - 1, 78, 27);
+        g.lineStyle(2, pal.light, 0.8).strokeEllipse(cx, cy - 1, 78, 27);
+        g.fillStyle(0xb8fbff, 0.9).fillCircle(cx, cy - 1, 5);
+        for (let n = 0; n < 6; n++) {
+          g.fillStyle(n % 2 ? 0x69d9ee : 0xa28bff, 0.85).fillRect(cx - 46 + n * 18, cy + 24, 9, 3);
+        }
+      }
+
+      drawPilotStations(g, x, y, pal) {
+        g.fillStyle(0x0b1722, 1).fillRoundedRect(x - 34, y - 22, 68, 48, 7);
+        g.fillStyle(0x21495e, 1).fillRoundedRect(x - 27, y - 17, 54, 27, 5);
+        g.fillStyle(pal.light, 0.85).fillRect(x - 19, y - 11, 38, 2);
+        g.fillStyle(0x7feaff, 0.65).fillRect(x - 17, y - 5, 12, 3);
+        g.fillStyle(0xb09aff, 0.65).fillRect(x + 5, y - 5, 12, 3);
+        g.fillStyle(0x263e50, 1).fillEllipse(x, y + 35, 36, 17);
+        g.fillStyle(0x6c91a8, 1).fillRoundedRect(x - 14, y + 24, 28, 18, 6);
+      }
+
+      drawResearchTable(g, x, y, pal) {
+        g.fillStyle(0x07101a, 1).fillRoundedRect(x - 58, y - 30, 116, 62, 10);
+        g.lineStyle(2, pal.trim, 0.85).strokeRoundedRect(x - 58, y - 30, 116, 62, 10);
+        g.fillStyle(0x24556c, 1).fillRoundedRect(x - 42, y - 18, 84, 36, 6);
+        g.fillStyle(pal.light, 0.35).fillEllipse(x, y, 52, 22);
+        g.lineStyle(2, pal.light, 0.85).strokeEllipse(x, y, 52, 22);
+        g.fillStyle(0xb4faff, 0.85).fillCircle(x, y, 5);
+        for (let n = 0; n < 4; n++) {
+          g.fillStyle(0x73e5f4, 0.85).fillCircle(x - 27 + n * 18, y + 39, 2);
+        }
+      }
+
+      drawWorkBay(g, x, y, pal) {
+        g.fillStyle(0x07111c, 1).fillRoundedRect(x - 45, y - 28, 90, 56, 8);
+        g.lineStyle(2, pal.trim, 0.8).strokeRoundedRect(x - 45, y - 28, 90, 56, 8);
+        g.fillStyle(0x234b60, 1).fillRect(x - 34, y - 18, 68, 28);
+        g.fillStyle(pal.light, 0.8).fillRect(x - 26, y - 12, 52, 3);
+        for (let n = 0; n < 5; n++) {
+          g.fillStyle(n % 2 ? 0x8c8cff : 0x64e9ef, 0.9).fillRect(x - 24 + n * 12, y - 3, 7, 8);
+        }
+        g.fillStyle(0x536d80, 1).fillRoundedRect(x - 18, y + 32, 36, 13, 5);
+        g.fillStyle(0x9cb6c6, 1).fillRect(x - 3, y + 43, 6, 8);
+      }
+
+      drawHoloTable(g, x, y, pal) {
+        g.fillStyle(0x08121e, 1).fillRoundedRect(x - 48, y - 25, 96, 52, 9);
+        g.lineStyle(2, pal.trim, 0.8).strokeRoundedRect(x - 48, y - 25, 96, 52, 9);
+        g.lineStyle(2, pal.light, 0.8).strokeEllipse(x, y - 3, 55, 28);
+        g.lineStyle(1, pal.light, 0.55).lineBetween(x - 25, y - 3, x + 25, y - 3);
+        g.lineStyle(1, pal.light, 0.55).lineBetween(x, y - 16, x, y + 10);
+        g.fillStyle(pal.light, 0.18).fillCircle(x, y - 3, 18);
+        g.fillStyle(0xc5fbff, 0.9).fillCircle(x, y - 3, 4);
+      }
+
+      drawScreenBank(g, x, y, pal, count) {
+        const width = count * 24;
+        g.fillStyle(0x08121e, 1).fillRoundedRect(x - width / 2 - 7, y - 12, width + 14, 28, 5);
+        for (let n = 0; n < count; n++) {
+          const sx = x - width / 2 + n * 24;
+          g.fillStyle(0x1a4056, 1).fillRoundedRect(sx, y - 7, 19, 18, 3);
+          g.fillStyle(n % 2 ? 0x9d8cff : 0x70f0f5, 0.85).fillRect(sx + 4, y - 2, 11, 2);
+          g.fillStyle(0x7bcfe0, 0.65).fillRect(sx + 4, y + 4, 7, 2);
+        }
+      }
+
+      drawEquipmentPod(g, x, y, pal) {
+        g.fillStyle(0x0b1723, 1).fillRoundedRect(x - 20, y - 18, 40, 36, 6);
+        g.lineStyle(2, pal.trim, 0.7).strokeRoundedRect(x - 20, y - 18, 40, 36, 6);
+        g.fillStyle(0x31566c, 1).fillRect(x - 12, y - 10, 24, 20);
+        g.fillStyle(pal.light, 0.9).fillRect(x - 7, y - 5, 14, 3);
+        g.fillStyle(0x7ef0f4, 0.85).fillCircle(x, y + 6, 3);
+      }
+
+      drawReactor(g, x, y, pal) {
+        g.fillStyle(0x050b14, 0.9).fillCircle(x, y, 70);
+        g.lineStyle(5, 0x355e7a, 1).strokeCircle(x, y, 62);
+        g.lineStyle(3, pal.trim, 0.95).strokeCircle(x, y, 51);
+        g.lineStyle(2, pal.light, 0.75).strokeCircle(x, y, 39);
+        g.fillStyle(0x123d57, 1).fillCircle(x, y, 30);
+        g.fillStyle(pal.light, 0.85).fillCircle(x, y, 18);
+        g.fillStyle(0xe0ffff, 0.9).fillCircle(x, y, 7);
+        for (let n = 0; n < 8; n++) {
+          const a = n * Math.PI / 4;
+          g.fillStyle(pal.trim, 0.9).fillCircle(x + Math.cos(a) * 56, y + Math.sin(a) * 56, 3);
+        }
+      }
+
+      drawServerRack(g, x, y, pal) {
+        g.fillStyle(0x07111c, 1).fillRoundedRect(x - 23, y - 48, 46, 96, 5);
+        g.lineStyle(2, pal.trim, 0.8).strokeRoundedRect(x - 23, y - 48, 46, 96, 5);
+        for (let n = 0; n < 5; n++) {
+          g.fillStyle(0x18364b, 1).fillRect(x - 16, y - 39 + n * 17, 32, 13);
+          g.fillStyle(n % 2 ? 0x8c8cff : 0x6af4dc, 1).fillRect(x - 11, y - 34 + n * 17, 4, 4);
+          g.fillStyle(0x8ab7c9, 0.8).fillRect(x - 3, y - 33 + n * 17, 14, 2);
+        }
+      }
+
+      drawWalkways() {
+        const g = this.add.graphics();
+        // Open central spine: a continuous illuminated route through the vessel.
+        g.fillStyle(0x081521, 0.9).fillRoundedRect(425, 350, 50, 665, 14);
+        g.lineStyle(2, 0x397a94, 0.8).strokeRoundedRect(425, 350, 50, 665, 14);
+        g.fillStyle(0x64e6f0, 0.55).fillRect(448, 365, 4, 625);
+        [390, 670, 975].forEach(y => {
+          g.fillStyle(0x122d40, 1).fillRoundedRect(410, y, 80, 24, 6);
+          g.lineStyle(2, 0x64e6f0, 0.7).strokeRoundedRect(410, y, 80, 24, 6);
+          g.fillStyle(0xa4f8ff, 0.85).fillRect(438, y + 10, 24, 3);
+        });
+        // Department access bridges.
+        [[417, 520], [483, 520], [417, 825], [483, 825]].forEach(([x, y]) => {
+          g.fillStyle(0x112c40, 1).fillRect(x, y, 66, 18);
+          g.fillStyle(0x65e5f2, 0.6).fillRect(x + 5, y + 7, 56, 3);
+        });
+      }
+
+      drawHolographicCore() {
+        const core = this.add.container(450, 680);
+        const rings = [];
+        for (let n = 0; n < 3; n++) {
+          const ring = this.add.ellipse(0, 0, 72 + n * 24, 28 + n * 9, 0x54dff2, 0.08);
+          ring.setStrokeStyle(2, n % 2 ? 0x9d8cff : 0x65e9f4, 0.8);
+          rings.push(ring);
+        }
+        const orb = this.add.circle(0, -3, 13, 0x7cf5ff, 0.9);
+        const glow = this.add.circle(0, -3, 29, 0x4dd9ef, 0.12);
+        const label = this.add.text(0, 34, "NEURAL CORE", {
+          fontFamily: "monospace", fontSize: "9px", color: "#9af6ff", letterSpacing: 2
+        }).setOrigin(0.5);
+        core.add([...rings, glow, orb, label]).setDepth(12);
+        this.tweens.add({ targets: rings, angle: 360, duration: 18000, repeat: -1 });
+        this.tweens.add({ targets: orb, scale: 1.25, alpha: 0.55, duration: 1200, yoyo: true, repeat: -1 });
+        this.tweens.add({ targets: glow, scale: 1.4, alpha: 0.05, duration: 1500, yoyo: true, repeat: -1 });
+      }
+
+      drawManagerBot(x, y) {
+        const bot = this.add.container(x, y);
+        const shadow = this.add.ellipse(0, 17, 46, 13, 0x000000, 0.5);
+        const body = this.add.graphics();
+        body.fillStyle(0x477b94, 1).fillRoundedRect(-17, -13, 34, 29, 7);
+        body.fillStyle(0xe1faff, 1).fillRoundedRect(-15, -29, 30, 28, 8);
+        body.fillStyle(0x102638, 1).fillRoundedRect(-12, -23, 24, 15, 5);
+        body.fillStyle(0x72f4ff, 1).fillRoundedRect(-8, -19, 5, 6, 2);
+        body.fillStyle(0x72f4ff, 1).fillRoundedRect(3, -19, 5, 6, 2);
+        body.fillStyle(0x7baec4, 1).fillRoundedRect(-12, 12, 8, 8, 3);
+        body.fillStyle(0x7baec4, 1).fillRoundedRect(4, 12, 8, 8, 3);
+        body.lineStyle(2, 0x75f3ff, 1).lineBetween(0, -29, 0, -40);
+        body.fillStyle(0x9cfaff, 1).fillCircle(0, -42, 4);
+        bot.add([shadow, body]).setDepth(18);
+        this.tweens.add({ targets: bot, x: { from: x - 12, to: x + 12 }, duration: 3600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+        this.tweens.add({ targets: bot, y: y - 5, duration: 650, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+        this.tweens.add({ targets: body, angle: 2, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+      }
+
+      drawHud() {
+        this.add.text(450, 76, "A I   F A C T O R Y", {
+          fontFamily: "monospace", fontSize: "17px", color: "#d8faff", letterSpacing: 2
+        }).setOrigin(0.5).setDepth(30);
+        this.add.text(450, 99, "AUTONOMOUS COMMAND VESSEL  /  A.F.-01", {
+          fontFamily: "monospace", fontSize: "8px", color: "#69cfe2", letterSpacing: 1.5
+        }).setOrigin(0.5).setDepth(30);
+        this.add.text(450, 1320, "SELECT A DECK  ·  BOT 001 ONLINE  ·  OWNER AUTHORITY ACTIVE", {
+          fontFamily: "monospace", fontSize: "9px", color: "#92b8ca", letterSpacing: 0.8
+        }).setOrigin(0.5).setDepth(30);
+        this.add.text(450, 1350, "COMMAND  /  INTELLIGENCE  /  PRODUCTION  /  INFRASTRUCTURE", {
+          fontFamily: "monospace", fontSize: "7px", color: "#557d91", letterSpacing: 0.6
+        }).setOrigin(0.5).setDepth(30);
       }
     }
 
-    const game=new Phaser.Game({
-      type:Phaser.AUTO,
-      parent:mount,
-      width:W,
-      height:H,
-      backgroundColor:"#09080c",
-      pixelArt:true,
-      antialias:false,
-      roundPixels:true,
-      scale:{mode:Phaser.Scale.FIT,autoCenter:Phaser.Scale.CENTER_BOTH,width:W,height:H},
-      render:{pixelArt:true,antialias:false,roundPixels:true},
-      scene:[FactoryScene]
+    const game = new Phaser.Game({
+      type: Phaser.AUTO,
+      parent: mount,
+      width: W,
+      height: H,
+      backgroundColor: "#050912",
+      pixelArt: true,
+      antialias: false,
+      roundPixels: true,
+      scale: { mode: Phaser.Scale.FIT, autoCenter: Phaser.Scale.CENTER_BOTH, width: W, height: H },
+      render: { pixelArt: true, antialias: false, roundPixels: true },
+      scene: [FactoryScene]
     });
-    window.aiFactoryPhaserGame=game;
+    window.aiFactoryPhaserGame = game;
   }
 
-  loadPhaser().then(startWorld).catch(error=>{
-    mount.innerHTML='<div class="factory-world-error">The pixel-art world could not load. Please check your connection and refresh.</div>';
-    console.error("Factory world failed to start:",error);
+  loadPhaser().then(startWorld).catch(error => {
+    mount.innerHTML = '<div class="factory-world-error">The command vessel could not load. Please check your connection and refresh.</div>';
+    console.error("Factory vessel failed to start:", error);
   });
 })();
