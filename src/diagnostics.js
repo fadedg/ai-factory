@@ -1,3 +1,5 @@
+import { isOwnerAuthenticated } from "./owner-auth.js";
+
 // Bot 001 diagnostic engine for Kaggle reports.
 // Produces analysis and repair proposals only. It never edits or executes notebook code.
 
@@ -19,6 +21,21 @@ function authorized(request, env) {
 }
 
 async function ensureDiagnosticsTable(db) {
+  // The owner dashboard may be opened before the first Kaggle report exists.
+  // Create the report table here as well so the diagnostics LEFT JOIN is safe.
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS kaggle_reports (
+      id TEXT PRIMARY KEY,
+      run_id TEXT,
+      status TEXT NOT NULL,
+      summary TEXT,
+      error TEXT,
+      code TEXT,
+      logs TEXT,
+      images TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS kaggle_diagnostics (
       id TEXT PRIMARY KEY,
@@ -28,6 +45,10 @@ async function ensureDiagnosticsTable(db) {
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
+  const reportColumns = await db.prepare("PRAGMA table_info(kaggle_reports)").all();
+  if (!(reportColumns.results || []).some(column => column.name === "images")) {
+    await db.prepare("ALTER TABLE kaggle_reports ADD COLUMN images TEXT").run();
+  }
   await db.prepare(
     "CREATE INDEX IF NOT EXISTS idx_kaggle_diagnostics_created ON kaggle_diagnostics(created_at)"
   ).run();
@@ -42,7 +63,30 @@ function extractText(result) {
 
 export async function handleDiagnostics(request, env) {
   const url = new URL(request.url);
-  if (!url.pathname.startsWith("/api/diagnostics/")) return null;
+
+  if (url.pathname === "/api/owner/diagnostics/latest" && request.method === "GET") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+    if (!env.DB) return json({ error: "Factory database is unavailable." }, 503);
+    try {
+      await ensureDiagnosticsTable(env.DB);
+      const result = await env.DB.prepare(`
+        SELECT d.id, d.report_id, d.status, d.diagnosis, d.created_at,
+               r.status AS report_status, r.summary AS report_summary, r.images AS report_images
+        FROM kaggle_diagnostics d
+        LEFT JOIN kaggle_reports r ON r.id = d.report_id
+        ORDER BY d.created_at DESC LIMIT 10
+      `).all();
+      return json({ ok: true, diagnostics: (result.results || []).map(item => ({
+        ...item,
+        diagnosis: JSON.parse(item.diagnosis),
+        images: item.report_images ? JSON.parse(item.report_images) : []
+      })) });
+    } catch (error) {
+      console.error("Reading owner diagnostics failed:", error);
+      return json({ error: "Diagnostic results could not be loaded." }, 503);
+    }
+  }
+  if (!url.pathname.startsWith("/api/diagnostics/") && !url.pathname.startsWith("/api/owner/diagnostics/")) return null;
 
   if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
   if (!env.DB) return json({ error: "Factory database is unavailable." }, 503);

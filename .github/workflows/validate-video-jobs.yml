@@ -1,0 +1,37 @@
+name: Validate AI Factory Worker and Kaggle runner
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [feature/kaggle-approved-job-queue]
+
+jobs:
+  syntax:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out repository
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Check Worker JavaScript syntax
+        run: |
+          set -e
+          for file in src/*.js kaggle-jobs-ui.js; do
+            echo "Checking $file"
+            node --input-type=module --check < "$file"
+          done
+          echo "Checking inline website JavaScript"
+          node --input-type=module --check < <(sed -n '/^<script>$/,/^<\/script>$/p' index.html | sed '1d;$d')
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Check Kaggle runner Python syntax
+        run: python -m py_compile kaggle/kaggle_worker.py
