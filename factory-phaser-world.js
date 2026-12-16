@@ -40,12 +40,12 @@
     const Phaser = window.Phaser;
     const W = 900, H = 1380;
     const layouts = [
-      { x: 260, y: 135, w: 380, h: 215, type: "bridge" },
-      { x: 82, y: 405, w: 335, h: 235, type: "lab" },
-      { x: 483, y: 405, w: 335, h: 235, type: "observatory" },
-      { x: 82, y: 710, w: 335, h: 235, type: "animation" },
-      { x: 483, y: 710, w: 335, h: 235, type: "studio" },
-      { x: 260, y: 1015, w: 380, h: 235, type: "reactor" }
+      { x: 270, y: 155, w: 360, h: 190, type: "bridge" },
+      { x: 135, y: 405, w: 270, h: 190, type: "lab" },
+      { x: 495, y: 405, w: 270, h: 190, type: "observatory" },
+      { x: 135, y: 710, w: 270, h: 190, type: "animation" },
+      { x: 495, y: 710, w: 270, h: 190, type: "studio" },
+      { x: 270, y: 1010, w: 360, h: 190, type: "reactor" }
     ];
     const palette = [
       { floor: 0x182c3b, wall: 0x456b83, trim: 0x65e6f2, light: 0x8af8ff },
@@ -100,7 +100,17 @@
         g.lineStyle(9, 0x263e55, 1).strokePoints(hull, true);
         g.lineStyle(3, 0x55cde5, 0.9).strokePoints(hull, true);
         const inner = hull.map(p => new Phaser.Math.Vector2(450 + (p.x - 450) * 0.94, 688 + (p.y - 688) * 0.94));
+        g.fillStyle(0x172a38, 1).fillPoints(inner, true);
         g.lineStyle(2, 0x8b9fb8, 0.35).strokePoints(inner, true);
+        // One continuous deck: broad metal panels and subtle illuminated service lanes.
+        for (let y = 170; y < 1210; y += 86) {
+          g.lineStyle(1, 0x7894a7, 0.13).lineBetween(150, y, 750, y);
+          g.fillStyle(0x8cb5c7, 0.08).fillRect(155, y + 8, 590, 2);
+        }
+        [165, 735].forEach(x => {
+          g.fillStyle(0x0b1925, 0.55).fillRoundedRect(x - 9, 190, 18, 950, 8);
+          g.lineStyle(2, 0x4d8198, 0.45).strokeRoundedRect(x - 9, 190, 18, 950, 8);
+        });
 
         // Forward command prow and armored side plating.
         g.fillStyle(0x1a2b3c, 1).fillPoints([
@@ -178,74 +188,57 @@
       drawCompartment(room, pal, layout) {
         const { x, y, w, h, type } = layout;
         const g = this.add.graphics();
-        const chamfer = 18;
-        const points = [
-          new Phaser.Math.Vector2(x + chamfer, y),
-          new Phaser.Math.Vector2(x + w - chamfer, y),
-          new Phaser.Math.Vector2(x + w, y + chamfer),
-          new Phaser.Math.Vector2(x + w, y + h - chamfer),
-          new Phaser.Math.Vector2(x + w - chamfer, y + h),
-          new Phaser.Math.Vector2(x + chamfer, y + h),
-          new Phaser.Math.Vector2(x, y + h - chamfer),
-          new Phaser.Math.Vector2(x, y + chamfer)
-        ];
-        g.fillStyle(0x030811, 0.65).fillRoundedRect(x + 7, y + 9, w, h, 16);
-        g.fillStyle(0x0d1b29, 1).fillPoints(points, true);
-        g.lineStyle(5, pal.wall, 1).strokePoints(points, true);
-        g.lineStyle(2, pal.trim, 0.95).strokePoints(points, true);
-        g.fillStyle(pal.floor, 1).fillRoundedRect(x + 9, y + 9, w - 18, h - 18, 12);
 
-        // Metallic deck plating, inset seams, bolts and luminous floor tracks.
-        for (let ty = y + 20; ty < y + h - 20; ty += 24) {
-          for (let tx = x + 18; tx < x + w - 18; tx += 24) {
-            const alternate = ((Math.floor((tx - x) / 24) + Math.floor((ty - y) / 24)) % 2) === 0;
-            g.fillStyle(alternate ? 0x8ab5c8 : 0x06111c, alternate ? 0.07 : 0.19).fillRect(tx, ty, 21, 21);
-            g.lineStyle(1, 0x07101a, 0.55).strokeRect(tx, ty, 21, 21);
-          }
-        }
-        g.fillStyle(pal.trim, 0.22).fillRect(x + 17, y + 47, w - 34, 2);
-        g.fillStyle(pal.trim, 0.17).fillRect(x + 17, y + h - 22, w - 34, 2);
-        [[x+15,y+15],[x+w-15,y+15],[x+15,y+h-15],[x+w-15,y+h-15]].forEach(([bx,by]) => {
-          g.fillStyle(0xb9d7e8, 0.9).fillCircle(bx, by, 2);
+        // Stations are open work areas on the shared deck, not enclosed rooms.
+        // Their floor markings blend into the continuous ship interior.
+        g.fillStyle(0x07131e, 0.42).fillEllipse(x + w / 2, y + h / 2 + 8, w * 0.9, h * 0.72);
+        g.lineStyle(2, pal.trim, 0.3).strokeEllipse(x + w / 2, y + h / 2 + 8, w * 0.9, h * 0.72);
+        g.lineStyle(1, pal.light, 0.18);
+        g.lineBetween(x + 20, y + h - 16, x + w - 20, y + h - 16);
+        [x + 25, x + w - 25].forEach(px => {
+          g.fillStyle(pal.light, 0.75).fillCircle(px, y + h - 16, 2);
         });
 
-        // Panoramic viewport, overhead light bars and wall conduits.
-        g.fillStyle(0x07121f, 1).fillRoundedRect(x + w / 2 - 58, y + 12, 116, 20, 6);
-        g.fillStyle(0x1c526b, 1).fillRoundedRect(x + w / 2 - 53, y + 16, 106, 12, 4);
-        g.fillStyle(0x8cf2ff, 0.22).fillRect(x + w / 2 - 48, y + 19, 96, 2);
-        g.lineStyle(2, pal.trim, 0.8).strokeRoundedRect(x + w / 2 - 58, y + 12, 116, 20, 6);
-        g.fillStyle(pal.light, 0.24).fillRect(x + 24, y + 55, w - 48, 3);
-        g.fillStyle(pal.trim, 0.18).fillRect(x + 24, y + h - 42, w - 48, 2);
-
-        // Department-specific equipment layouts.
+        // Department-specific consoles and machinery sit directly on the common deck.
         if (type === "bridge") {
-          this.drawCommandConsole(g, x + w / 2, y + 115, pal);
-          this.drawPilotStations(g, x + 82, y + 132, pal);
-          this.drawPilotStations(g, x + w - 82, y + 132, pal);
-          this.drawScreenBank(g, x + w / 2, y + 64, pal, 5);
+          this.drawCommandConsole(g, x + w / 2, y + 112, pal);
+          this.drawPilotStations(g, x + 75, y + 126, pal);
+          this.drawPilotStations(g, x + w - 75, y + 126, pal);
+          this.drawScreenBank(g, x + w / 2, y + 55, pal, 5);
         } else if (type === "lab" || type === "observatory") {
-          this.drawResearchTable(g, x + w / 2, y + 137, pal);
-          this.drawScreenBank(g, x + 80, y + 88, pal, 3);
-          this.drawScreenBank(g, x + w - 80, y + 88, pal, 3);
-          this.drawEquipmentPod(g, x + 60, y + h - 55, pal);
-          this.drawEquipmentPod(g, x + w - 60, y + h - 55, pal);
+          this.drawResearchTable(g, x + w / 2, y + 116, pal);
+          this.drawScreenBank(g, x + 65, y + 65, pal, 2);
+          this.drawScreenBank(g, x + w - 65, y + 65, pal, 2);
+          this.drawEquipmentPod(g, x + 45, y + h - 35, pal);
+          this.drawEquipmentPod(g, x + w - 45, y + h - 35, pal);
         } else if (type === "animation" || type === "studio") {
-          this.drawWorkBay(g, x + 88, y + 133, pal);
-          this.drawWorkBay(g, x + w - 88, y + 133, pal);
-          this.drawHoloTable(g, x + w / 2, y + 137, pal);
-          this.drawScreenBank(g, x + w / 2, y + 66, pal, 4);
+          this.drawWorkBay(g, x + 70, y + 110, pal);
+          this.drawWorkBay(g, x + w - 70, y + 110, pal);
+          this.drawHoloTable(g, x + w / 2, y + 118, pal);
+          this.drawScreenBank(g, x + w / 2, y + 52, pal, 4);
         } else {
-          this.drawReactor(g, x + w / 2, y + 130, pal);
-          this.drawServerRack(g, x + 70, y + 135, pal);
-          this.drawServerRack(g, x + w - 70, y + 135, pal);
+          this.drawReactor(g, x + w / 2, y + 112, pal);
+          this.drawServerRack(g, x + 52, y + 115, pal);
+          this.drawServerRack(g, x + w - 52, y + 115, pal);
         }
 
-        // Dense environmental dressing: storage, access panels, cable trays and safety markings.
-        this.drawRoomDetails(g, room, layout, pal, type);
+        // Small wall-side service details add depth without creating room boundaries.
+        if (type === "lab" || type === "observatory") {
+          this.drawSpecimenPod(g, x + 26, y + 135, pal);
+          this.drawSpecimenPod(g, x + w - 26, y + 135, pal);
+        } else if (type === "animation" || type === "studio") {
+          this.drawToolCart(g, x + 27, y + 145, pal);
+          this.drawToolCart(g, x + w - 27, y + 145, pal);
+        } else if (type === "reactor") {
+          this.drawPipeManifold(g, x + 50, y + 42, pal);
+          this.drawPipeManifold(g, x + w - 50, y + 42, pal);
+          this.drawWarningBeacon(g, x + w / 2, y + 34, pal);
+        } else {
+          this.drawWallTerminal(g, x + 28, y + 145, pal);
+          this.drawWallTerminal(g, x + w - 28, y + 145, pal);
+        }
 
-        // Header strip and live status panel.
-        g.fillStyle(0x07121d, 0.97).fillRoundedRect(x + 15, y + 36, w - 30, 28, 5);
-        g.fillStyle(pal.trim, 0.75).fillRect(x + 22, y + 39, 3, 22);
+        // Floating station signage replaces boxed room headers.
         const short = room.title.toUpperCase()
           .replace("HEADQUARTERS", "HQ")
           .replace("VIDEO PRODUCTION STUDIO", "VIDEO STUDIO")
@@ -256,30 +249,27 @@
           .replace("POWER & NETWORK", "POWER / NETWORK")
           .replace("DEVELOPMENT LAB", "DEV LAB")
           .replace("RESEARCH CENTER", "RESEARCH");
-        this.add.text(x + 31, y + 44, short, {
-          fontFamily: "monospace", fontSize: w < 350 ? "10px" : "11px",
+        this.add.text(x + w / 2, y + 5, short, {
+          fontFamily: "monospace", fontSize: "10px",
           fontStyle: "bold", color: "#e9f8ff", letterSpacing: 1
-        }).setDepth(8);
-        const status = room.connected ? "BOT 001  /  ACTIVE" : "NO ASSIGNED AGENTS  /  STANDBY";
-        this.add.text(x + 22, y + h - 25, status, {
+        }).setOrigin(0.5).setDepth(8);
+
+        const status = room.connected ? "BOT 001 / ACTIVE" : "NO ASSIGNED AGENTS";
+        this.add.text(x + w / 2, y + h - 5, status, {
           fontFamily: "monospace", fontSize: "8px",
           color: room.connected ? "#8dffd5" : "#83b9d2", letterSpacing: 0.5
-        }).setDepth(8);
+        }).setOrigin(0.5).setDepth(8);
 
-        const beacon = this.add.circle(x + w - 23, y + 49, 4, room.connected ? 0x8dffd5 : pal.light, 1).setDepth(9);
-        const servicePulse = this.add.circle(x + w - 47, y + 83, 3, pal.light, 0.95).setDepth(10);
-        this.tweens.add({ targets: servicePulse, alpha: 0.18, scale: 1.7, duration: 1050 + room.index * 90, yoyo: true, repeat: -1 });
+        const beacon = this.add.circle(x + w - 18, y + 12, 3, room.connected ? 0x8dffd5 : pal.light, 1).setDepth(9);
         if (room.connected) this.tweens.add({ targets: beacon, alpha: 0.25, duration: 850, yoyo: true, repeat: -1 });
 
         const zone = this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true }).setDepth(15);
         zone.on("pointerdown", () => { if (window.openFactoryRoom) window.openFactoryRoom(room.index); });
         zone.on("pointerover", () => {
-          g.lineStyle(3, 0xb4faff, 1).strokePoints(points, true);
-          this.tweens.add({ targets: beacon, scale: 1.6, duration: 160, yoyo: true });
+          g.lineStyle(3, 0xb4faff, 0.8).strokeEllipse(x + w / 2, y + h / 2 + 8, w * 0.9, h * 0.72);
         });
         zone.on("pointerout", () => {
-          g.lineStyle(5, pal.wall, 1).strokePoints(points, true);
-          g.lineStyle(2, pal.trim, 0.95).strokePoints(points, true);
+          g.lineStyle(2, pal.trim, 0.3).strokeEllipse(x + w / 2, y + h / 2 + 8, w * 0.9, h * 0.72);
         });
       }
 
