@@ -762,6 +762,14 @@
         bot.add([shadow, armor]).setDepth(18);
         const eyeGlow = this.add.ellipse(0, -69, 42, 10, 0xf02e48, 0.12).setDepth(17);
         bot.add(eyeGlow);
+        // The visible Ultron sprite is a real touch target, not a decorative prop.
+        const hitArea = this.add.zone(x, y - 8, 104, 158)
+          .setInteractive({ useHandCursor: true }).setDepth(25);
+        hitArea.on("pointerdown", () => {
+          if (typeof window.openFactoryManagerChat === "function") window.openFactoryManagerChat();
+        });
+        hitArea.on("pointerover", () => eyeGlow.setAlpha(0.34));
+        hitArea.on("pointerout", () => eyeGlow.setAlpha(0.12));
         this.tweens.add({ targets: eyeGlow, alpha: { from: 0.08, to: 0.25 }, duration: 1050, yoyo: true, repeat: -1 });
         this.tweens.add({ targets: bot, x: { from: x - 5, to: x + 5 }, duration: 5200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
         this.tweens.add({ targets: bot, y: y - 2, duration: 1500, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
