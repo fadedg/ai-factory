@@ -507,10 +507,11 @@ function renderProjectRoadmap(){
  [['Working',counts.complete],['In this PR · review',counts.review],['Not yet complete',counts.blocked+counts.planned]].forEach(([label,value])=>{const card=document.createElement('div');card.className='progress-stat';card.append(makeText('strong','',value),makeText('span','',label));summary.append(card);});
  projectMilestones.forEach(m=>{
   const card=document.createElement('article');card.className='progress-item';card.append(makeText('h3','',m.name),makeText('span','progress-state',m.area+' · '+m.state.toUpperCase()),makeText('p','',m.detail));
-  const track=document.createElement('div');track.className='progress-track';const fill=document.createElement('div');fill.className='progress-fill';fill.style.width=m.state==='complete'?'100%':m.state==='review'?'65%':m.state==='blocked'?'20%':'0%';track.append(fill);card.append(track);root.append(card);
+  root.append(card);
  });
 }
 renderProjectRoadmap();
+window.addEventListener('owner-authenticated',()=>loadCreativeWorkspace());
 
 function renderApprovals(){
   const root=document.getElementById('approvalList');root.innerHTML='';
