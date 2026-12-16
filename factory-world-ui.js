@@ -6,7 +6,7 @@
 
   const ticker = document.createElement("div");
   ticker.className = "factory-world-ticker";
-  ticker.innerHTML = '<i></i><strong>DEEPCORE</strong><span>OWNER AUTHORITY ACTIVE</span><span>·</span><span>ULTRON: CONNECTED</span><span>·</span><span id="obsidianMemoryStatus">MEMORY LINK: CHECKING…</span>';
+  ticker.innerHTML = '<i></i><strong>BUNKER HQ</strong><span>OWNER APPROVAL REQUIRED</span><span>·</span><span>MINION MANAGER: CONNECTED</span><span>·</span><span id="obsidianMemoryStatus">MEMORY: CHECKING…</span>';
   const shell = factory.querySelector(".shell");
   shell?.before(ticker);
 
