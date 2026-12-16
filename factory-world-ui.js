@@ -34,12 +34,12 @@
 
   function openManagerChat() {
     managerChatOpen = true;
-    title.textContent = "Ultron · AI Manager";
+    title.textContent = "Minion · AI Manager";
     code.textContent = "BUNKER HQ · CONNECTED";
     body.innerHTML = "";
     const intro = document.createElement("p");
     intro.className = "factory-room-copy";
-    intro.textContent = "Talk directly with your AI Manager. Ultron is currently the only connected agent; other departments will become chat-ready when their agents are actually connected.";
+    intro.textContent = "Talk directly with your AI Manager. The Minion is the avatar for your only connected agent; other departments will become chat-ready when their agents are actually connected.";
     body.append(intro);
     if (managerLayout) body.append(managerLayout);
     if (!dialog.open) dialog.showModal();
@@ -60,7 +60,7 @@
     if (isManager) {
       const note = document.createElement("div");
       note.className = "factory-room-unavailable";
-      note.innerHTML = "<strong>CONNECTED AGENT · ULTRON</strong><p>Your AI Manager is available here. Open the conversation below to discuss ideas, plans, and factory work.</p>";
+      note.innerHTML = "<strong>CONNECTED AGENT · AI MANAGER</strong><p>Your AI Manager is available here. Open the conversation below to discuss ideas, plans, and factory work.</p>";
       body.append(note);
       if (managerLayout) body.append(managerLayout);
     } else {
@@ -71,7 +71,7 @@
       const talk = document.createElement("button");
       talk.type = "button";
       talk.className = "factory-room-action";
-      talk.textContent = "TALK TO ULTRON";
+      talk.textContent = "TALK TO YOUR MANAGER";
       talk.addEventListener("click",openManagerChat);
       body.append(talk);
     }
