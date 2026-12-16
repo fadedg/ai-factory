@@ -246,6 +246,52 @@ h1{font-size:28px}.sub{font-size:12px}.page-intro{gap:13px;margin-bottom:18px}.o
 .command-footer{display:flex;justify-content:space-between;gap:10px;padding-top:11px;border-top:1px solid #263a54;color:#8297b1;font-size:8px;letter-spacing:.08em}
 @media(max-width:700px){.app-header{padding-right:12px}.header-right{gap:8px}.command-trigger{padding:7px 8px;gap:5px;font-size:9px}.command-trigger kbd{display:none}.status{font-size:7px}.command-panel{padding:14px}.command-heading h2{font-size:15px}}
 
+
+/* FUTURE INTERFACE PASS — high-contrast orbital command deck */
+:root{--bg:#040813;--panel:#0a1426;--line:#203b60;--cyan:#59f4ff;--blue:#559cff;--violet:#a58bff;--text:#effaff;--muted:#8da8c7}
+html,body{background:#040813!important}
+body{background:radial-gradient(ellipse at 50% -22%,#174a70 0,transparent 42%),radial-gradient(ellipse at 95% 28%,#39216b55 0,transparent 30%),radial-gradient(ellipse at 0 85%,#07566b30 0,transparent 32%),#040813!important;position:relative}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;z-index:0;opacity:.18;background-image:linear-gradient(#55cfff13 1px,transparent 1px),linear-gradient(90deg,#55cfff13 1px,transparent 1px);background-size:34px 34px;mask-image:linear-gradient(to bottom,#000,transparent 90%)}
+header{height:72px!important;padding:0 24px!important;background:#050b18eF!important;border-bottom:1px solid #3b9ab455!important;box-shadow:0 8px 38px #0009,0 1px #72edff22!important}
+.mark{width:40px!important;height:40px!important;border-radius:12px!important;border-color:#59f4ff!important;background:linear-gradient(145deg,#123d5c,#10152e)!important;box-shadow:0 0 12px #59f4ff88,0 0 34px #428dff44,inset 0 0 18px #59f4ff22!important}
+.brand{letter-spacing:.22em!important;text-shadow:0 0 18px #59f4ff55}
+.status{color:#7bffd0!important;text-shadow:0 0 12px #7bffd077}
+nav{background:#070e1cF2!important;border-bottom:1px solid #2b5780!important;box-shadow:0 8px 28px #0007}
+nav button{border-radius:7px!important;letter-spacing:.06em;text-transform:uppercase;font-size:10px!important;font-weight:800!important}
+nav button.active{color:#eaffff!important;border-color:#4deaff99!important;background:linear-gradient(110deg,#123c5c,#19244d)!important;box-shadow:inset 0 0 18px #42dfff22,0 0 18px #39b9ff22!important}
+main{position:relative;z-index:1}
+h1{letter-spacing:.025em!important;text-transform:uppercase;text-shadow:0 0 24px #55dfff2b}
+.sub{color:#9bb8d3!important}
+.shell,.chat-panel,.detail,.panel,.workspace-card,.progress-item,.progress-stat,.mission-card,.mission-stat{border-color:#32628b88!important;background:linear-gradient(145deg,#0c1e35ed,#080f20f5)!important;box-shadow:0 14px 40px #0005,inset 0 1px #b4f5ff12,0 0 25px #2879b51a!important}
+.shell{border-radius:18px!important;box-shadow:0 24px 75px #0009,0 0 0 1px #4edcff20,0 0 55px #247cff1c!important}
+.topline,.chat-heading{background:linear-gradient(90deg,#102d49,#101b39)!important;border-color:#3b6e9a!important}
+.world{background:radial-gradient(ellipse at 50% 45%,#15547766 0,transparent 64%),linear-gradient(#4fc9ff12 1px,transparent 1px),linear-gradient(90deg,#4fc9ff12 1px,transparent 1px)!important;background-size:auto,22px 22px,22px 22px!important;position:relative}
+.world:before{content:"";position:absolute;inset:8px;border:1px solid #58dfff22;border-radius:10px;pointer-events:none;box-shadow:inset 0 0 40px #39aaff0b}
+.level-label{background:linear-gradient(160deg,#123957,#111936)!important;border-color:#53b9dc88!important;box-shadow:inset 0 0 18px #49caff1b,0 0 18px #278aff12!important}
+.level-label b{color:#65f5ff!important;text-shadow:0 0 16px #65f5ff99}
+.room{border-color:#4c8fb1aa!important;background:linear-gradient(180deg,#163c59 0%,#102c48 67%,#0a1d34 68%,#112b47 100%)!important;box-shadow:inset 0 0 28px #4fdfff12,0 8px 18px #0008!important}
+.room:after{height:3px!important;background:linear-gradient(90deg,transparent,#5df5ff,#8d7bff,#5df5ff,transparent)!important;box-shadow:0 0 14px #5df5ff99}
+.room:hover,.room:focus-visible{box-shadow:0 0 0 1px #5df5ff88,0 0 28px #39caff55,inset 0 0 30px #45dfff1c!important}
+.code,.hint{color:#72efff!important}
+.room-name{color:#f0fbff!important;text-shadow:0 0 12px #58dfff30}
+.room-desc{color:#a6c4df!important}
+.bot{box-shadow:0 8px 16px #0009,0 0 22px #5be7ed66!important;border-color:#b5faff!important}
+.bot:before{border-color:#55e9ff!important;box-shadow:inset 0 0 10px #000,0 0 12px #50dfff33!important}
+.bot:after{color:#8cfff8!important;text-shadow:0 0 10px #5dfff5,0 0 18px #5dfff5!important}
+.machine,.rack,.console,.glass{filter:drop-shadow(0 0 7px #45cfff33)}
+.tag,.chat-model,.mission-tag{border-color:#4ceaff88!important;background:#09263b!important;color:#8ff8ff!important;box-shadow:0 0 14px #43dfff18}
+.workspace-button,.chat-form button,.mission-button{border-color:#5cecffaa!important;background:linear-gradient(120deg,#125578,#24336a)!important;box-shadow:0 0 18px #35cfff25,inset 0 1px #c9ffff33!important;text-transform:uppercase;letter-spacing:.07em}
+.workspace-button:hover,.chat-form button:hover,.mission-button:hover{filter:brightness(1.25);box-shadow:0 0 25px #4ceaff55!important}
+input,textarea,select{border-color:#356c91!important;background:#050f20!important}
+input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!important;box-shadow:0 0 0 2px #60efff26,0 0 18px #60efff22!important}
+.progress-fill{background:linear-gradient(90deg,#328dff,#54f5ff,#a58bff)!important;box-shadow:0 0 12px #55eaff88}
+.mission-stat strong,.progress-stat strong{color:#8df7ff!important;text-shadow:0 0 18px #55ddff44}
+.legend{background:#081426!important;border-color:#2d5b7d!important}
+.detail,.panel{position:relative;overflow:hidden}
+.detail:before,.panel:before,.mission-card:before{content:"";position:absolute;left:0;top:0;width:100%;height:1px;background:linear-gradient(90deg,transparent,#5cefff,#9b8aff,transparent);opacity:.8}
+@media(max-width:650px){header{height:60px!important;padding:0 12px!important}.brand{font-size:11px!important;letter-spacing:.14em!important}nav{background:#060d1bf5!important}.room{border-radius:6px!important}.world:before{inset:3px}}
+@media(prefers-reduced-motion:no-preference){.mark{animation:coreGlow 4s ease-in-out infinite alternate}.status:before{animation:corePulse 2s ease-in-out infinite}@keyframes coreGlow{to{box-shadow:0 0 18px #59f4ffbb,0 0 45px #428dff66,inset 0 0 22px #59f4ff44}}@keyframes corePulse{50%{box-shadow:0 0 16px #7bffd0,0 0 25px #7bffd088}}}
+
 </style>
 </head>
 <body>
