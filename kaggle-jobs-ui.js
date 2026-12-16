@@ -98,7 +98,7 @@
       const response = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
       const data = await response.json();
       setSignedIn(!!data.authenticated);
-      if (data.authenticated) { await loadJobs(); await loadDiagnostics(); }
+      if (data.authenticated) { await loadJobs(); await loadDiagnostics(); window.dispatchEvent(new Event('owner-authenticated')); }
     } catch (error) {
       loginStatus.textContent = "Could not check sign-in status.";
     }
@@ -127,6 +127,7 @@
       setSignedIn(true);
       await loadJobs();
       await loadDiagnostics();
+      window.dispatchEvent(new Event('owner-authenticated'));
     } catch (error) {
       loginStatus.textContent = error.message;
     } finally {
