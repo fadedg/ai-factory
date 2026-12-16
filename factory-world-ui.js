@@ -105,6 +105,12 @@
     if (!dialog.open) dialog.showModal();
   }
 
+  // Phaser room taps call this bridge so they reuse the existing room/chat panel.
+  window.openFactoryRoom = (index) => {
+    const room = factory.querySelectorAll(".room")[Number(index)];
+    if (room) openRoom(room);
+  };
+
   factory.querySelectorAll(".room").forEach(room => {
     room.addEventListener("click",()=>openRoom(room));
   });
