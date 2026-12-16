@@ -2,6 +2,7 @@ import { handleKaggleBridge } from "./kaggle-bridge.js";
 import { handleOwnerAuth } from "./owner-auth.js";
 import { createPendingVideoJob, handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
+import { collectYoutubeResearch, ensureCreativeTables, handleCreative } from "./creative.js";
 
 const SYSTEM_PROMPT = `You are Bot 001, the AI Manager of the user's personal AI Factory.
 
@@ -38,89 +39,79 @@ async function runAutonomousCycle(controller, env) {
     console.error("Autonomous cycle skipped: DB or AI binding is missing.");
     return;
   }
-
   const runId = "scheduled-" + String(controller.scheduledTime || Date.now());
   const started = await env.DB.prepare(
     "INSERT OR IGNORE INTO autonomous_runs (id, status, summary) VALUES (?, 'running', ?)"
-  ).bind(runId, "Bot 001 started its scheduled creative planning cycle.").run();
-
-  // A scheduled event can be retried. The run ID prevents duplicate work.
+  ).bind(runId, "Bot 001 started its scheduled research and creative planning cycle.").run();
   if (!started.meta || started.meta.changes === 0) return;
 
   try {
+    await ensureCreativeTables(env.DB);
+    let research;
+    try {
+      research = await collectYoutubeResearch(env, "What If hypothetical story");
+    } catch (researchError) {
+      console.error("Scheduled YouTube research unavailable; continuing without research:", researchError);
+      research = { status: "research_error", query: "What If hypothetical story", sources: [], note: "YouTube research could not be refreshed. These ideas are not research-backed." };
+    }
+    const sourceContext = research.sources.map(source => ({
+      video_id: source.video_id, title: source.title, channel: source.channel_title,
+      published_at: source.published_at, views: source.view_count,
+      likes: source.like_count, comments: source.comment_count,
+      description: source.description.slice(0, 400)
+    }));
+    const researchRule = sourceContext.length
+      ? "Use these real YouTube results as market signals. Identify topic and packaging patterns, but create fresh original concepts. Do not copy titles, scripts, characters, thumbnails, or distinctive expression. Do not infer retention, click-through rate, revenue, or audience demographics."
+      : "No verified YouTube research is available. Generate original ideas from storytelling principles only and do not claim research-backed insights.";
     const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
       messages: [
-        {
-          role: "system",
-          content: "You are Bot 001, the autonomous creative development manager for a small creator's original What If? storytelling YouTube channel. Generate exactly 3 distinct, original hypothetical story video concepts. Do not use copyrighted characters, franchises, or imitate a specific creator. Keep ideas feasible for a solo creator using free tools. Return ONLY valid JSON with one key, ideas, containing exactly 3 objects with string fields title, hook, concept, format. Do not claim research, production, or publishing was performed."
-        },
-        {
-          role: "user",
-          content: "Independently brainstorm three fresh What If? story concepts. Favor surprising consequences, clear escalation, strong visual storytelling, and an ending that pays off the premise. Avoid repeating generic premises. This is a creative planning cycle only; do not spend money, contact anyone, publish anything, or change external services."
-        }
+        { role: "system", content: "You are Bot 001, autonomous creative strategist for an original What If? storytelling YouTube channel. Generate exactly 3 distinct, original, promising hypothetical story concepts suitable for an 8–10 minute video and feasible for a solo creator using free tools. Return ONLY valid JSON with key ideas, an array of exactly 3 objects with string fields title, hook, concept, format, why_promising, originality_angle, and source_ids (array of supplied video IDs). Avoid copyrighted characters, franchises, and creator imitation. Never fabricate research facts." },
+        { role: "user", content: researchRule + "\nIndependently develop fresh concepts with surprising consequences, escalating stakes, visual storytelling, and satisfying payoff. Avoid generic or repetitive premises. Research snapshot: " + JSON.stringify(sourceContext) + "\nResearch status: " + research.status + ". " + research.note }
       ],
-      max_completion_tokens: 1000,
+      max_completion_tokens: 1800,
       temperature: 0.85,
       chat_template_kwargs: { enable_thinking: false }
     });
-
     const raw = result?.response ?? result?.choices?.[0]?.message?.content ??
       result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
     if (typeof raw !== "string") throw new Error("AI returned an unexpected response format.");
-
-    const start = raw.indexOf("{");
-    const end = raw.lastIndexOf("}");
-    if (start < 0 || end <= start) throw new Error("AI did not return valid JSON.");
-    const parsed = JSON.parse(raw.slice(start, end + 1));
+    const first = raw.indexOf("{"), last = raw.lastIndexOf("}");
+    if (first < 0 || last <= first) throw new Error("AI did not return valid JSON.");
+    const parsed = JSON.parse(raw.slice(first, last + 1));
     if (!Array.isArray(parsed.ideas)) throw new Error("AI response did not contain an ideas list.");
-
-    const ideas = parsed.ideas
-      .filter(item => item && typeof item.title === "string" &&
-        typeof item.hook === "string" && typeof item.concept === "string" &&
-        typeof item.format === "string")
-      .slice(0, 3)
-      .map(item => ({
-        title: item.title.trim().slice(0, 100),
-        hook: item.hook.trim().slice(0, 240),
-        concept: item.concept.trim().slice(0, 500),
-        format: item.format.trim().slice(0, 100)
+    const validIds = new Set(research.sources.map(source => source.video_id));
+    const ideas = parsed.ideas.filter(item => item && ["title","hook","concept","format","why_promising","originality_angle"].every(key => typeof item[key] === "string"))
+      .slice(0, 3).map(item => ({
+        title: item.title.trim().slice(0, 120), hook: item.hook.trim().slice(0, 400),
+        concept: item.concept.trim().slice(0, 1800), format: item.format.trim().slice(0, 120),
+        why_promising: item.why_promising.trim().slice(0, 700),
+        originality_angle: item.originality_angle.trim().slice(0, 700),
+        source_ids: Array.isArray(item.source_ids) ? item.source_ids.filter(id => typeof id === "string" && validIds.has(id)).slice(0, 8) : []
       }));
-
-    if (ideas.length !== 3 || ideas.some(item => !item.title || !item.concept)) {
-      throw new Error("AI returned fewer than three complete ideas.");
+    if (ideas.length !== 3 || ideas.some(item => !item.title || !item.concept)) throw new Error("AI returned fewer than three complete ideas.");
+    const statements = [];
+    for (const idea of ideas) {
+      statements.push(env.DB.prepare(`
+        INSERT INTO creative_ideas (id, title, hook, concept, format, research_status, research_summary, source_ids, status)
+        VALUES (?, ?, ?, ?, ?, ?, ?, ?, 'new')
+      `).bind(crypto.randomUUID(), idea.title, idea.hook, idea.concept, idea.format, research.status, research.note, JSON.stringify(idea.source_ids)));
+      statements.push(env.DB.prepare(
+        "INSERT INTO ideas (id, title, description, category, status) VALUES (?, ?, ?, ?, 'new')"
+      ).bind(crypto.randomUUID(), idea.title, idea.concept + "\\nHook: " + idea.hook, idea.format));
     }
-
-    const statements = ideas.map(idea => env.DB.prepare(
-      "INSERT INTO ideas (id, title, description, category, status) VALUES (?, ?, ?, ?, 'new')"
-    ).bind(crypto.randomUUID(), idea.title, idea.concept + "\nHook: " + idea.hook, idea.format));
-
     statements.push(env.DB.prepare(
       "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
-    ).bind(
-      crypto.randomUUID(),
-      "autonomous_brainstorm",
-      "Bot 001 completed a scheduled creative cycle and saved 3 new video concepts.",
-      JSON.stringify({ runId, count: ideas.length, titles: ideas.map(item => item.title) })
-    ));
-
+    ).bind(crypto.randomUUID(), "autonomous_brainstorm", "Bot 001 independently generated 3 original ideas" + (sourceContext.length ? " informed by YouTube research." : " without verified YouTube research."), JSON.stringify({ runId, count: ideas.length, research_status: research.status, source_count: sourceContext.length, titles: ideas.map(item => item.title) })));
     statements.push(env.DB.prepare(
       "UPDATE autonomous_runs SET status = 'completed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?"
-    ).bind("Generated and saved 3 original What If? video concepts.", runId));
-
+    ).bind("Generated and saved 3 original ideas. YouTube research status: " + research.status + ".", runId));
     await env.DB.batch(statements);
   } catch (error) {
     console.error("Bot 001 autonomous cycle failed:", error);
-    await env.DB.prepare(
-      "UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?"
-    ).bind("The scheduled cycle failed. Check Worker logs for details.", runId).run();
-    await env.DB.prepare(
-      "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
-    ).bind(
-      crypto.randomUUID(),
-      "autonomous_error",
-      "Bot 001 could not complete its scheduled creative cycle.",
-      JSON.stringify({ runId, error: String(error).slice(0, 500) })
-    ).run();
+    await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
+      .bind("The scheduled cycle failed. Check Worker logs for details.", runId).run();
+    await env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)")
+      .bind(crypto.randomUUID(), "autonomous_error", "Bot 001 could not complete its scheduled creative cycle.", JSON.stringify({ runId, error: String(error).slice(0, 500) })).run();
   }
 }
 
@@ -141,7 +132,7 @@ export default {
     const authResponse = await handleOwnerAuth(request, env);
     if (authResponse) return authResponse;
 
-    // Approval-gated Kaggle generation job queue must run before the broader
+    const creativeResponse = await handleCreative(request, env);\n    if (creativeResponse) return creativeResponse;\n\n    // Approval-gated Kaggle generation job queue must run before the broader
     // diagnostic bridge, which also matches the /api/kaggle/ path prefix.
     const jobsResponse = await handleKaggleJobs(request, env);
     if (jobsResponse) return jobsResponse;
