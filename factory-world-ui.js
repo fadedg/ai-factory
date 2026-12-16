@@ -35,7 +35,7 @@
   function openManagerChat() {
     managerChatOpen = true;
     title.textContent = "Ultron · AI Manager";
-    code.textContent = "COMMAND LEVEL · CONNECTED AGENT";
+    code.textContent = "BUNKER HQ · CONNECTED";
     body.innerHTML = "";
     const intro = document.createElement("p");
     intro.className = "factory-room-copy";
@@ -51,7 +51,7 @@
   function openRoom(room) {
     const isManager = room.classList.contains("command") || /Manager Headquarters/i.test(room.dataset.title || "");
     title.textContent = room.dataset.title || "Factory Department";
-    code.textContent = room.querySelector(".code")?.textContent || "FACTORY DIRECTORY";
+    code.textContent = room.querySelector(".room-code")?.textContent || "FACTORY DIRECTORY";
     body.innerHTML = "";
     const description = document.createElement("p");
     description.className = "factory-room-copy";
