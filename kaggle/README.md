@@ -51,6 +51,21 @@ The Kaggle Secret named `KAGGLE_BRIDGE_TOKEN` must already exist. Run `kaggle/ka
 
 Kaggle must be active; a free Kaggle notebook is not a permanent always-on worker. Do not leave the GPU running just to poll an empty queue.
 
+## Assemble scene clips into a vertical draft
+
+After all approved scene jobs have completed in the SAME active Kaggle session, you can join their MP4s with the helper script:
+
+```bash
+python kaggle/assemble_short.py --clips \
+  /kaggle/working/wan21/factory_jobs/SCENE_1_JOB_ID.mp4 \
+  /kaggle/working/wan21/factory_jobs/SCENE_2_JOB_ID.mp4 \
+  /kaggle/working/wan21/factory_jobs/SCENE_3_JOB_ID.mp4
+```
+
+Replace the example filenames with the actual job IDs, in story order. The script creates `/kaggle/working/wan21/factory_jobs/short_draft_vertical.mp4` at 720×1280 (9:16), using a blurred background behind each landscape clip. If you already have a narration audio file, add `--voiceover /path/to/narration.mp3`; the audio is padded to the end of the assembled video. The script does not synthesize narration, add music, create subtitles, or upload the finished draft.
+
+With the current 17-frame, 8-FPS scene settings, each scene is only about 2.1 seconds. Three to five scenes therefore make a short visual assembly draft, not a finished 30–60 second Short. Longer scene generation and the full audio/editing workflow remain future work. Keep the original scene MP4s; the script does not modify them.
+
 ## Important production limitations
 
 - The current Wan 2.1 runner produces very short landscape test clips (the existing tested setup is a 9-frame clip), not a finished vertical 30–60 second Short.
