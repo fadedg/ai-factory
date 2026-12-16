@@ -10,39 +10,6 @@
   const shell = factory.querySelector(".shell");
   shell?.before(ticker);
 
-  const dock = document.createElement("div");
-  dock.className = "factory-dock";
-  dock.setAttribute("aria-label", "Factory shortcuts");
-  const shortcuts = [
-    ["factory","◈","WORLD"],
-    ["manager","✳","ULTRON"],
-    ["missionControl","⌖","STATUS"],
-    ["progress","▥","PROGRESS"],
-    ["projects","▣","PROJECTS"],
-    ["videoStudio","▶","STUDIO"],
-    ["agentStudio","♙","AGENTS"],
-    ["approvals","◇","APPROVALS"],
-    ["settings","⚙","SETTINGS"]
-  ];
-  shortcuts.forEach(([page,icon,label]) => {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.dataset.page = page;
-    button.title = label[0] + label.slice(1).toLowerCase();
-    button.setAttribute("aria-label", button.title);
-    const symbol = document.createElement("b");
-    symbol.textContent = icon;
-    const caption = document.createElement("span");
-    caption.textContent = label;
-    button.append(symbol,caption);
-    button.addEventListener("click", () => {
-      if (page === "manager") openManagerChat();
-      else if (typeof window.navigateToPage === "function") window.navigateToPage(page,{focus:false});
-    });
-    dock.append(button);
-  });
-  document.body.append(dock);
-
   const dialog = document.createElement("dialog");
   dialog.className = "factory-room-dialog";
   dialog.innerHTML = '<div class="factory-room-head"><div><small id="factoryRoomCode">FACTORY DIRECTORY</small><h2 id="factoryRoomTitle">Department</h2></div><button class="factory-room-close" type="button" aria-label="Close room">×</button></div><div class="factory-room-body" id="factoryRoomBody"></div>';
@@ -55,7 +22,6 @@
     if (dialog.open) dialog.close();
     managerChatOpen = false;
     if (managerLayout && managerPlaceholder?.parentNode) managerPlaceholder.before(managerLayout);
-    updateDock();
   };
   dialog.querySelector(".factory-room-close").addEventListener("click",close);
   dialog.addEventListener("click",event=>{if(event.target===dialog)close();});
@@ -144,11 +110,4 @@
       if (status) status.textContent = "OBSIDIAN MEMORY: OFFLINE";
     });
 
-  const factoryTab = nav.querySelector('[data-page="factory"]');
-  const updateDock = () => dock.querySelectorAll("button").forEach(button => {
-    const active = button.dataset.page === (managerChatOpen ? "manager" : (location.hash.slice(1) || "factory"));
-    button.classList.toggle("active",active);
-  });
-  window.addEventListener("hashchange",updateDock);
-  updateDock();
 })();
