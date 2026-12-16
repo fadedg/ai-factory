@@ -612,22 +612,131 @@
       }
 
       drawManagerBot(x, y) {
+        // Bot 001: original silver command android with an imposing, angular silhouette.
+        // The design uses the factory's established pixel-art rendering and palette.
         const bot = this.add.container(x, y);
-        const shadow = this.add.ellipse(0, 17, 46, 13, 0x000000, 0.5);
-        const body = this.add.graphics();
-        body.fillStyle(0x477b94, 1).fillRoundedRect(-17, -13, 34, 29, 7);
-        body.fillStyle(0xe1faff, 1).fillRoundedRect(-15, -29, 30, 28, 8);
-        body.fillStyle(0x102638, 1).fillRoundedRect(-12, -23, 24, 15, 5);
-        body.fillStyle(0x72f4ff, 1).fillRoundedRect(-8, -19, 5, 6, 2);
-        body.fillStyle(0x72f4ff, 1).fillRoundedRect(3, -19, 5, 6, 2);
-        body.fillStyle(0x7baec4, 1).fillRoundedRect(-12, 12, 8, 8, 3);
-        body.fillStyle(0x7baec4, 1).fillRoundedRect(4, 12, 8, 8, 3);
-        body.lineStyle(2, 0x75f3ff, 1).lineBetween(0, -29, 0, -40);
-        body.fillStyle(0x9cfaff, 1).fillCircle(0, -42, 4);
-        bot.add([shadow, body]).setDepth(18);
-        this.tweens.add({ targets: bot, x: { from: x - 12, to: x + 12 }, duration: 3600, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-        this.tweens.add({ targets: bot, y: y - 5, duration: 650, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
-        this.tweens.add({ targets: body, angle: 2, duration: 1300, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+        const shadow = this.add.ellipse(0, 24, 58, 15, 0x000000, 0.58);
+        const armor = this.add.graphics();
+
+        // Rear silhouette, legs and articulated joints.
+        armor.fillStyle(0x111b25, 1)
+          .fillPoints([
+            new Phaser.Math.Vector2(-13, 14), new Phaser.Math.Vector2(-22, 29),
+            new Phaser.Math.Vector2(-19, 43), new Phaser.Math.Vector2(-8, 43),
+            new Phaser.Math.Vector2(-5, 29), new Phaser.Math.Vector2(5, 29),
+            new Phaser.Math.Vector2(8, 43), new Phaser.Math.Vector2(19, 43),
+            new Phaser.Math.Vector2(22, 29), new Phaser.Math.Vector2(13, 14)
+          ], true);
+        armor.fillStyle(0x82919b, 1)
+          .fillRoundedRect(-18, 25, 11, 17, 3)
+          .fillRoundedRect(7, 25, 11, 17, 3);
+        armor.fillStyle(0x303d48, 1)
+          .fillRoundedRect(-21, 39, 16, 7, 2)
+          .fillRoundedRect(5, 39, 16, 7, 2);
+        armor.fillStyle(0xc2cbd0, 1)
+          .fillRoundedRect(-14, 13, 8, 16, 2)
+          .fillRoundedRect(6, 13, 8, 16, 2);
+        armor.fillStyle(0x53616c, 1).fillCircle(-10, 18, 4).fillCircle(10, 18, 4);
+
+        // Broad armored torso with layered silver chest plates.
+        armor.fillStyle(0x26323d, 1).fillRoundedRect(-25, -13, 50, 34, 7);
+        armor.fillStyle(0x89969e, 1).fillPoints([
+          new Phaser.Math.Vector2(-22, -10), new Phaser.Math.Vector2(-14, -19),
+          new Phaser.Math.Vector2(14, -19), new Phaser.Math.Vector2(22, -10),
+          new Phaser.Math.Vector2(18, 11), new Phaser.Math.Vector2(0, 18),
+          new Phaser.Math.Vector2(-18, 11)
+        ], true);
+        armor.lineStyle(2, 0xd7dfe2, 0.95).lineBetween(-14, -15, 0, -10).lineBetween(14, -15, 0, -10);
+        armor.fillStyle(0x4b5964, 1).fillPoints([
+          new Phaser.Math.Vector2(-17, -5), new Phaser.Math.Vector2(-4, -8),
+          new Phaser.Math.Vector2(-2, 8), new Phaser.Math.Vector2(-15, 7)
+        ], true);
+        armor.fillStyle(0x4b5964, 1).fillPoints([
+          new Phaser.Math.Vector2(17, -5), new Phaser.Math.Vector2(4, -8),
+          new Phaser.Math.Vector2(2, 8), new Phaser.Math.Vector2(15, 7)
+        ], true);
+
+        // Distinct crimson power core set into the chest armor.
+        armor.fillStyle(0x3c1119, 1).fillCircle(0, 1, 8);
+        armor.fillStyle(0xb51f35, 1).fillCircle(0, 1, 5);
+        armor.fillStyle(0xff6474, 0.95).fillCircle(-1, -1, 2);
+        armor.lineStyle(2, 0xf04a5d, 0.8).strokeCircle(0, 1, 10);
+
+        // Heavy shoulder guards and segmented arms.
+        armor.fillStyle(0x697780, 1)
+          .fillPoints([
+            new Phaser.Math.Vector2(-23, -12), new Phaser.Math.Vector2(-33, -8),
+            new Phaser.Math.Vector2(-31, 1), new Phaser.Math.Vector2(-21, 4),
+            new Phaser.Math.Vector2(-16, -5)
+          ], true)
+          .fillPoints([
+            new Phaser.Math.Vector2(23, -12), new Phaser.Math.Vector2(33, -8),
+            new Phaser.Math.Vector2(31, 1), new Phaser.Math.Vector2(21, 4),
+            new Phaser.Math.Vector2(16, -5)
+          ], true);
+        armor.fillStyle(0x9ba7ad, 1)
+          .fillRoundedRect(-32, -2, 9, 20, 3)
+          .fillRoundedRect(23, -2, 9, 20, 3);
+        armor.fillStyle(0x34414b, 1)
+          .fillRoundedRect(-31, 15, 8, 8, 2)
+          .fillRoundedRect(23, 15, 8, 8, 2);
+        armor.fillStyle(0xb5c0c5, 1)
+          .fillRoundedRect(-33, 20, 11, 6, 2)
+          .fillRoundedRect(22, 20, 11, 6, 2);
+
+        // Neck and angular, unmistakably mechanical head.
+        armor.fillStyle(0x28343e, 1).fillRoundedRect(-7, -25, 14, 11, 3);
+        armor.fillStyle(0x66747d, 1).fillPoints([
+          new Phaser.Math.Vector2(-17, -48), new Phaser.Math.Vector2(-10, -57),
+          new Phaser.Math.Vector2(10, -57), new Phaser.Math.Vector2(17, -48),
+          new Phaser.Math.Vector2(15, -29), new Phaser.Math.Vector2(8, -22),
+          new Phaser.Math.Vector2(-8, -22), new Phaser.Math.Vector2(-15, -29)
+        ], true);
+        armor.fillStyle(0xc5cdd1, 1).fillPoints([
+          new Phaser.Math.Vector2(-14, -48), new Phaser.Math.Vector2(-8, -54),
+          new Phaser.Math.Vector2(8, -54), new Phaser.Math.Vector2(14, -48),
+          new Phaser.Math.Vector2(11, -32), new Phaser.Math.Vector2(0, -26),
+          new Phaser.Math.Vector2(-11, -32)
+        ], true);
+        armor.lineStyle(2, 0xe3e8e9, 0.95).lineBetween(-8, -53, 0, -57).lineBetween(8, -53, 0, -57);
+
+        // Deep-set red optics, angular brow and plated cheek guards.
+        armor.fillStyle(0x202a33, 1).fillPoints([
+          new Phaser.Math.Vector2(-13, -46), new Phaser.Math.Vector2(-3, -43),
+          new Phaser.Math.Vector2(-2, -37), new Phaser.Math.Vector2(-12, -39)
+        ], true);
+        armor.fillStyle(0x202a33, 1).fillPoints([
+          new Phaser.Math.Vector2(13, -46), new Phaser.Math.Vector2(3, -43),
+          new Phaser.Math.Vector2(2, -37), new Phaser.Math.Vector2(12, -39)
+        ], true);
+        armor.fillStyle(0xff344d, 1).fillRoundedRect(-10, -43, 6, 3, 1);
+        armor.fillStyle(0xff344d, 1).fillRoundedRect(4, -43, 6, 3, 1);
+        armor.fillStyle(0xff8490, 0.9).fillRect(-9, -43, 3, 1).fillRect(5, -43, 3, 1);
+        armor.fillStyle(0x7b8991, 1).fillPoints([
+          new Phaser.Math.Vector2(-14, -37), new Phaser.Math.Vector2(-8, -35),
+          new Phaser.Math.Vector2(-5, -28), new Phaser.Math.Vector2(-13, -31)
+        ], true);
+        armor.fillStyle(0x7b8991, 1).fillPoints([
+          new Phaser.Math.Vector2(14, -37), new Phaser.Math.Vector2(8, -35),
+          new Phaser.Math.Vector2(5, -28), new Phaser.Math.Vector2(13, -31)
+        ], true);
+        armor.fillStyle(0x303b44, 1).fillPoints([
+          new Phaser.Math.Vector2(-6, -34), new Phaser.Math.Vector2(0, -31),
+          new Phaser.Math.Vector2(6, -34), new Phaser.Math.Vector2(4, -27),
+          new Phaser.Math.Vector2(0, -24), new Phaser.Math.Vector2(-4, -27)
+        ], true);
+        armor.lineStyle(1, 0x202a33, 0.95).lineBetween(-5, -29, 5, -29);
+
+        // Small crimson status lights on the temples and chest armor.
+        armor.fillStyle(0xe74759, 0.95).fillRect(-16, -40, 2, 5).fillRect(14, -40, 2, 5);
+        armor.fillStyle(0x26323d, 1).fillRect(-3, 19, 6, 3);
+
+        bot.add([shadow, armor]).setDepth(18);
+        const eyeGlow = this.add.ellipse(0, -41, 25, 8, 0xf02e48, 0.12).setDepth(17);
+        bot.add(eyeGlow);
+        this.tweens.add({ targets: eyeGlow, alpha: { from: 0.08, to: 0.28 }, duration: 900, yoyo: true, repeat: -1 });
+        this.tweens.add({ targets: bot, x: { from: x - 7, to: x + 7 }, duration: 4200, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
+        this.tweens.add({ targets: bot, y: y - 3, duration: 1100, yoyo: true, repeat: -1, ease: "Sine.easeInOut" });
       }
 
       drawHud() {
