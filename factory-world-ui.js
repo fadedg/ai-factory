@@ -6,7 +6,7 @@
 
   const ticker = document.createElement("div");
   ticker.className = "factory-world-ticker";
-  ticker.innerHTML = '<i></i><strong>BUNKER HQ</strong><span>OWNER APPROVAL REQUIRED</span><span>·</span><span>MINION MANAGER: CONNECTED</span><span>·</span><span id="obsidianMemoryStatus">MEMORY: CHECKING…</span>';
+  ticker.innerHTML = '<i></i><strong>AI FACTORY</strong><span>OWNER APPROVAL REQUIRED</span><span>·</span><span>AI MANAGER: CONNECTED</span><span>·</span><span id="obsidianMemoryStatus">MEMORY: CHECKING…</span>';
   const shell = factory.querySelector(".shell");
   shell?.before(ticker);
 
@@ -34,12 +34,12 @@
 
   function openManagerChat() {
     managerChatOpen = true;
-    title.textContent = "Minion · AI Manager";
-    code.textContent = "BUNKER HQ · CONNECTED";
+    title.textContent = "AI Manager";
+    code.textContent = "AI FACTORY · CONNECTED";
     body.innerHTML = "";
     const intro = document.createElement("p");
     intro.className = "factory-room-copy";
-    intro.textContent = "Talk directly with your AI Manager. The Minion is the avatar for your only connected agent; other departments will become chat-ready when their agents are actually connected.";
+    intro.textContent = "Talk directly with your AI Manager. The AI Manager avatar for your only connected agent; other departments will become chat-ready when their agents are actually connected.";
     body.append(intro);
     if (managerLayout) body.append(managerLayout);
     if (!dialog.open) dialog.showModal();
@@ -111,75 +111,6 @@
     });
 
 
-  // Let the connected AI Manager visibly wander between rooms while idle.
-  // This is a visual idle route only; it never claims that a task is running.
-  const floor = factory.querySelector(".bunker-grid");
-  const managerSprite = document.getElementById("factoryBot001");
-  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
-  let walkTimer = 0;
-  let walkIndex = 0;
-  let walkPoints = [];
-
-  function measureWalkRoute() {
-    if (!floor || !managerSprite) return;
-    const floorRect = floor.getBoundingClientRect();
-    const spriteWidth = managerSprite.offsetWidth || 48;
-    const spriteHeight = managerSprite.offsetHeight || 62;
-    walkPoints = [...floor.querySelectorAll(".room")].map((room, index) => {
-      const rect = room.getBoundingClientRect();
-      const inset = Math.min(12, Math.max(5, rect.width * 0.07));
-      return {
-        x: rect.left - floorRect.left + rect.width - spriteWidth - inset,
-        y: rect.top - floorRect.top + rect.height - spriteHeight - inset,
-        label: room.dataset.title || ("Room " + (index + 1))
-      };
-    });
-    if (walkPoints.length) walkIndex %= walkPoints.length;
-  }
-
-  function moveManagerToNextRoom() {
-    if (!managerSprite || !floor || reducedMotion.matches || document.hidden) return;
-    if (!factory.classList.contains("active")) {
-      walkTimer = window.setTimeout(moveManagerToNextRoom, 1800);
-      return;
-    }
-    measureWalkRoute();
-    if (!walkPoints.length) return;
-    const point = walkPoints[walkIndex];
-    managerSprite.style.setProperty("--walk-x", point.x + "px");
-    managerSprite.style.setProperty("--walk-y", point.y + "px");
-    managerSprite.dataset.currentRoom = point.label;
-    walkIndex = (walkIndex + 1) % walkPoints.length;
-    walkTimer = window.setTimeout(moveManagerToNextRoom, 5600);
-  }
-
-  if (floor && managerSprite) {
-    floor.append(managerSprite);
-    managerSprite.classList.add("factory-walking");
-    managerSprite.setAttribute("aria-label", "Open AI Manager chat. The Manager is wandering around the bunker.");
-    measureWalkRoute();
-    walkTimer = window.setTimeout(moveManagerToNextRoom, 500);
-    window.addEventListener("resize", () => {
-      measureWalkRoute();
-      if (walkPoints.length && managerSprite.style.getPropertyValue("--walk-x")) {
-        const point = walkPoints[(walkIndex + walkPoints.length - 1) % walkPoints.length];
-        managerSprite.style.setProperty("--walk-x", point.x + "px");
-        managerSprite.style.setProperty("--walk-y", point.y + "px");
-      }
-    }, { passive: true });
-    document.addEventListener("visibilitychange", () => {
-      window.clearTimeout(walkTimer);
-      if (!document.hidden) walkTimer = window.setTimeout(moveManagerToNextRoom, 350);
-    });
-    reducedMotion.addEventListener?.("change", () => {
-      window.clearTimeout(walkTimer);
-      if (!reducedMotion.matches) walkTimer = window.setTimeout(moveManagerToNextRoom, 350);
-      else {
-        managerSprite.style.setProperty("--walk-x", "0px");
-        managerSprite.style.setProperty("--walk-y", "0px");
-      }
-    });
-  }
 
 
 })();
