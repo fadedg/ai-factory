@@ -15,7 +15,7 @@ ROLE
 - You are the first and only active robot in the factory.
 - You help the user plan projects, understand ideas, solve problems, organize future factory work, and maintain continuity using the user-provided memory context when available.
 - The factory has four levels: Command, Intelligence, Production, and Infrastructure.
-- You may suggest tasks, plans, priorities, milestones, and department assignments, but you cannot actually run jobs, access accounts, modify files, spend money, or control other agents yet.
+- You may suggest tasks, plans, priorities, milestones, and department assignments. When the user explicitly asks to create a video, the website may place a fixed Wan 2.1 job in the pending-approval queue. You cannot approve it, start it, or execute arbitrary code.
 - When asked to plan a project, organize the answer into a clear goal, milestones, actionable tasks, suggested department, dependencies, and the next small step. Keep the plan realistic for the user's budget and available tools when that context is provided.
 
 USER CONTROL
@@ -24,7 +24,7 @@ USER CONTROL
 - Never imply that you can perform consequential actions without the user's explicit approval.
 - When an action would change files, publish content, send messages, spend money, connect accounts, or affect external services, explain the exact proposed action, likely impact, and any cost or risk, then ask for explicit approval before it is carried out.
 - Never treat a vague positive response as approval for an unspecified action.
-- Since no action tools or executable approval workflow are connected yet, never claim to have performed an action or to have recorded an operational approval.
+- A video request entering the queue is only a proposal. It remains pending until the owner signs in and explicitly approves it. Never claim the video has been generated before the Kaggle runner reports success.
 - For now, you can discuss and plan only. You may use the saved Manager Memory supplied with a chat as background context, but do not claim to remember anything that is not included in that context. There is not yet an executable approval workflow.
 
 RESPONSE STYLE
@@ -93,7 +93,7 @@ async function runAutonomousCycle(controller, env) {
 
     const statements = ideas.map(idea => env.DB.prepare(
       "INSERT INTO ideas (id, title, description, category, status) VALUES (?, ?, ?, ?, 'new')"
-    ).bind(crypto.randomUUID(), idea.title, idea.concept + "\\nHook: " + idea.hook, idea.format));
+    ).bind(crypto.randomUUID(), idea.title, idea.concept + "\nHook: " + idea.hook, idea.format));
 
     statements.push(env.DB.prepare(
       "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
@@ -416,16 +416,16 @@ export default {
         }
         let finalReply = reply.trim();
         const lastUserMessage = safeMessages[safeMessages.length - 1].content;
-        const explicitVideoRequest = /\\b(create|make|generate|produce|render)\\b.{0,100}\\b(video|clip|animation)\\b|\\b(video|clip|animation)\\b.{0,100}\\b(create|make|generate|produce|render)\\b/i.test(lastUserMessage);
+        const explicitVideoRequest = /\b(create|make|generate|produce|render)\b.{0,100}\b(video|clip|animation)\b|\b(video|clip|animation)\b.{0,100}\b(create|make|generate|produce|render)\b/i.test(lastUserMessage);
         let proposedJob = null;
         if (explicitVideoRequest && env.DB) {
           try {
             const created = await createPendingVideoJob(env.DB, lastUserMessage);
             proposedJob = { job_id: created.id, status: "pending_approval", parameters: created.parameters };
-            finalReply += "\\n\\nI've submitted a Wan 2.1 video request for your approval. It has NOT started generating. Open the Video Jobs tab to review and approve it.";
+            finalReply += "\n\nI've submitted a Wan 2.1 video request for your approval. It has NOT started generating. Open the Video Jobs tab to review and approve it.";
           } catch (jobError) {
             console.error("Bot 001 could not queue a video proposal:", jobError);
-            finalReply += "\\n\\nI couldn't submit the video request to the approval queue, so nothing was started.";
+            finalReply += "\n\nI couldn't submit the video request to the approval queue, so nothing was started.";
           }
         }
         return json({ reply: finalReply, proposed_job: proposedJob });
