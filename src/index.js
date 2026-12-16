@@ -415,7 +415,9 @@ export default {
         }
         let finalReply = reply.trim();
         const lastUserMessage = safeMessages[safeMessages.length - 1].content;
-        const explicitVideoRequest = /\b(create|make|generate|produce|render)\b.{0,100}\b(video|clip|animation)\b|\b(video|clip|animation)\b.{0,100}\b(create|make|generate|produce|render)\b/i.test(lastUserMessage);
+        const explicitVideoRequest = /(?:^|\b)(?:please\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:short\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage) ||
+          /\b(?:can|could|would)\s+you\s+(?:please\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage) ||
+          /\b(?:i want|i'd like|i need)\s+(?:you to\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage);
         let proposedJob = null;
         if (explicitVideoRequest && env.DB) {
           try {
