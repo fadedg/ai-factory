@@ -22,7 +22,7 @@
     });
   };
 
-  const selectedRooms = [0, 3, 4, 6, 7, 9];
+  const selectedRooms = [0, 1, 3, 4, 6, 7, 8, 9, 10];
   const roomData = selectedRooms.filter(index => sourceRooms[index]).map(index => {
     const button = sourceRooms[index];
     const departmentIndex = index === 0 ? 0 : index <= 5 ? 1 : index <= 8 ? 2 : 3;
@@ -39,19 +39,23 @@
   function startWorld() {
     const Phaser = window.Phaser;
     const W = 900, H = 1380;
+    // Nine rooms preserve the six-room visual language in a balanced 3 x 3 grid.
     const layouts = [
-      { x: 270, y: 155, w: 360, h: 190, type: "bridge" },
-      { x: 135, y: 405, w: 270, h: 190, type: "lab" },
-      { x: 495, y: 405, w: 270, h: 190, type: "observatory" },
-      { x: 135, y: 710, w: 270, h: 190, type: "animation" },
-      { x: 495, y: 710, w: 270, h: 190, type: "studio" },
-      { x: 270, y: 1010, w: 360, h: 190, type: "reactor" }
+      { x: 20, y: 185, w: 260, h: 270, type: "bridge" },
+      { x: 320, y: 185, w: 260, h: 270, type: "observatory" },
+      { x: 620, y: 185, w: 260, h: 270, type: "lab" },
+      { x: 20, y: 520, w: 260, h: 270, type: "lab" },
+      { x: 320, y: 520, w: 260, h: 270, type: "observatory" },
+      { x: 620, y: 520, w: 260, h: 270, type: "studio" },
+      { x: 20, y: 855, w: 260, h: 270, type: "animation" },
+      { x: 320, y: 855, w: 260, h: 270, type: "reactor" },
+      { x: 620, y: 855, w: 260, h: 270, type: "reactor" }
     ];
     const palette = [
-      { floor: 0x182c3b, wall: 0x456b83, trim: 0x65e6f2, light: 0x8af8ff },
-      { floor: 0x172b37, wall: 0x315d76, trim: 0x58cfe6, light: 0x83edff },
-      { floor: 0x20243b, wall: 0x514c87, trim: 0xa28bff, light: 0xc1aaff },
-      { floor: 0x1c2639, wall: 0x3c6487, trim: 0x69c9ff, light: 0x91e6ff }
+      { floor: 0x292725, wall: 0x66564a, trim: 0xa48665, light: 0xc8a477 },
+      { floor: 0x24282a, wall: 0x566064, trim: 0x8d999b, light: 0xb5b8b2 },
+      { floor: 0x292a25, wall: 0x5c604e, trim: 0x929174, light: 0xb9b28a },
+      { floor: 0x292628, wall: 0x625558, trim: 0x9a8582, light: 0xc0a69a }
     ];
 
     class FactoryScene extends Phaser.Scene {
@@ -68,8 +72,8 @@
           this.drawCompartment(room, pal, layout);
         });
         this.drawWalkways();
-        this.drawHolographicCore();
-        this.drawManagerBot(450, 250);
+        this.drawManagerBot(150, 320);
+        this.drawCinematicLighting();
         this.drawHud();
       }
 
@@ -136,9 +140,9 @@
         [150, 750].forEach(x => {
           g.fillStyle(0x08121a, 0.95).fillRoundedRect(x - 13, 215, 26, 930, 8);
           g.lineStyle(3, 0x536e78, 0.8).strokeRoundedRect(x - 13, 215, 26, 930, 8);
-          g.lineStyle(2, 0x48c5d7, 0.65).lineBetween(x, 245, x, 1115);
+          g.lineStyle(2, 0x9b8060, 0.65).lineBetween(x, 245, x, 1115);
           for (let y = 260; y < 1110; y += 58) {
-            g.fillStyle(0x78e9ed, 0.72).fillRect(x - 3, y, 6, 4);
+            g.fillStyle(0xb28d62, 0.72).fillRect(x - 3, y, 6, 4);
           }
         });
 
@@ -156,17 +160,17 @@
           const y = 355 + n * 210;
           g.fillStyle(0x071722, 0.95).fillRoundedRect(57, y, 32, 112, 7);
           g.lineStyle(3, 0x548797, 0.95).strokeRoundedRect(57, y, 32, 112, 7);
-          g.fillStyle(0x42b6d0, 0.18).fillRoundedRect(63, y + 6, 20, 100, 4);
+          g.fillStyle(0x92795d, 0.18).fillRoundedRect(63, y + 6, 20, 100, 4);
           g.fillStyle(0x071722, 0.95).fillRoundedRect(811, y, 32, 112, 7);
           g.lineStyle(3, 0x548797, 0.95).strokeRoundedRect(811, y, 32, 112, 7);
-          g.fillStyle(0x42b6d0, 0.18).fillRoundedRect(817, y + 6, 20, 100, 4);
+          g.fillStyle(0x92795d, 0.18).fillRoundedRect(817, y + 6, 20, 100, 4);
         });
 
         // Perimeter hazard lamps and recessed wall lighting.
         [205, 490, 775, 1060].forEach(y => {
           [104, 796].forEach(x => {
             g.fillStyle(0x55d9e8, 0.16).fillEllipse(x, y, 42, 20);
-            g.fillStyle(0x85f5f2, 0.9).fillRoundedRect(x - 7, y - 3, 14, 6, 2);
+            g.fillStyle(0xc4a47c, 0.9).fillRoundedRect(x - 7, y - 3, 14, 6, 2);
           });
         });
         // The facility is underground: no ship prow, wings or engines.
@@ -183,16 +187,16 @@
           g.fillStyle(0x080f17, 1).fillRoundedRect(x - 18, 170, 36, 1040, 8);
           g.lineStyle(3, 0x526b76, 0.9).strokeRoundedRect(x - 18, 170, 36, 1040, 8);
           g.lineStyle(5, 0x142d38, 1).lineBetween(x - 7, 185, x - 7, 1190);
-          g.lineStyle(2, 0x54c9d9, 0.85).lineBetween(x + 5, 185, x + 5, 1190);
+          g.lineStyle(2, 0x927b62, 0.85).lineBetween(x + 5, 185, x + 5, 1190);
           for (let y = 205; y < 1180; y += 44) {
-            g.fillStyle(0x6ee4e8, 0.75).fillCircle(x + 5, y, 2);
+            g.fillStyle(0xb28d62, 0.75).fillCircle(x + 5, y, 2);
           }
         });
         // Cross-facility coolant lines and reinforced cable trays.
         [345, 650, 955].forEach(y => {
           g.lineStyle(12, 0x09121a, 1).lineBetween(125, y, 775, y);
           g.lineStyle(5, 0x3a6470, 1).lineBetween(125, y - 3, 775, y - 3);
-          g.lineStyle(2, 0x62d9e4, 0.78).lineBetween(125, y + 3, 775, y + 3);
+          g.lineStyle(2, 0x9b8060, 0.78).lineBetween(125, y + 3, 775, y + 3);
           [145, 755].forEach(x => {
             g.fillStyle(0x101e27, 1).fillRoundedRect(x - 12, y - 17, 24, 34, 4);
             g.lineStyle(2, 0x6aa4ad, 0.8).strokeRoundedRect(x - 12, y - 17, 24, 34, 4);
@@ -200,10 +204,10 @@
         });
         // Ceiling-mounted light banks cast pools of cool light onto the floor.
         [[245,185],[655,185],[245,610],[655,610],[245,915],[655,915],[450,1190]].forEach(([x,y],i) => {
-          g.fillStyle(i % 2 ? 0x9c83ff : 0x55dce9, 0.07).fillEllipse(x, y, 116, 54);
+          g.fillStyle(i % 2 ? 0x9a8268 : 0xb28d62, 0.07).fillEllipse(x, y, 116, 54);
           g.fillStyle(0x101e29, 1).fillRoundedRect(x - 31, y - 5, 62, 10, 3);
           g.lineStyle(1, 0x6f9aa7, 0.8).strokeRoundedRect(x - 31, y - 5, 62, 10, 3);
-          g.fillStyle(i % 2 ? 0xb4a0ff : 0x91f5f5, 0.9).fillRoundedRect(x - 22, y - 2, 44, 4, 2);
+          g.fillStyle(i % 2 ? 0xc4a47c : 0xd0b28a, 0.9).fillRoundedRect(x - 22, y - 2, 44, 4, 2);
         });
         // Safety striping and grated maintenance hatches.
         [390, 675, 980].forEach(y => {
@@ -288,13 +292,13 @@
           color: room.connected ? "#8dffd5" : "#83b9d2", letterSpacing: 0.5
         }).setOrigin(0.5).setDepth(8);
 
-        const beacon = this.add.circle(x + w - 18, y + 12, 3, room.connected ? 0x8dffd5 : pal.light, 1).setDepth(9);
+        const beacon = this.add.circle(x + w - 18, y + 12, 3, room.connected ? 0xc7b08f : pal.light, 1).setDepth(9);
         if (room.connected) this.tweens.add({ targets: beacon, alpha: 0.25, duration: 850, yoyo: true, repeat: -1 });
 
         const zone = this.add.zone(x + w / 2, y + h / 2, w, h).setInteractive({ useHandCursor: true }).setDepth(15);
         zone.on("pointerdown", () => { if (window.openFactoryRoom) window.openFactoryRoom(room.index); });
         zone.on("pointerover", () => {
-          g.lineStyle(3, 0xb4faff, 0.8).strokeEllipse(x + w / 2, y + h / 2 + 8, w * 0.9, h * 0.72);
+          g.lineStyle(3, 0xe0c59f, 0.8).strokeEllipse(x + w / 2, y + h / 2 + 8, w * 0.9, h * 0.72);
         });
         zone.on("pointerout", () => {
           g.lineStyle(2, pal.trim, 0.3).strokeEllipse(x + w / 2, y + h / 2 + 8, w * 0.9, h * 0.72);
@@ -377,8 +381,8 @@
         g.lineStyle(2, pal.trim, 0.85).strokeRoundedRect(x - 13, y - 23, 26, 46, 8);
         g.fillStyle(pal.light, 0.12).fillEllipse(x, y - 1, 17, 31);
         g.lineStyle(1, pal.light, 0.8).strokeEllipse(x, y - 1, 17, 31);
-        g.fillStyle(0x9d8cff, 0.75).fillCircle(x, y - 4, 5);
-        g.fillStyle(0x72f4dc, 0.9).fillCircle(x + 3, y + 3, 2);
+        g.fillStyle(0x9a8268, 0.75).fillCircle(x, y - 4, 5);
+        g.fillStyle(0xc7b08f, 0.9).fillCircle(x + 3, y + 3, 2);
         g.fillStyle(0x6a8291, 1).fillRect(x - 18, y + 22, 36, 4);
       }
 
@@ -397,7 +401,7 @@
         g.lineStyle(1, pal.trim, 0.85).strokeRoundedRect(x - 17, y - 16, 34, 29, 4);
         g.fillStyle(0x42667b, 1).fillRect(x - 12, y - 10, 24, 4);
         for (let n = 0; n < 3; n++) {
-          g.fillStyle(n === 1 ? 0xa28bff : 0x76eaf0, 0.9).fillRect(x - 11 + n * 9, y - 2, 5, 9);
+          g.fillStyle(n === 1 ? 0xa28bff : 0xbba17d, 0.9).fillRect(x - 11 + n * 9, y - 2, 5, 9);
         }
         g.fillStyle(0x060c13, 1).fillCircle(x - 10, y + 16, 3);
         g.fillStyle(0x060c13, 1).fillCircle(x + 10, y + 16, 3);
@@ -434,7 +438,7 @@
         g.lineStyle(2, pal.trim, 0.8).strokeRoundedRect(x - 15, y - 23, 30, 46, 5);
         g.fillStyle(0x20445a, 1).fillRoundedRect(x - 10, y - 16, 20, 23, 3);
         g.fillStyle(pal.light, 0.9).fillRect(x - 6, y - 10, 12, 2);
-        g.fillStyle(0x9d8cff, 0.85).fillRect(x - 6, y - 4, 7, 3);
+        g.fillStyle(0x9a8268, 0.85).fillRect(x - 6, y - 4, 7, 3);
         for (let n = 0; n < 3; n++) g.fillStyle(0x9db7c5, 0.85).fillCircle(x - 6 + n * 6, y + 14, 1.5);
       }
 
@@ -500,9 +504,9 @@
         g.fillStyle(0x24556c, 1).fillRoundedRect(x - 42, y - 18, 84, 36, 6);
         g.fillStyle(pal.light, 0.35).fillEllipse(x, y, 52, 22);
         g.lineStyle(2, pal.light, 0.85).strokeEllipse(x, y, 52, 22);
-        g.fillStyle(0xb4faff, 0.85).fillCircle(x, y, 5);
+        g.fillStyle(0xe0c59f, 0.85).fillCircle(x, y, 5);
         for (let n = 0; n < 4; n++) {
-          g.fillStyle(0x73e5f4, 0.85).fillCircle(x - 27 + n * 18, y + 39, 2);
+          g.fillStyle(0xbba17d, 0.85).fillCircle(x - 27 + n * 18, y + 39, 2);
         }
       }
 
@@ -512,7 +516,7 @@
         g.fillStyle(0x234b60, 1).fillRect(x - 34, y - 18, 68, 28);
         g.fillStyle(pal.light, 0.8).fillRect(x - 26, y - 12, 52, 3);
         for (let n = 0; n < 5; n++) {
-          g.fillStyle(n % 2 ? 0x8c8cff : 0x64e9ef, 0.9).fillRect(x - 24 + n * 12, y - 3, 7, 8);
+          g.fillStyle(n % 2 ? 0x8c8cff : 0xbba17d, 0.9).fillRect(x - 24 + n * 12, y - 3, 7, 8);
         }
         g.fillStyle(0x536d80, 1).fillRoundedRect(x - 18, y + 32, 36, 13, 5);
         g.fillStyle(0x9cb6c6, 1).fillRect(x - 3, y + 43, 6, 8);
@@ -534,7 +538,7 @@
         for (let n = 0; n < count; n++) {
           const sx = x - width / 2 + n * 24;
           g.fillStyle(0x1a4056, 1).fillRoundedRect(sx, y - 7, 19, 18, 3);
-          g.fillStyle(n % 2 ? 0x9d8cff : 0x70f0f5, 0.85).fillRect(sx + 4, y - 2, 11, 2);
+          g.fillStyle(n % 2 ? 0x9a8268 : 0xbba17d, 0.85).fillRect(sx + 4, y - 2, 11, 2);
           g.fillStyle(0x7bcfe0, 0.65).fillRect(sx + 4, y + 4, 7, 2);
         }
       }
@@ -544,7 +548,7 @@
         g.lineStyle(2, pal.trim, 0.7).strokeRoundedRect(x - 20, y - 18, 40, 36, 6);
         g.fillStyle(0x31566c, 1).fillRect(x - 12, y - 10, 24, 20);
         g.fillStyle(pal.light, 0.9).fillRect(x - 7, y - 5, 14, 3);
-        g.fillStyle(0x7ef0f4, 0.85).fillCircle(x, y + 6, 3);
+        g.fillStyle(0xbba17d, 0.85).fillCircle(x, y + 6, 3);
       }
 
       drawReactor(g, x, y, pal) {
@@ -566,49 +570,35 @@
         g.lineStyle(2, pal.trim, 0.8).strokeRoundedRect(x - 23, y - 48, 46, 96, 5);
         for (let n = 0; n < 5; n++) {
           g.fillStyle(0x18364b, 1).fillRect(x - 16, y - 39 + n * 17, 32, 13);
-          g.fillStyle(n % 2 ? 0x8c8cff : 0x6af4dc, 1).fillRect(x - 11, y - 34 + n * 17, 4, 4);
+          g.fillStyle(n % 2 ? 0x8c8cff : 0xbba17d, 1).fillRect(x - 11, y - 34 + n * 17, 4, 4);
           g.fillStyle(0x8ab7c9, 0.8).fillRect(x - 3, y - 33 + n * 17, 14, 2);
         }
       }
 
       drawWalkways() {
         const g = this.add.graphics();
-        // Main circulation spine, visibly integrated into the laboratory floor.
-        g.fillStyle(0x0a1821, 0.92).fillRoundedRect(414, 345, 72, 670, 12);
-        g.lineStyle(3, 0x476d79, 0.95).strokeRoundedRect(414, 345, 72, 670, 12);
-        g.lineStyle(2, 0x5bdce6, 0.78).lineBetween(450, 360, 450, 1000);
-        g.lineStyle(1, 0x9bf5f5, 0.32).lineBetween(430, 360, 430, 1000);
-        g.lineStyle(1, 0x9bf5f5, 0.32).lineBetween(470, 360, 470, 1000);
-        // Wide open thresholds and illuminated floor arrows link every research zone.
-        [[417,520],[483,520],[417,825],[483,825]].forEach(([x,y]) => {
-          g.fillStyle(0x18323d, 1).fillRect(x, y, 66, 20);
-          g.lineStyle(2, 0x6adce5, 0.85).lineBetween(x + 6, y + 10, x + 60, y + 10);
-          g.fillStyle(0x9cf5f7, 0.85).fillTriangle(x + 33, y + 5, x + 42, y + 10, x + 33, y + 15);
+        [300, 600].forEach(x => {
+          g.fillStyle(0x111719, 0.98).fillRoundedRect(x - 18, 165, 36, 980, 5);
+          g.lineStyle(2, 0x5c554b, 0.72).strokeRoundedRect(x - 18, 165, 36, 980, 5);
+          g.lineStyle(2, 0x9b8060, 0.58).lineBetween(x, 180, x, 1135);
+          for (let y = 205; y < 1120; y += 58) g.fillStyle(0xb28d62, 0.52).fillRect(x - 2, y, 4, 8);
         });
-        [380, 670, 975].forEach(y => {
-          g.fillStyle(0x101f29, 1).fillRoundedRect(403, y, 94, 24, 5);
-          g.lineStyle(2, 0x6bdde6, 0.78).strokeRoundedRect(403, y, 94, 24, 5);
-          g.fillStyle(0xa4f8ff, 0.9).fillRect(435, y + 10, 30, 3);
+        [487, 822].forEach(y => {
+          g.fillStyle(0x111719, 0.98).fillRoundedRect(18, y - 17, 864, 34, 5);
+          g.lineStyle(2, 0x5c554b, 0.72).strokeRoundedRect(18, y - 17, 864, 34, 5);
+          g.lineStyle(2, 0x9b8060, 0.58).lineBetween(28, y, 872, y);
+          for (let x = 42; x < 870; x += 58) g.fillStyle(0xb28d62, 0.48).fillRect(x, y - 2, 8, 4);
         });
       }
 
-      drawHolographicCore() {
-        const core = this.add.container(450, 680);
-        const rings = [];
-        for (let n = 0; n < 3; n++) {
-          const ring = this.add.ellipse(0, 0, 72 + n * 24, 28 + n * 9, 0x54dff2, 0.08);
-          ring.setStrokeStyle(2, n % 2 ? 0x9d8cff : 0x65e9f4, 0.8);
-          rings.push(ring);
-        }
-        const orb = this.add.circle(0, -3, 13, 0x7cf5ff, 0.9);
-        const glow = this.add.circle(0, -3, 29, 0x4dd9ef, 0.12);
-        const label = this.add.text(0, 34, "DEEPCORE / AI CORE", {
-          fontFamily: "monospace", fontSize: "9px", color: "#9af6ff", letterSpacing: 2
-        }).setOrigin(0.5);
-        core.add([...rings, glow, orb, label]).setDepth(12);
-        this.tweens.add({ targets: rings, angle: 360, duration: 18000, repeat: -1 });
-        this.tweens.add({ targets: orb, scale: 1.25, alpha: 0.55, duration: 1200, yoyo: true, repeat: -1 });
-        this.tweens.add({ targets: glow, scale: 1.4, alpha: 0.05, duration: 1500, yoyo: true, repeat: -1 });
+      drawCinematicLighting() {
+        const g = this.add.graphics().setDepth(22);
+        [[150,320],[450,320],[750,320],[150,655],[450,655],[750,655],[150,990],[450,990],[750,990]].forEach(([x,y]) => {
+          g.fillStyle(0xd4a66d, 0.035).fillEllipse(x, y - 36, 220, 150);
+          g.fillStyle(0xf0c58a, 0.025).fillEllipse(x, y - 42, 150, 96);
+        });
+        g.fillStyle(0x050608, 0.12).fillRect(0, 0, W, H);
+        g.lineStyle(18, 0x050608, 0.34).strokeRect(9, 9, W - 18, H - 18);
       }
 
       drawManagerBot(x, y) {
@@ -777,16 +767,16 @@
 
       drawHud() {
         this.add.text(450, 76, "D E E P C O R E", {
-          fontFamily: "monospace", fontSize: "17px", color: "#d8faff", letterSpacing: 2
+          fontFamily: "monospace", fontSize: "17px", color: "#e0d2c0", letterSpacing: 2
         }).setOrigin(0.5).setDepth(30);
         this.add.text(450, 99, "UNDERGROUND AI RESEARCH COMPLEX  /  FACILITY 01", {
-          fontFamily: "monospace", fontSize: "8px", color: "#69cfe2", letterSpacing: 1.5
+          fontFamily: "monospace", fontSize: "8px", color: "#ad9475", letterSpacing: 1.5
         }).setOrigin(0.5).setDepth(30);
         this.add.text(450, 1320, "SELECT A DEPARTMENT  ·  ULTRON ONLINE  ·  OWNER AUTHORITY ACTIVE", {
-          fontFamily: "monospace", fontSize: "9px", color: "#92b8ca", letterSpacing: 0.8
+          fontFamily: "monospace", fontSize: "9px", color: "#a89a89", letterSpacing: 0.8
         }).setOrigin(0.5).setDepth(30);
         this.add.text(450, 1350, "COMMAND  /  INTELLIGENCE  /  PRODUCTION  /  INFRASTRUCTURE", {
-          fontFamily: "monospace", fontSize: "7px", color: "#557d91", letterSpacing: 0.6
+          fontFamily: "monospace", fontSize: "7px", color: "#776b60", letterSpacing: 0.6
         }).setOrigin(0.5).setDepth(30);
       }
     }
