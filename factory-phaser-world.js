@@ -218,14 +218,6 @@
         g.fillStyle(0x5c4635,1).fillRect(cx+40,cy+16,4,7);
       }
 
-        g.fillStyle(0x151216,1).fillRect(cx-45,cy-9,90,25);
-        g.fillStyle(0x8b6847,1).fillRect(cx-48,cy-13,96,6);
-        for(let n=0;n<5;n++){
-          g.fillStyle([0x9b7149,0x557d78,0x7f8f4f,0x8b6b9d,0xb18a5d][n],1).fillRect(cx-38+n*17,cy-7,11,14);
-        }
-        g.fillStyle(0x5c4635,1).fillRect(cx-44,cy+16,4,7);
-        g.fillStyle(0x5c4635,1).fillRect(cx+40,cy+16,4,7);
-      }
       drawTable(g,cx,cy,pal){
         g.fillStyle(0x17151a,1).fillRoundedRect(cx-47,cy-28,94,56,5);
         g.fillStyle(0x76543a,1).fillRect(cx-50,cy-31,100,7);
