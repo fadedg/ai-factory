@@ -89,6 +89,11 @@ export async function handleOwnerAuth(request, env) {
     if (!request.headers.get("content-type")?.includes("application/json")) {
       return json({ error: "Send a JSON request." }, 415);
     }
+    const ip = request.headers.get("CF-Connecting-IP") || "unknown";
+    if (env.CHAT_LIMITER) {
+      const limit = await env.CHAT_LIMITER.limit({ key: "owner-login:" + ip });
+      if (!limit.success) return json({ error: "Too many sign-in attempts. Please wait a minute and try again." }, 429);
+    }
     let body;
     try { body = await request.json(); } catch { return json({ error: "Invalid login request." }, 400); }
     if (typeof body.password !== "string" || body.password.length > 256) {
