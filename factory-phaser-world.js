@@ -78,13 +78,23 @@
         g.fillStyle(pal.wall,1).fillRect(x,y,roomW,roomH);
         g.fillStyle(0x161319,1).fillRect(x+7,y+7,roomW-14,roomH-14);
         g.fillStyle(pal.floor,1).fillRect(x+12,y+12,roomW-24,roomH-24);
-        // Pixel floor tiles with alternating shade and seams.
+        // Richer hand-laid floor: checker tiles, grout, inset metal strips and scattered wear.
         for(let ty=y+14;ty<y+roomH-15;ty+=18){
           for(let tx=x+14;tx<x+roomW-15;tx+=18){
-            const shade=((Math.floor((tx-x)/18)+Math.floor((ty-y)/18))%2)?0xffffff:0x000000;
-            g.fillStyle(shade,shade===0xffffff?.035:.08).fillRect(tx,ty,16,16);
-            g.lineStyle(1,0x08090b,.18).strokeRect(tx,ty,16,16);
+            const checker=((Math.floor((tx-x)/18)+Math.floor((ty-y)/18))%2);
+            g.fillStyle(checker?0xaaa08a:0x15151b,checker?.075:.16).fillRect(tx,ty,16,16);
+            g.lineStyle(1,0x090a0d,.48).strokeRect(tx,ty,16,16);
+            if((Math.floor(tx/18)*7+Math.floor(ty/18)*11)%13===0){
+              g.fillStyle(pal.trim,.22).fillRect(tx+4,ty+4,2,2);
+            }
           }
+        }
+        // Inset perimeter skirting and floor guide lines.
+        g.fillStyle(0x08090c,.65).fillRect(x+14,y+49,roomW-28,3);
+        g.fillStyle(pal.trim,.26).fillRect(x+14,y+52,roomW-28,2);
+        g.fillStyle(0x08090c,.55).fillRect(x+14,y+roomH-15,roomW-28,3);
+        for(let n=0;n<5;n++){
+          g.fillStyle(pal.trim,.23).fillRect(x+30+n*18,y+roomH-20,9,2);
         }
         // Outer metal trim and corner rivets.
         g.lineStyle(3,pal.trim,1).strokeRect(x+3,y+3,roomW-6,roomH-6);
@@ -96,22 +106,28 @@
         g.fillStyle(pal.trim,.8).fillRect(x+roomW/2-18,y+roomH-7,36,3);
         // Room-specific layouts: larger, layered workspaces with dedicated furniture.
         const cx=x+roomW/2, cy=y+roomH/2;
-        this.drawShelf(g,x+65,y+70,pal);
-        this.drawShelf(g,x+roomW-65,y+70,pal);
-        this.drawPlant(g,x+35,y+55);this.drawPlant(g,x+roomW-35,y+55);
+        // Wall-mounted windows, conduit, warning stripes and ceiling light pools.
+        this.drawWindow(g,cx,y+58,pal);
+        this.drawWallPipes(g,x,y,roomW,roomH,pal);
+        this.drawShelf(g,x+65,y+80,pal);
+        this.drawShelf(g,x+roomW-65,y+80,pal);
+        this.drawPlant(g,x+35,y+62);this.drawPlant(g,x+roomW-35,y+62);
         this.drawPlant(g,x+35,y+roomH-55);this.drawPlant(g,x+roomW-35,y+roomH-55);
+        this.drawFloorLamp(g,x+27,y+125,pal);this.drawFloorLamp(g,x+roomW-27,y+125,pal);
+        this.drawCrate(g,x+55,y+roomH-95,pal);
+        this.drawCrate(g,x+roomW-55,y+roomH-95,pal);
         if(room.index===0){
           this.drawReactor(g,cx,cy-8,pal);
-          this.drawDesk(g,cx-105,y+105,pal);this.drawDesk(g,cx+105,y+105,pal);
-          this.drawConsole(g,cx-105,y+roomH-100,pal);this.drawConsole(g,cx+105,y+roomH-100,pal);
+          this.drawWorkstation(g,cx-112,y+135,pal);this.drawWorkstation(g,cx+112,y+135,pal);
+          this.drawConsole(g,cx-112,y+roomH-105,pal);this.drawConsole(g,cx+112,y+roomH-105,pal);
           this.drawShelf(g,cx,y+roomH-55,pal);
         }else if(room.index===3||room.index===4){
-          this.drawDesk(g,cx-105,y+112,pal);this.drawDesk(g,cx+105,y+112,pal);
-          this.drawConsole(g,cx-105,y+roomH-105,pal);this.drawConsole(g,cx+105,y+roomH-105,pal);
+          this.drawWorkstation(g,cx-112,y+135,pal);this.drawWorkstation(g,cx+112,y+135,pal);
+          this.drawConsole(g,cx-112,y+roomH-105,pal);this.drawConsole(g,cx+112,y+roomH-105,pal);
           this.drawTable(g,cx,cy,pal);
         }else if(room.index===6||room.index===7){
-          this.drawDesk(g,cx-105,y+105,pal);this.drawDesk(g,cx+105,y+105,pal);
-          this.drawConsole(g,cx-105,y+roomH-105,pal);this.drawConsole(g,cx+105,y+roomH-105,pal);
+          this.drawWorkstation(g,cx-112,y+135,pal);this.drawWorkstation(g,cx+112,y+135,pal);
+          this.drawConsole(g,cx-112,y+roomH-105,pal);this.drawConsole(g,cx+112,y+roomH-105,pal);
           this.drawTable(g,cx,cy,pal);
         }else{
           this.drawServerRack(g,cx-110,cy,pal);this.drawServerRack(g,cx,cy,pal);this.drawServerRack(g,cx+110,cy,pal);
@@ -141,7 +157,67 @@
         g.fillStyle(0xffdf86,1).fillCircle(cx,cy,10);
         
       }
+      drawWindow(g,cx,cy,pal){
+        g.fillStyle(0x11131b,1).fillRect(cx-48,cy-13,96,28);
+        g.fillStyle(0x27485b,1).fillRect(cx-44,cy-9,88,20);
+        g.fillStyle(pal.light,.18).fillRect(cx-41,cy-6,82,14);
+        g.lineStyle(2,pal.trim,.85).strokeRect(cx-48,cy-13,96,28);
+        g.lineStyle(2,0x8bbac7,.65).lineBetween(cx,cy-10,cx,cy+12);
+        g.lineStyle(2,0x8bbac7,.65).lineBetween(cx-43,cy,cx+43,cy);
+        g.fillStyle(0xe9f6f5,.35).fillRect(cx-36,cy-5,20,2);
+      }
+      drawWallPipes(g,x,y,w,h,pal){
+        g.fillStyle(0x11151b,1).fillRect(x+18,y+52,5,h-90);
+        g.fillStyle(pal.trim,.55).fillRect(x+20,y+52,2,h-90);
+        g.fillStyle(0x11151b,1).fillRect(x+w-23,y+52,5,h-90);
+        g.fillStyle(pal.trim,.42).fillRect(x+w-22,y+52,2,h-90);
+        [y+92,y+185,y+h-72].forEach(py=>{
+          g.fillStyle(0x0b0d12,1).fillRect(x+14,py,w-28,5);
+          g.fillStyle(pal.trim,.38).fillRect(x+14,py+1,w-28,1);
+        });
+      }
+      drawFloorLamp(g,x,y,pal){
+        g.fillStyle(0x101116,.9).fillEllipse(x,y+12,22,8);
+        g.fillStyle(0x30343a,1).fillRect(x-5,y-9,10,19);
+        g.fillStyle(pal.trim,1).fillRect(x-8,y-14,16,7);
+        g.fillStyle(pal.light,.28).fillCircle(x,y-10,15);
+        g.fillStyle(pal.light,.85).fillRect(x-3,y-12,6,3);
+      }
+      drawCrate(g,x,y,pal){
+        g.fillStyle(0x111218,.7).fillRect(x-18,y-12,38,29);
+        g.fillStyle(0x6d5038,1).fillRect(x-20,y-15,38,27);
+        g.lineStyle(2,0x9b7950,1).strokeRect(x-20,y-15,38,27);
+        g.lineStyle(2,0x3a2d24,1).lineBetween(x-17,y-12,x+15,y+8);
+        g.lineStyle(2,0x3a2d24,1).lineBetween(x+15,y-12,x-17,y+8);
+        g.fillStyle(pal.trim,.8).fillRect(x-4,y-14,6,24);
+      }
+      drawWorkstation(g,cx,cy,pal){
+        this.drawDesk(g,cx,cy,pal);
+        // Chair, footrest, keyboard, mouse and desk-side drawers.
+        g.fillStyle(0x11151b,1).fillRoundedRect(cx-13,cy+31,26,18,4);
+        g.fillStyle(0x527181,1).fillRoundedRect(cx-11,cy+29,22,12,3);
+        g.fillStyle(0x263640,1).fillRect(cx-3,cy+40,6,8);
+        g.fillStyle(0x61727a,1).fillRect(cx-13,cy+47,26,3);
+        g.fillStyle(0x1a242b,1).fillRect(cx-12,cy-18,25,5);
+        for(let k=0;k<5;k++)g.fillStyle(0x8bbac7,.7).fillRect(cx-10+k*4,cy-17,2,2);
+        g.fillStyle(0x9ce9e8,.8).fillCircle(cx+20,cy-15,2);
+        g.fillStyle(0x543e30,1).fillRect(cx+31,cy-15,7,38);
+        g.fillStyle(0x92704e,1).fillRect(cx+31,cy-15,7,4);
+        // Cable run under desk.
+        g.lineStyle(2,0x111c23,.95).lineBetween(cx-25,cy+22,cx-25,cy+39);
+        g.lineStyle(2,0x111c23,.95).lineBetween(cx-25,cy+39,cx+2,cy+39);
+      }
       drawShelf(g,cx,cy,pal){
+        g.fillStyle(0x151216,1).fillRect(cx-45,cy-9,90,25);
+        g.fillStyle(0x8b6847,1).fillRect(cx-48,cy-13,96,6);
+        for(let n=0;n<5;n++){
+          g.fillStyle([0x9b7149,0x557d78,0x7f8f4f,0x8b6b9d,0xb18a5d][n],1).fillRect(cx-38+n*17,cy-7,11,14);
+          g.fillStyle(0xd9c49c,.55).fillRect(cx-37+n*17,cy-6,2,10);
+        }
+        g.fillStyle(0x5c4635,1).fillRect(cx-44,cy+16,4,7);
+        g.fillStyle(0x5c4635,1).fillRect(cx+40,cy+16,4,7);
+      }
+
         g.fillStyle(0x151216,1).fillRect(cx-45,cy-9,90,25);
         g.fillStyle(0x8b6847,1).fillRect(cx-48,cy-13,96,6);
         for(let n=0;n<5;n++){
