@@ -66,7 +66,7 @@ export async function handleDiagnostics(request, env) {
       return json({ error: "Diagnostic results could not be loaded." }, 503);
     }
   }
-  if (!url.pathname.startsWith("/api/diagnostics/")) return null;
+  if (!url.pathname.startsWith("/api/diagnostics/") && !url.pathname.startsWith("/api/owner/diagnostics/")) return null;
 
   if (!authorized(request, env)) return json({ error: "Unauthorized." }, 401);
   if (!env.DB) return json({ error: "Factory database is unavailable." }, 503);
