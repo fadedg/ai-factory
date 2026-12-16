@@ -300,7 +300,7 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 <nav aria-label="Main navigation">
 <div class="nav-section-label">WORKSPACE</div>
 <button data-page="missionControl"><span class="nav-icon">⌖</span><span>Mission Control</span></button>
-<button class="active" data-page="factory"><span class="nav-icon">◈</span><span>Factory World</span><span class="nav-current"></span></button>
+<button class="active" data-page="factory"><span class="nav-icon">◈</span><span>Bunker HQ</span><span class="nav-current"></span></button>
 <button data-page="progress"><span class="nav-icon">▥</span><span>Project Progress</span></button>
 <button data-page="manager"><span class="nav-icon">✳</span><span>AI Manager</span></button>
 <button data-page="projects"><span class="nav-icon">▣</span><span>Projects</span></button>
@@ -417,13 +417,13 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 <div class="panel"><h2>How progress is measured</h2><p>Only completed, working stages count as complete. Code in an unmerged pull request is marked “In review,” not live. Planned or blocked work does not count toward completion. The roadmap is maintained alongside the actual implementation so it can be updated as features are built and tested.</p></div>
 </section>
 <section class="page" id="manager">
-<h1>Manager</h1><p class="sub">AI Manager — your AI Manager and the first active mind in the factory.</p>
+<h1>Manager</h1><p class="sub">Your AI Manager and the first active helper in the bunker.</p>
 <div class="manager-layout">
   <div class="manager-identity"><div class="manager-minion"><svg class="minion-avatar" viewBox="0 0 120 150" role="img" aria-label="One-eyed yellow Minion wearing blue overalls"><ellipse cx="60" cy="139" rx="35" ry="7" fill="#000" opacity=".18"/><path d="M34 28 Q31 12 43 9 L46 24 M59 23 Q62 3 74 8 L70 27" fill="none" stroke="#3a3028" stroke-width="4" stroke-linecap="round"/><rect x="23" y="18" width="74" height="104" rx="35" fill="#f6cf32" stroke="#d7a91e" stroke-width="2"/><path d="M27 78 Q60 72 93 78 L93 112 Q90 126 75 127 L45 127 Q29 125 27 111Z" fill="#2365a5" stroke="#164c83" stroke-width="2"/><path d="M39 78 L39 103 Q60 110 81 103 L81 78" fill="none" stroke="#164c83" stroke-width="3"/><path d="M42 80 L42 96 L78 96 L78 80" fill="#2e77b7"/><rect x="46" y="85" width="28" height="17" rx="3" fill="#2365a5" stroke="#164c83" stroke-width="2"/><path d="M23 61 Q13 70 16 91 M97 61 Q107 70 104 91" fill="none" stroke="#f1c52e" stroke-width="11" stroke-linecap="round"/><path d="M14 88 Q8 97 17 103 Q26 105 29 96 M91 96 Q94 105 103 103 Q112 97 106 88" fill="#242321" stroke="#111" stroke-width="2"/><path d="M43 122 L43 137 Q43 142 34 143 L25 143 Q21 139 27 134 L33 122 M77 122 L77 137 Q77 142 86 143 L95 143 Q99 139 93 134 L87 122" fill="#252421" stroke="#111" stroke-width="2"/><rect x="25" y="38" width="70" height="39" rx="19" fill="#aeb4b6" stroke="#60686c" stroke-width="5"/><circle cx="60" cy="57" r="15" fill="#f4f4e8" stroke="#60686c" stroke-width="3"/><circle cx="60" cy="58" r="7" fill="#a86a35"/><circle cx="60" cy="58" r="3.6" fill="#24201d"/><circle cx="57" cy="55" r="2" fill="#fff"/><path d="M47 76 Q60 84 73 76" fill="none" stroke="#553b20" stroke-width="2.5" stroke-linecap="round"/></svg></div><div><strong>MINION</strong><span>AI MANAGER</span></div><i class="manager-online"></i></div>
   <div class="chat-panel">
     <div class="chat-heading"><div><h2>Talk to your Manager</h2><p>Ask questions, discuss ideas, or plan factory projects.</p></div><span class="chat-model">AI BRAIN · GEMMA 4</span></div>
     <div class="chat-messages" id="chatMessages" aria-live="polite">
-      <div class="chat-message bot-message"><span class="chat-speaker">AI MANAGER</span><p>Hello! I'm AI Manager, your AI Manager. I can help you plan projects, break goals into tasks, and think through decisions. What shall we work on?</p></div>
+      <div class="chat-message bot-message"><span class="chat-speaker">AI MANAGER</span><p>Hello! I’m your AI Manager. I can help you plan projects, break goals into tasks, and think through decisions. What shall we work on?</p></div>
     </div>
     <form class="chat-form" id="chatForm">
       <textarea id="chatInput" maxlength="1500" rows="2" placeholder="Message AI Manager..." aria-label="Message AI Manager" required></textarea>
