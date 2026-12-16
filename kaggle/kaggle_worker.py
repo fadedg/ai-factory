@@ -61,12 +61,13 @@ def report_frames(video_path, job_id):
             buffer = BytesIO()
             image.save(buffer, format="JPEG", quality=45, optimize=True)
             raw = buffer.getvalue()
-            # Keep comfortably below the Worker API's 75 KB per-image limit.
-            if len(raw) > 55000:
+            # Keep each base64 data URL near 54 KB so all three frames stay
+            # below the Worker API's 180 KB combined image-data limit.
+            if len(raw) > 40000:
                 buffer = BytesIO()
-                image.save(buffer, format="JPEG", quality=30, optimize=True)
+                image.save(buffer, format="JPEG", quality=28, optimize=True)
                 raw = buffer.getvalue()
-            if len(raw) > 55000:
+            if len(raw) > 40000:
                 print(f"Skipping oversized preview frame {index}.")
                 continue
             images.append({
