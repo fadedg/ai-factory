@@ -1,7 +1,11 @@
-
-/* Phaser-powered top-down pixel-art factory world */
+/* DeepCore pixel-art viewport */
 #factory .world{display:none!important}
-#phaserFactoryWorld{width:100%;max-width:900px;margin:0 auto;aspect-ratio:900/1300;min-height:0;overflow:hidden;border:1px solid #49362e;border-radius:8px;background:#09080c;box-shadow:0 16px 48px #000b,inset 0 0 32px #c17b3a12;touch-action:pan-y}
-#phaserFactoryWorld canvas{display:block!important;width:100%!important;height:100%!important;image-rendering:pixelated;touch-action:pan-y}
-.factory-world-error{padding:24px;color:#e9c8a6;font-size:12px;text-align:center}
-@media(max-width:650px){#phaserFactoryWorld{width:100%;border-radius:5px;aspect-ratio:900/1300}}
+#phaserFactoryWorld{
+  width:min(100%,980px)!important;max-width:980px!important;margin:0 auto!important;
+  aspect-ratio:900/1380!important;min-height:0!important;overflow:hidden!important;
+  border:1px solid #345a70!important;border-radius:12px!important;background:#050912!important;
+  box-shadow:0 22px 70px #000c,0 0 45px #39c9e51a!important;touch-action:pan-y!important;
+}
+#phaserFactoryWorld canvas{display:block!important;width:100%!important;height:100%!important;image-rendering:pixelated!important;touch-action:pan-y!important}
+.factory-world-error{padding:28px;color:#c4d9e5;font-size:12px;text-align:center;background:#091522;border:1px solid #34566c;border-radius:12px}
+@media(max-width:650px){#phaserFactoryWorld{width:100%!important;border-radius:7px!important;aspect-ratio:900/1380!important}}
