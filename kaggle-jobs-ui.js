@@ -61,6 +61,7 @@
         <h2 style="font-size:14px;margin:0 0 7px">Job queue & approval</h2>
         <div id="factoryJobsList" aria-live="polite"><p class="job-empty">Loading jobs...</p></div>
       </div>
+      <div class="jobs-card"><h2 style="font-size:14px;margin:0 0 7px">Bot 001 quality reports</h2><div id="factoryDiagnosticsList" aria-live="polite"><p class="job-empty">Loading diagnostics...</p></div></div>
     </div>
     <div class="jobs-card">
       <h2 style="font-size:14px;margin:0 0 7px">Current safety boundary</h2>
@@ -96,7 +97,7 @@
       const response = await fetch("/api/auth/session", { credentials: "same-origin", cache: "no-store" });
       const data = await response.json();
       setSignedIn(!!data.authenticated);
-      if (data.authenticated) await loadJobs();
+      if (data.authenticated) { await loadJobs(); await loadDiagnostics(); }
     } catch (error) {
       loginStatus.textContent = "Could not check sign-in status.";
     }
@@ -124,6 +125,7 @@
       loginStatus.textContent = "Signed in.";
       setSignedIn(true);
       await loadJobs();
+      await loadDiagnostics();
     } catch (error) {
       loginStatus.textContent = error.message;
     } finally {
@@ -137,7 +139,7 @@
     loginStatus.textContent = "Signed out.";
   });
 
-  page.querySelector("#refreshJobsButton").addEventListener("click", loadJobs);
+  page.querySelector("#refreshJobsButton").addEventListener("click", async () => { await loadJobs(); await loadDiagnostics(); });
 
   page.querySelector("#videoJobForm").addEventListener("submit", async event => {
     event.preventDefault();
@@ -177,6 +179,60 @@
       await loadJobs();
     } catch (error) {
       refreshStatus.textContent = error.message;
+    }
+  }
+
+  async function loadDiagnostics() {
+    const root = page.querySelector("#factoryDiagnosticsList");
+    if (!root) return;
+    root.innerHTML = '<p class="job-empty">Loading Bot 001 reports...</p>';
+    try {
+      const response = await fetch("/api/owner/diagnostics/latest", { credentials: "same-origin", cache: "no-store" });
+      const data = await response.json();
+      if (!response.ok) throw new Error(data.error || "Could not load diagnostics.");
+      root.innerHTML = "";
+      if (!data.diagnostics || !data.diagnostics.length) {
+        root.innerHTML = '<p class="job-empty">No quality reports yet. Generate an approved video from Kaggle to let Bot 001 inspect its frames.</p>';
+        return;
+      }
+      data.diagnostics.forEach(item => {
+        const card = document.createElement("article");
+        card.className = "jobs-card";
+        const diagnosis = item.diagnosis || {};
+        const title = document.createElement("strong");
+        title.textContent = diagnosis.summary || "Video quality report";
+        const meta = document.createElement("p");
+        meta.className = "job-meta";
+        meta.textContent = "Risk: " + (diagnosis.risk || "unknown").toUpperCase() + " · " + (item.created_at || "");
+        const cause = document.createElement("p");
+        cause.className = "job-meta";
+        cause.textContent = "Likely cause: " + (diagnosis.likely_cause || "Not determined.");
+        const fix = document.createElement("p");
+        fix.className = "job-meta";
+        fix.textContent = "Recommended fix: " + (diagnosis.recommended_fix || "No fix proposed.");
+        const evidence = document.createElement("ul");
+        evidence.className = "job-meta";
+        (diagnosis.evidence || []).slice(0, 5).forEach(point => {
+          const li = document.createElement("li");
+          li.textContent = point;
+          evidence.append(li);
+        });
+        card.append(title, meta, cause, fix, evidence);
+        if (diagnosis.proposed_code_change) {
+          const code = document.createElement("pre");
+          code.className = "job-meta";
+          code.style.cssText = "white-space:pre-wrap;overflow-wrap:anywhere;background:#081723;padding:9px;border-radius:7px";
+          code.textContent = "Proposed code change only — not executed:\\n" + diagnosis.proposed_code_change;
+          card.append(code);
+        }
+        root.append(card);
+      });
+    } catch (error) {
+      root.innerHTML = "";
+      const message = document.createElement("p");
+      message.className = "job-empty";
+      message.textContent = error.message;
+      root.append(message);
     }
   }
 
