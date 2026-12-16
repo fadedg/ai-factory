@@ -1,5 +1,5 @@
 import { handleKaggleBridge } from "./kaggle-bridge.js";
-import { handleOwnerAuth } from "./owner-auth.js";
+import { handleOwnerAuth, isOwnerAuthenticated } from "./owner-auth.js";
 import { createPendingVideoJob, handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 import { collectYoutubeResearch, ensureCreativeTables, handleCreative } from "./creative.js";
@@ -154,6 +154,7 @@ export default {
 
     // Persistent factory data: D1 is the source of truth for server-side activity.
     if (url.pathname === "/api/factory/data" && request.method === "GET") {
+      if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
       if (!env.DB) return json({ error: "The factory database binding (DB) is not connected yet." }, 503);
       try {
         const [projects, tasks, ideas, activity, approvals, settings] = await Promise.all([
