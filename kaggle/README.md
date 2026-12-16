@@ -1,27 +1,44 @@
-# AI Factory ↔ Kaggle Wan 2.1 connection
+# AI Factory — Bot 001 creative and video workflow
 
-This branch adds an approval-gated video job workflow. It is not production-ready until the owner secrets are configured and the full preview test passes.
+This branch is a review build. It is not live until the owner reviews and merges the pull request and deploys it. Do not test preview endpoints against the production D1 database.
 
-## What is included
+## What this branch adds
 
-- Bot 001 can turn an explicit video-generation request into a pending Wan 2.1 job.
-- The Video Jobs page provides a private owner sign-in, job queue, and approve/reject controls.
-- Only signed-in owner sessions can read the private queue or approve/reject jobs.
-- Kaggle can claim only approved jobs and only with the existing `KAGGLE_BRIDGE_TOKEN`.
-- The Kaggle runner uses fixed local model paths and a strict allow-list. It never executes arbitrary shell commands or notebook code supplied by Bot 001.
-- After generation, Kaggle submits up to three preview frames. Bot 001 inspects them and saves a diagnostic proposal for the owner to review.
+- Scheduled autonomous idea generation twice daily, saved into the website's creative pipeline.
+- Optional official YouTube Data API research. Bot 001 can use public video titles, channel names, publish dates, views, likes, and comments as niche signals, while proposing original ideas rather than copying existing videos.
+- A Video Studio pipeline where Bot 001 can develop a selected idea into an episode outline, complete narration script, scene-by-scene visual prompts, motion notes, sound design, title options, thumbnail concept, and YouTube description.
+- A Project Progress page that separates working features, code awaiting review, blocked configuration, and work not yet built. It does not present speculative percentages as completed progress.
+- Owner-only review decisions for completed episode packages. Approving a script records your decision; it does not start generation or publish anything.
+- An approval-gated Wan 2.1 job queue and fixed Kaggle runner. Kaggle can claim only owner-approved jobs.
+- Preview-frame diagnostics. Bot 001 can suggest fixes, but does not edit or execute notebook code.
 
 ## Required Cloudflare Worker secrets
 
-Set these as Worker secrets in the Cloudflare dashboard for the environment being tested:
+Keep the existing secrets:
 
-- `OWNER_PASSWORD`: a unique password with at least 20 characters.
-- `OWNER_SESSION_SECRET`: a separate random secret with at least 32 characters.
-- `KAGGLE_BRIDGE_TOKEN`: the existing Kaggle bridge secret must remain configured.
+- `OWNER_PASSWORD`: at least 20 characters.
+- `OWNER_SESSION_SECRET`: at least 32 characters.
+- `KAGGLE_BRIDGE_TOKEN`: the existing Kaggle bridge token.
 
-Do not put these values in GitHub, notebook source, browser storage, or chat. Do not send them to anyone. The owner password is entered into the sign-in form and is not stored in localStorage. Sessions use a signed, HttpOnly, Secure, SameSite=Strict cookie and expire after 12 hours.
+Do not put secret values in GitHub, notebook source, browser storage, or chat. Owner sessions use a signed, HttpOnly, Secure, SameSite=Strict cookie and expire after 12 hours.
 
-## Kaggle runner setup
+## Optional YouTube research setup
+
+YouTube research is optional. Without it, Bot 001 still generates ideas, but the website labels them as **not research-backed**.
+
+To enable research using Google's official YouTube Data API:
+
+1. Create or select a Google Cloud project.
+2. Enable **YouTube Data API v3** for that project.
+3. Create an API key and restrict it to the YouTube Data API.
+4. In Cloudflare, open **Workers & Pages → ai-factory → Settings → Variables and Secrets**.
+5. Add `YOUTUBE_API_KEY` as a Worker secret. Never commit the key to GitHub or put it in browser code.
+
+The integration uses the official search and video-statistics endpoints. Google applies quota limits and API terms; keep the search volume modest. The scheduled cycle runs twice daily and uses one niche search per cycle. A user-triggered research run also consumes quota. No paid analytics provider, scraper, or R2 storage is required.
+
+The available public statistics are not retention, click-through rate, revenue, or audience demographics. Bot 001 must not claim those metrics or treat view counts as proof of why a video succeeded. Research is used to identify topic and packaging patterns; the generated story, script, and visuals must remain original.
+
+## Existing Kaggle Wan 2.1 setup
 
 Use the SAME Kaggle notebook where the working Wan 2.1 setup and models already exist. The runner expects:
 
@@ -32,40 +49,30 @@ Use the SAME Kaggle notebook where the working Wan 2.1 setup and models already 
 
 The Kaggle Secret named `KAGGLE_BRIDGE_TOKEN` must already exist. Run `kaggle/kaggle_worker.py` as a notebook cell (or load its contents into a cell). It checks for one approved job, generates it with the existing Wan 2.1 configuration, submits preview frames, and asks Bot 001 to analyze them.
 
-The runner processes one job each time the cell is run. Kaggle must be active; a free Kaggle notebook is not a permanent always-on worker. Do not leave the GPU running just to poll an empty queue.
+Kaggle must be active; a free Kaggle notebook is not a permanent always-on worker. Do not leave the GPU running just to poll an empty queue.
 
-## Current limitations
+## Important production limitations
 
-- MP4 transfer and playback inside the factory website are not included yet. The runner keeps the generated MP4 in Kaggle and reports its path; it does send preview frames and diagnostics back to the factory. A private object-storage binding (such as Cloudflare R2) and upload/download routes are still required for in-site playback.
-- Bot 001's repair suggestions are proposals only. It does not edit or execute notebook code.
-- This branch is a preview build only. Do not merge or deploy to production until owner secrets are configured, preview testing succeeds, and the remaining MP4 storage step is completed.
+- The current Wan 2.1 runner produces short clips (the existing tested setup is a 9-frame clip), not a finished 8–10 minute episode.
+- Full episode production still needs multi-scene orchestration, reliable scene generation, narration/voice, music and sound mixing, editing, subtitles, final MP4 export, and full-video quality checks.
+- MP4 transfer and in-site playback are not included. The generated MP4 remains in the Kaggle session for download. **Do not create an R2 bucket or add payment details for this project.**
+- YouTube publishing and channel-account integration are not implemented.
+- Bot 001 is currently the only active robot. Other department agents are later work.
 
+## Preview database isolation warning
 
-## Private MP4 storage (optional until an R2 bucket is created)
+The current Wrangler preview configuration references the existing D1 database ID. Before exercising any preview feature that reads or writes D1, create a separate preview D1 database and point the `previews.d1_databases` binding at that database. Do not run preview tests against production data.
 
-The Worker now supports private video upload and owner-only playback through a Cloudflare R2 binding named `VIDEO_BUCKET`.
+## Review and test checklist
 
-1. In the Cloudflare dashboard, open **R2 Object Storage** and create a private bucket named `ai-factory-videos`.
-2. Open **Workers & Pages → ai-factory → Settings → Bindings**.
-3. Add an **R2 bucket** binding with variable name `VIDEO_BUCKET` and select `ai-factory-videos`.
-4. Add the binding to both the production Worker and the preview environment. Do not make the bucket public.
-5. Save and allow the Worker preview to rebuild.
-
-The Kaggle runner attempts to upload each generated MP4 to `POST /api/kaggle/jobs/:id/video`. Uploads are limited to 50 MB and require the existing Kaggle bearer token plus the matching worker-run ID. The owner-only dashboard can then play completed videos through `GET /api/jobs/:id/video`. If the R2 binding is absent, generation can still finish and the MP4 remains in the Kaggle session.
-
-## Preview isolation warning
-
-The current Wrangler preview configuration references the existing D1 database ID. Before exercising job creation, approval, or diagnostic endpoints on a preview URL, create a separate preview D1 database and point the `previews.d1_databases` binding at that preview database. Do not use the production database for feature-branch tests. The preview URL is not safe for end-to-end testing until this isolation is in place.
-
-## First end-to-end test checklist
-
-- Configure the two owner-authentication secrets in the preview Worker.
-- Create and bind a separate preview D1 database.
-- Create and bind the private R2 bucket to the preview Worker.
-- Open the preview site, sign in, and confirm the queue is private.
-- Ask Bot 001 to generate a short test video. Confirm the job appears as `pending_approval`.
-- Confirm Kaggle cannot claim the job before approval.
-- Approve the job in Video Jobs, then run the Kaggle runner cell once.
-- Confirm the MP4 is uploaded, the job becomes `completed`, preview frames appear, and Bot 001's diagnostic proposal is visible.
-- Confirm no proposed code change is applied automatically.
-- Test rejection, invalid parameters, missing storage, and failed generation paths.
+- Confirm the Worker secrets are configured in the intended environment.
+- Confirm preview uses a separate D1 database before testing.
+- If YouTube research is enabled, confirm the API key is stored as a Worker secret and restricted to YouTube Data API.
+- Open Video Studio and load scheduled ideas.
+- Generate a new idea batch. Confirm research-backed or not-research-backed status is labelled correctly and source links open the original videos.
+- Develop one idea and inspect the outline, narration, scene prompts, and production notes.
+- Sign in through Video Jobs and review the episode package. Confirm decisions are recorded without starting a production job.
+- Confirm the video queue remains pending until owner approval.
+- Confirm the Kaggle runner still uses the existing model files and fixed Wan 2.1 settings.
+- Confirm diagnostics remain proposals only and no notebook code is automatically changed.
+- Check that the Project Progress page accurately distinguishes live, review, blocked, and planned work.
