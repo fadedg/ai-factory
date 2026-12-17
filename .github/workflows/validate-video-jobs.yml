@@ -26,7 +26,7 @@ jobs:
             node --input-type=module --check < "$file"
           done
           echo "Extracting and checking each inline website script"
-          node -e 'const fs=require("fs"); const html=fs.readFileSync("index.html","utf8"); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error("No inline scripts found"); scripts.forEach((match,i)=>fs.writeFileSync("/tmp/inline-"+i+".mjs",match[1]));'
+          node -e 'const fs=require("fs"); const html=fs.readFileSync("index.html","utf8"); const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]; if(!scripts.length) throw new Error("No inline scripts found"); scripts.forEach((match,i)=>fs.writeFileSync("/tmp/inline-"+i+".mjs",match[1]));'
           for file in /tmp/inline-*.mjs; do
             echo "Checking $file"
             node --check "$file"
