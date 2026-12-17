@@ -365,64 +365,14 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 </section>
 <section class="page active" id="factory">
   <div class="factory-intro">
-    <div><div class="eyebrow"><span class="eyebrow-line"></span> PERSONAL AI FACILITY · OWNER COMMAND</div><h1>The Factory</h1><p class="sub">A living 2D cutaway of your creative facility. Enter a department to inspect it, or open the AI Manager to assign the next job.</p></div>
-    <div class="factory-owner-seal"><span class="seal-dot"></span><span>OWNER CONTROL</span><small>ALL CRITICAL ACTIONS REQUIRE APPROVAL</small></div>
+    <div><div class="eyebrow"><span class="eyebrow-line"></span> PERSONAL AI FACILITY · OWNER COMMAND</div><h1>The Factory</h1><p class="sub">Explore your living 2D AI ecosystem. Open departments, inspect agent workspaces, manage media, and review AI work before it proceeds.</p></div>
+    <div class="factory-owner-seal"><span class="seal-dot"></span><span>OWNER CONTROL</span><small>AI ANALYSIS AND CONSEQUENTIAL ACTIONS REQUIRE YOUR APPROVAL</small></div>
   </div>
-  <div class="facility-toolbar"><span><b>FACILITY 01</b> / CROSS-SECTION VIEW</span><span>SELECT A BAY TO ENTER <i>↗</i></span></div>
-  <div class="facility-shell">
-    <div class="facility-world">
-      <div class="facility-skyline" aria-hidden="true"><span></span><span></span><span></span><span></span><span></span><span></span><span></span></div>
-      <div class="facility-building">
-        <div class="facility-roof"><span>AI FACTORY</span><span>RESEARCH · CREATION · DELIVERY</span><span class="roof-light"></span></div>
-        <div class="facility-floor floor-command">
-          <div class="floor-marker"><strong>04</strong><span>COMMAND</span><small>STRATEGY / OVERSIGHT</small></div>
-          <button class="room bay-manager command" data-title="Manager Office" data-desc="The AI Manager's command chamber. This is where you assign goals, review plans, and work with your assistant. Consequential actions still require your approval.">
-            <span class="bay-label">01 / AI MANAGER</span><span class="bay-scene"><i class="holo-ring"></i><i class="holo-core"></i><i class="holo-orbit"></i></span><span class="bay-copy"><strong>Manager Office</strong><small>Your command partner</small></span><span class="bay-enter">ENTER BAY <b>↗</b></span>
-          </button>
-          <button class="room bay-operations" data-title="Operations" data-desc="A planned operations chamber for reviewing proposed work, approvals, and production decisions. No actions are executed from this visual directory.">
-            <span class="bay-label">02 / OPERATIONS</span><span class="bay-scene"><i class="ops-screen"></i><i class="ops-console"></i><i class="ops-light"></i></span><span class="bay-copy"><strong>Operations</strong><small>Plans and approvals</small></span><span class="bay-enter">DEPARTMENT <b>↗</b></span>
-          </button>
-          <div class="floor-beam" aria-hidden="true"></div>
-        </div>
-        <div class="facility-lift" aria-hidden="true"><span class="lift-rail"></span><span class="lift-car"><i></i><i></i><i></i></span><span class="lift-caption">CORE LIFT</span></div>
-        <div class="facility-floor floor-intelligence">
-          <div class="floor-marker"><strong>03</strong><span>INTELLIGENCE</span><small>IDEAS / RESEARCH</small></div>
-          <button class="room bay-planning" data-title="Planning Room" data-desc="A planned department for turning goals into project plans, production briefs, and manageable tasks.">
-            <span class="bay-label">03 / PLANNING</span><span class="bay-scene"><i class="plan-node n1"></i><i class="plan-node n2"></i><i class="plan-node n3"></i><i class="plan-link"></i></span><span class="bay-copy"><strong>Planning Room</strong><small>Ideas into executable plans</small></span><span class="bay-enter">DEPARTMENT <b>↗</b></span>
-          </button>
-          <button class="room bay-research" data-title="Research Room" data-desc="A planned department for gathering information, checking sources, and preparing reliable research for creative projects.">
-            <span class="bay-label">04 / RESEARCH</span><span class="bay-scene"><i class="research-lens"></i><i class="research-data"></i></span><span class="bay-copy"><strong>Research Room</strong><small>Evidence and discovery</small></span><span class="bay-enter">DEPARTMENT <b>↗</b></span>
-          </button>
-          <div class="floor-beam" aria-hidden="true"></div>
-        </div>
-        <div class="facility-floor floor-creative">
-          <div class="floor-marker"><strong>02</strong><span>CREATIVE WORKS</span><small>STORY / PRODUCTION</small></div>
-          <button class="room bay-video" data-title="Video Studio" data-desc="A planned production department for script development, scene generation, narration, editing, quality checks, and finished video delivery.">
-            <span class="bay-label">05 / VIDEO STUDIO</span><span class="bay-scene"><i class="video-frame"></i><i class="video-play">▶</i><i class="video-timeline"></i></span><span class="bay-copy"><strong>Video Studio</strong><small>From concept to finished film</small></span><span class="bay-enter">DEPARTMENT <b>↗</b></span>
-          </button>
-          <div class="bay-vacant"><span>PRODUCTION EXPANSION</span><b>Future bay</b><small>Reserved for a real connected capability</small></div>
-          <div class="floor-beam" aria-hidden="true"></div>
-        </div>
-        <div class="facility-floor floor-infra">
-          <div class="floor-marker"><strong>01</strong><span>INFRASTRUCTURE</span><small>COMPUTE / SYSTEMS</small></div>
-          <button class="room bay-server" data-title="Server Room" data-desc="A facility map for the compute and services used by the factory. A service is only marked connected when its real endpoint responds.">
-            <span class="bay-label">06 / SERVER ROOM</span><span class="bay-scene"><i class="server-rack"></i><i class="server-rack"></i><i class="server-rack"></i></span><span class="bay-copy"><strong>Server Room</strong><small>Compute and connections</small></span><span class="bay-enter">DEPARTMENT <b>↗</b></span>
-          </button>
-          <div class="bay-vacant"><span>SYSTEMS EXPANSION</span><b>Future bay</b><small>Connect only when ready</small></div>
-          <div class="floor-beam" aria-hidden="true"></div>
-        </div>
-        <div class="facility-foundation"><span>FOUNDATION / SECURE OWNER ENVIRONMENT</span><span>NO AUTONOMOUS PUBLISHING WITHOUT APPROVAL</span></div>
-      </div>
-      <button class="manager-dock" id="factoryBot001" type="button" aria-label="Open AI Manager profile">
-        <span class="manager-dock-avatar"><svg viewBox="0 0 120 120" role="img" aria-label="AI Manager robot"><ellipse cx="60" cy="108" rx="28" ry="5" fill="#020914" opacity=".55"/><path d="M60 8V17" stroke="#73dce8" stroke-width="4" stroke-linecap="round"/><circle cx="60" cy="7" r="4" fill="#8ffff4"/><rect x="25" y="17" width="70" height="82" rx="25" fill="#c9d9e2" stroke="#effaff" stroke-width="2"/><path d="M32 47Q60 25 88 47V69Q60 86 32 69Z" fill="#102b42" stroke="#5bdbe9" stroke-width="2"/><ellipse cx="48" cy="56" rx="6" ry="8" fill="#8ffff4"/><ellipse cx="72" cy="56" rx="6" ry="8" fill="#8ffff4"/><circle cx="49" cy="57" r="2.5" fill="#102b42"/><circle cx="73" cy="57" r="2.5" fill="#102b42"/><path d="M49 72Q60 78 71 72" fill="none" stroke="#8ffff4" stroke-width="2.5" stroke-linecap="round"/><path d="M25 53L16 61V76M95 53L104 61V76" fill="none" stroke="#9ebbc9" stroke-width="7" stroke-linecap="round"/><circle cx="16" cy="78" r="5" fill="#6de5ee"/><circle cx="104" cy="78" r="5" fill="#6de5ee"/><path d="M43 88H77" stroke="#6de5ee" stroke-width="3" stroke-linecap="round"/></svg></span>
-        <span class="manager-dock-copy"><small>YOUR CONNECTED AGENT</small><strong>AI MANAGER</strong><span>Open command conversation <b>↗</b></span></span>
-        <span class="manager-dock-status"><i></i> CONNECTED</span>
-      </button>
-      <div class="facility-footnote"><span><i class="legend-connected"></i> 01 REAL CONNECTED AGENT</span><span><i class="legend-planned"></i> PLANNED DEPARTMENTS ARE NOT ACTIVE</span></div>
-    </div>
+  <div class="agent-ecosystem-embed">
+    <iframe id="agentEcosystemFrame" src="/agent-ecosystem.html" title="Interactive AI Factory ecosystem" loading="eager" referrerpolicy="same-origin"></iframe>
   </div>
-  <div class="factory-principle"><span>THE FACTORY'S PURPOSE</span><strong>One goal in. A finished product out.</strong><p>The AI Manager will coordinate research, creative production, quality checks, and delivery as those capabilities are genuinely connected.</p></div>
-  <p class="note">This is a 2D facility map, not a live simulation. AI Manager is currently the only connected agent. Other bays are planned capabilities, not active workers or live telemetry. Spending, publishing, account connections, and consequential changes remain under your explicit approval.</p>
+  <div class="factory-principle"><span>THE FACTORY'S PURPOSE</span><strong>One goal in. A finished product out.</strong><p>The AI Manager remains your command partner. The ecosystem workspace is being connected to the existing authenticated AI services and project systems.</p></div>
+  <p class="note">The map, rooms, workspaces, local media library, and browser-side media controls are interactive. Media currently stays in this browser. Only clips you explicitly authorize are sent to Cloudflare AI; the connected analysis endpoint currently accepts MP4/WebM clips up to 16 MB and 60 seconds. Cloud storage, resumable large uploads, live agent-to-agent handoffs, long-video section processing, and real department worker endpoints are not connected yet.</p>
 </section>
 <section class="page" id="progress">
 <h1>Entire Project Progress</h1><p class="sub">A truthful overview of the AI Factory and video-production system—from the website to a finished, reviewable YouTube episode. Statuses distinguish what exists, what is in this branch, and what is still missing.</p>
