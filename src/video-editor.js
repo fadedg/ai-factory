@@ -57,7 +57,7 @@ async function handleVideoAnalysis(request, env, url) {
     for (let i = 0; i < bytes.length; i += chunkSize) {
       binary += String.fromCharCode(...bytes.subarray(i, Math.min(i + chunkSize, bytes.length)));
     }
-    const videoDataUrl = "data:" + file.type + ";base64," + btoa(binary);
+    const videoDataUrl = "data:" + contentType + ";base64," + btoa(binary);
     const observations = await env.AI.run("@cf/cloudflare/clef-omni", {
       model: "clef-omni",
       state: [
