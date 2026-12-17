@@ -443,6 +443,11 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 @keyframes roomLampPulse{0%,100%{opacity:.55}50%{opacity:1;box-shadow:0 0 10px #6bf3ff,0 0 22px #6bf3ff}}
 @media(max-width:700px){.room .special-equipment{right:5%;bottom:9px;transform:scale(.72);transform-origin:bottom right}.room .room-copy{max-width:86%}}
 
+
+/* Interactive top-down agent ecosystem embed */
+.agent-ecosystem-embed{position:relative;overflow:hidden;border:1px solid #24445c;border-radius:14px;background:#07080b;box-shadow:0 24px 60px #0006}
+#agentEcosystemFrame{display:block;width:100%;height:1220px;border:0;background:#07080b}
+@media(max-width:650px){.agent-ecosystem-embed{margin-left:-2px;margin-right:-2px;border-radius:10px}#agentEcosystemFrame{height:1050px}}
 </style>
 </head>
 <body>
@@ -512,41 +517,11 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
  </div>
 </section>
 <section class="page active" id="factory">
-<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR COMMAND ENVIRONMENT</div><h1>The Factory World</h1><p class="sub">A miniature headquarters for building, coordinating, and creating — with you in control.</p></div><div class="intro-actions"><span class="tag">2D OPERATIONS MAP</span><span class="owner-chip"><i></i> OWNER ACCESS</span></div></div>
-<div class="overview-strip">
-<div class="overview-stat"><span class="overview-icon cyan">♙</span><div><strong id="overviewAgents">01</strong><small>CONNECTED AGENT</small></div></div>
-<div class="overview-stat"><span class="overview-icon violet">▣</span><div><strong>04</strong><small>FACTORY LEVELS</small></div></div>
-<div class="overview-stat"><span class="overview-icon blue">▶</span><div><strong>SHORTS</strong><small>ACTIVE CREATIVE FOCUS</small></div></div>
-<div class="overview-stat overview-owner"><span class="owner-shield">◇</span><div><strong>Approval required</strong><small>FOR CONSEQUENTIAL ACTIONS</small></div></div>
-</div>
-<div class="world-activity" aria-label="Live agent count"><i class="pulse"></i><strong>LIVE AGENTS</strong><span id="agentPopulation">1 connected agent · 0 simulated workers</span><span style="margin-left:auto;color:#8bdce6">ROSTER-BASED COUNT</span></div><div class="shell"><div class="topline"><span>✦ CENTRAL OPERATIONS COMPLEX</span><span>FOUNDATION BUILD / 001</span></div><div class="world">
-<div class="level"><div class="level-label"><b>04</b><span>COMMAND</span></div>
-<button class="room command" data-title="Manager Headquarters" data-desc="This is Bot 001's home: a central command office with its own console, status displays and planning space. The AI Manager will coordinate the factory from here. It must ask for your approval before taking consequential actions."><div class="room-head"><span class="code">HQ · 04-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">MANAGER HQ</div><div class="room-desc">Bot 001 · Central command</div></div><div class="scene"><div class="glass"></div><div class="console"></div></div></button>
-<button class="room" data-title="Operations & Approval Room" data-desc="A future control room for reviewing proposed plans, monitoring work and presenting approval requests. It is currently an illustrated room, not a live workflow."><div class="room-head"><span class="code">OPS · 04-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">OPERATIONS</div><div class="room-desc">Monitoring · Approvals</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
-<button class="room" data-title="Planning Observatory" data-desc="A future space for mapping projects, breaking work into tasks and deciding which department should handle each job."><div class="room-head"><span class="code">PLAN · 04-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">PLANNING DECK</div><div class="room-desc">Projects · Task routing</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button></div>
-<div class="bridge"></div><div class="stairwell" aria-hidden="true"><span>STAIR ACCESS</span></div>
-<div class="level"><div class="level-label"><b>03</b><span>INTELLIGENCE</span></div>
-<button class="room" data-title="Research Center" data-desc="A future department for gathering information, checking sources and preparing research for projects."><div class="room-head"><span class="code">R&D · 03-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">RESEARCH</div><div class="room-desc">Discovery · Analysis</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
-<button class="room" data-title="Development Lab" data-desc="A future department for writing, testing and maintaining software used by your projects and the factory."><div class="room-head"><span class="code">DEV · 03-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">DEVELOPMENT LAB</div><div class="room-desc">Software · Prototypes</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
-<button class="room" data-title="Engineering Workshop" data-desc="A future department for system improvements, tool connections and technical problem-solving."><div class="room-head"><span class="code">ENG · 03-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">ENGINEERING</div><div class="room-desc">Systems · Integrations</div></div><div class="scene"><div class="glass"></div><div class="machine"></div><div class="machine"></div></div></button></div>
-<div class="bridge"></div><div class="stairwell" aria-hidden="true"><span>STAIR ACCESS</span></div>
-<div class="level"><div class="level-label"><b>02</b><span>PRODUCTION</span></div>
-<button class="room" data-title="Video Production Studio" data-desc="A future department for developing concepts, writing scripts, assembling scenes and producing videos."><div class="room-head"><span class="code">VID · 02-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">VIDEO STUDIO</div><div class="room-desc">Scripts · Video creation</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
-<button class="room" data-title="Animation Workshop" data-desc="A future department for character design, motion, visual sequences and scene assembly."><div class="room-head"><span class="code">ANI · 02-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">ANIMATION</div><div class="room-desc">Characters · Motion</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button>
-<button class="room" data-title="Quality Control" data-desc="A future department for reviewing work, checking requirements and flagging issues before delivery."><div class="room-head"><span class="code">QC · 02-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">QUALITY CONTROL</div><div class="room-desc">Review · Testing</div></div><div class="scene"><div class="glass"></div><div class="console"></div><div class="machine"></div></div></button></div>
-<div class="bridge"></div><div class="stairwell" aria-hidden="true"><span>STAIR ACCESS</span></div>
-<div class="level"><div class="level-label"><b>01</b><span>INFRASTRUCTURE</span></div>
-<button class="room" data-title="Server Core" data-desc="The infrastructure level represents compute and hosting. Later we can connect real services and show their actual status."><div class="room-head"><span class="code">SYS · 01-A</span><i class="light"></i></div><div class="room-copy"><div class="room-name">SERVER CORE</div><div class="room-desc">Compute · Hosting</div></div><div class="scene"><div class="rack"></div><div class="rack"></div><div class="rack"></div></div></button>
-<button class="room" data-title="Data Processing" data-desc="A future space for shared information, storage and data pipelines between departments."><div class="room-head"><span class="code">DATA · 01-B</span><i class="light"></i></div><div class="room-copy"><div class="room-name">DATA PROCESSING</div><div class="room-desc">Pipelines · Storage</div></div><div class="scene"><div class="rack"></div><div class="machine"></div><div class="rack"></div></div></button>
-<button class="room" data-title="Power & Network" data-desc="The foundation for network connections, system health and the services that keep the factory available."><div class="room-head"><span class="code">NET · 01-C</span><i class="light"></i></div><div class="room-copy"><div class="room-name">POWER & NETWORK</div><div class="room-desc">Connectivity · Health</div></div><div class="scene"><div class="machine"></div><div class="rack"></div><div class="machine"></div></div></button></div>
-<div class="base"></div>
-<button class="factory-agent" id="factoryBot001" type="button" aria-label="Open Bot 001 profile">
-  <span class="agent-bubble" id="factoryAgentBubble">Checking the factory…</span>
-  <span class="bot" id="factoryBotSprite"><i class="antenna"></i><i class="arm left"></i><i class="arm right"></i><i class="feet"></i><i class="badge"></i></span>
-  <span class="factory-agent-name" id="factoryAgentName">BOT 001 · MANAGER</span>
-</button></div><div class="legend"><span><i></i>1 connected agent</span><span>Tap Bot 001 to inspect its live profile</span><span>Stairwells connect all four floors</span></div></div>
-<div class="detail" id="detail" aria-live="polite"><div class="hint">FACTORY DIRECTORY</div><h2>One real worker. No filler robots.</h2><p>Bot 001 is currently the only connected agent. Future agents will appear here only after they are actually created and connected.</p></div>
-<p class="note">Bot 001 is the only connected agent today. The other rooms represent planned departments, not active workers or live system telemetry. Bot 001 can help plan work, but consequential actions remain under your control and require your approval.</p>
+<div class="page-intro"><div><div class="eyebrow"><span class="eyebrow-line"></span> YOUR COMMAND ENVIRONMENT</div><h1>The AI Factory Ecosystem</h1><p class="sub">Explore the miniature 2D factory, open department workspaces, and manage your media. Your AI Manager and existing project systems remain available in the rest of the site.</p></div><div class="intro-actions"><span class="tag">INTERACTIVE 2D ECOSYSTEM</span><span class="owner-chip"><i></i> OWNER CONTROL</span></div></div>
+<div class="agent-ecosystem-embed"><iframe id="agentEcosystemFrame" src="/agent-ecosystem.html" title="Interactive AI Factory ecosystem" loading="eager" referrerpolicy="same-origin"></iframe></div>
+<p class="note">The factory map, rooms, agent workspaces, local Media Library, previews, and media-management controls are interactive. Media is currently stored in this browser only. Clips are sent to Cloudflare AI only after you explicitly authorize analysis. The connected analysis endpoint currently supports MP4/WebM up to 16 MB and 60 seconds; cloud storage, resumable large uploads, long-video section processing, and live department-agent handoffs are still being built.</p>
+</section>
+
 </section>
 
 <section class="page" id="progress">
