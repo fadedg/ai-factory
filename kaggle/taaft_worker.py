@@ -114,7 +114,7 @@ def get_optional_secret(name):
     return os.environ.get(name)
 
 
-def send_email_fallback(video, episode_title):
+def send_email_fallback(video, episode_title, job_id):
     """Send the MP4 as an attachment only when the owner configured Resend secrets."""
     api_key = get_optional_secret("RESEND_API_KEY")
     recipient = get_optional_secret("VIDEO_DELIVERY_EMAIL")
@@ -129,7 +129,7 @@ def send_email_fallback(video, episode_title):
         "https://api.resend.com/emails",
         headers={"Authorization": "Bearer " + api_key,
                  "Content-Type": "application/json",
-                 "Idempotency-Key": "ai-factory-taaft-" + video.stem},
+                 "Idempotency-Key": "ai-factory-taaft-" + job_id},
         json={
             "from": sender,
             "to": [recipient],
@@ -169,7 +169,7 @@ def run_one():
         except Exception as upload_error:
             print("Private site delivery not available:", str(upload_error)[:500])
             try:
-                email_note = send_email_fallback(video, params.get("episode_title", job.get("prompt", "AI Factory Short")))
+                email_note = send_email_fallback(video, params.get("episode_title", job.get("prompt", "AI Factory Short")), job_id)
                 upload_note += " " + email_note
             except Exception as email_error:
                 upload_note += " Email fallback failed: " + str(email_error)[:350]
