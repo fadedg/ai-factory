@@ -75,6 +75,7 @@ if(t.task_type==="short_video_package"){
     el.append(studio);
   }
 }
+}
 if(t.error){const error=document.createElement("div");error.className="result";error.textContent="Error: "+t.error;el.append(error)}
 const actions=document.createElement("div");actions.className="actions";
 if(t.status==="awaiting_approval"){actions.append(button("Approve and run","primary",async()=>{try{message("Approving and running task…");await api("/api/factory/tasks/"+t.id+"/approve",{method:"POST",body:"{}"});message("Task approval processed.");await loadTasks()}catch(e){message(e.message)}}),button("Cancel","danger",async()=>{try{await api("/api/factory/tasks/"+t.id+"/cancel",{method:"POST",body:"{}"});await loadTasks()}catch(e){message(e.message)}}))}
