@@ -46,6 +46,8 @@ class BundleSafetyTests(unittest.TestCase):
             root = Path(temp)
             (root / "clips").mkdir()
             (root / "clips/shot.mp4").write_bytes(b"fake")
+            (root / "audio").mkdir()
+            (root / "audio/effect.wav").write_bytes(b"fake-audio")
             package = {
                 "schema": "ai-factory-edit-package",
                 "schema_version": 1,
@@ -56,7 +58,8 @@ class BundleSafetyTests(unittest.TestCase):
                     "trim_start_seconds": 1,
                     "trim_end_seconds": 4,
                     "transition": "cut",
-                    "bundle_path": "clips/shot.mp4"
+                    "bundle_path": "clips/shot.mp4",
+                    "sound_effect_bundle_path": "audio/effect.wav"
                 }]
             }
             plan_path = root / "edit-package.json"
@@ -64,6 +67,7 @@ class BundleSafetyTests(unittest.TestCase):
             loaded, scenes, music = renderer.load_and_validate_plan(plan_path, root)
             self.assertEqual(loaded["episode"]["format"], "9:16")
             self.assertEqual(scenes[0]["_duration"], 3)
+            self.assertEqual(scenes[0]["_sfx"], root / "audio/effect.wav")
             self.assertIsNone(music)
 
     def test_rejects_unapproved_package(self):
@@ -108,21 +112,27 @@ class MediaRenderTests(unittest.TestCase):
                 "-t", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
                 "-c:a", "aac", "-shortest", str(source)
             ])
+            sfx = root / "sfx.wav"
+            music = root / "music.wav"
+            renderer.run([renderer.shutil.which("ffmpeg"), "-hide_banner", "-y", "-f", "lavfi", "-i", "sine=frequency=880:sample_rate=48000", "-t", "0.5", str(sfx)])
+            renderer.run([renderer.shutil.which("ffmpeg"), "-hide_banner", "-y", "-f", "lavfi", "-i", "sine=frequency=110:sample_rate=48000", "-t", "1.0", str(music)])
             scene = {
                 "clip_id": "clip-1", "trim_start_seconds": 0,
                 "trim_end_seconds": 2, "transition": "cut",
                 "narration": "", "on_screen_text": "Test caption",
-                "_source": source, "_duration": 2.0
+                "_source": source, "_duration": 2.0, "_sfx": sfx
             }
             output = root / "rendered.mp4"
             report = renderer.render(
                 {"episode": {"format": "9:16", "title": "Test"}},
-                [scene], None, output, root,
+                [scene], music, output, root,
                 renderer.shutil.which("ffmpeg"), renderer.shutil.which("ffprobe"),
                 "en-US-AriaNeural", False, True
             )
             self.assertTrue(output.is_file())
             self.assertEqual(report["status"], "rendered_with_audio")
+            self.assertEqual(report["scenes_with_owner_supplied_sound_effects"], 1)
+            self.assertEqual(report["background_music"], "owner_supplied_track_mixed")
             media = renderer.probe(output, renderer.shutil.which("ffprobe"))
             self.assertTrue(media["has_video"])
             self.assertTrue(media["has_audio"])
