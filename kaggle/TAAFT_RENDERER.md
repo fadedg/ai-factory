@@ -63,7 +63,7 @@ Use Kaggle's notebook output/file panel to download the MP4 from `/kaggle/workin
 - The script checks ZIP paths, rejects path traversal and special files, limits archive size, and validates scene IDs and trim points.
 - It only processes the clip paths named in the approved edit package.
 - It does not run commands supplied by the ZIP. Narration text is treated as text, not executable instructions.
-- FFprobe verifies that the final MP4 has both video and audio streams and checks the rendered duration. This is technical QC, not semantic visual review.
+- FFprobe verifies that the final MP4 has both video and audio streams and checks the rendered duration. FFmpeg also scans for long black frames, frozen-picture segments and extended audio silence. These are technical warnings, not semantic visual review.
 - The renderer runs only when you manually start the notebook cell; approving an edit plan in the factory does not start rendering.
 - Kaggle sessions are temporary and may stop. Download important outputs before ending the session.
 - Test with a small bundle first. Generated voice requires Kaggle internet access and `edge-tts`; source audio and captions can still be rendered with `--no-narration`.
