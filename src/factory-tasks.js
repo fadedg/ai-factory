@@ -1,0 +1,241 @@
+import { isOwnerAuthenticated } from "./owner-auth.js";
+
+const json = (data, status = 200) => new Response(JSON.stringify(data), {
+  status,
+  headers: { "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" },
+});
+
+const TASK_TYPES = {
+  research_brief: {
+    department: "Intelligence",
+    title: "Research brief",
+    description: "Create a structured research brief using the connected AI model. This is AI-generated synthesis, not verified live web research.",
+    maxInput: 5000,
+    maxTokens: 1200,
+    system: "You are the Intelligence specialist in a small AI production studio. Produce a concise, structured research brief from the supplied topic and context. Separate known facts from assumptions, flag anything requiring external verification, and never invent citations or claim you browsed the web."
+  },
+  script_draft: {
+    department: "Production",
+    title: "Original script draft",
+    description: "Draft an original video script using the connected AI model.",
+    maxInput: 5000,
+    maxTokens: 1800,
+    system: "You are the Production specialist in an original What If storytelling studio. Create original, engaging scripts with a strong hook, clear escalation, visual storytelling, and a satisfying payoff. Do not imitate a living creator or use copyrighted characters or franchises. State assumptions when the brief is incomplete."
+  },
+  project_plan: {
+    department: "Command",
+    title: "Project plan",
+    description: "Turn a goal into milestones, tasks, dependencies, and a next step.",
+    maxInput: 5000,
+    maxTokens: 1400,
+    system: "You are the Command planning specialist. Turn the user's goal into a realistic plan with objective, milestones, actionable tasks, dependencies, risks, and the smallest next step. Respect a zero-budget, solo-creator context if stated. Do not claim any task has been executed."
+  },
+  quality_review: {
+    department: "Infrastructure",
+    title: "Deliverable quality review",
+    description: "Review supplied text against a brief and identify concrete issues.",
+    maxInput: 5000,
+    maxTokens: 1200,
+    system: "You are the Infrastructure quality specialist. Review the supplied material against its stated goal. Report pass/fail by criterion, concrete defects, risks, and recommended corrections. Do not claim to inspect files or media that were not supplied as text."
+  }
+};
+
+export async function ensureTaskTables(db) {
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS factory_tasks (
+      id TEXT PRIMARY KEY,
+      task_type TEXT NOT NULL,
+      department TEXT NOT NULL,
+      title TEXT NOT NULL,
+      input TEXT NOT NULL,
+      status TEXT NOT NULL DEFAULT 'awaiting_approval',
+      result TEXT,
+      error TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      approved_at TEXT,
+      started_at TEXT,
+      completed_at TEXT,
+      updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS factory_task_events (
+      id TEXT PRIMARY KEY,
+      task_id TEXT NOT NULL,
+      event_type TEXT NOT NULL,
+      message TEXT NOT NULL,
+      details TEXT,
+      created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_factory_tasks_status_created ON factory_tasks(status, created_at)").run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_factory_task_events_task_created ON factory_task_events(task_id, created_at)").run();
+}
+
+async function event(db, taskId, type, message, details = {}) {
+  await db.prepare(
+    "INSERT INTO factory_task_events (id, task_id, event_type, message, details) VALUES (?, ?, ?, ?, ?)"
+  ).bind(crypto.randomUUID(), taskId, type, message, JSON.stringify(details)).run();
+  try {
+    await db.prepare(
+      "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
+    ).bind(crypto.randomUUID(), "factory_task", message, JSON.stringify({ task_id: taskId, event_type: type, ...details })).run();
+  } catch (error) {
+    console.warn("Task activity mirror unavailable:", error);
+  }
+}
+
+function sameOrigin(request, url) {
+  return request.headers.get("Origin") === url.origin;
+}
+
+function publicTask(row) {
+  if (!row) return null;
+  return {
+    ...row,
+    input: JSON.parse(row.input),
+    result: row.result || null,
+    error: row.error || null,
+  };
+}
+
+async function runApprovedTask(db, ai, task) {
+  const config = TASK_TYPES[task.task_type];
+  if (!ai || typeof ai.run !== "function") {
+    await db.prepare("UPDATE factory_tasks SET status = 'failed', error = ?, completed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'approved'")
+      .bind("Workers AI binding is unavailable.", task.id).run();
+    await event(db, task.id, "failed", "Task could not start because the AI capability is unavailable.");
+    return;
+  }
+
+  const claimed = await db.prepare(
+    "UPDATE factory_tasks SET status = 'running', started_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'approved' RETURNING id"
+  ).bind(task.id).first();
+  if (!claimed) return;
+
+  await event(db, task.id, "running", "Approved task started with the connected Workers AI capability.", { capability: "cloudflare_workers_ai" });
+
+  try {
+    const input = JSON.parse(task.input);
+    const prompt = typeof input.prompt === "string" ? input.prompt : "";
+    const context = typeof input.context === "string" ? input.context : "";
+    const result = await ai.run("@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        { role: "system", content: config.system },
+        { role: "user", content: "Task: " + prompt + (context ? "\n\nAdditional context:\n" + context : "") }
+      ],
+      max_completion_tokens: config.maxTokens,
+      temperature: 0.55,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+    const output = result?.response ?? result?.choices?.[0]?.message?.content ??
+      result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
+    if (typeof output !== "string" || !output.trim()) throw new Error("The AI capability returned an empty or unsupported response.");
+    const saved = await db.prepare(
+      "UPDATE factory_tasks SET status = 'succeeded', result = ?, completed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'running' RETURNING id"
+    ).bind(output.trim().slice(0, 20000), task.id).first();
+    if (saved) await event(db, task.id, "succeeded", "Task completed and its result was saved.", { output_characters: output.trim().length });
+  } catch (error) {
+    const message = String(error?.message || error).slice(0, 500);
+    await db.prepare(
+      "UPDATE factory_tasks SET status = 'failed', error = ?, completed_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'running'"
+    ).bind(message, task.id).run();
+    await event(db, task.id, "failed", "Task failed during AI execution.", { error: message });
+  }
+}
+
+export async function handleFactoryTasks(request, env) {
+  const url = new URL(request.url);
+  if (!url.pathname.startsWith("/api/factory/tasks") &&
+      url.pathname !== "/api/factory/capabilities") return null;
+
+  if (!env.DB) return json({ error: "Factory database is unavailable." }, 503);
+  if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+
+  try {
+    await ensureTaskTables(env.DB);
+
+    if (url.pathname === "/api/factory/capabilities" && request.method === "GET") {
+      return json({
+        capabilities: [
+          { id: "cloudflare_workers_ai", name: "Workers AI", department: "Intelligence", status: env.AI ? "connected" : "unavailable", approval: "Each task requires owner approval", supports: ["research_brief", "script_draft", "project_plan", "quality_review"] },
+          { id: "wan_video_queue", name: "Wan 2.1 video queue", department: "Production", status: "proposal_and_approval_queue", approval: "Owner approval required; Kaggle runner must separately claim and complete the job", supports: ["video_job_proposal"] },
+          { id: "kaggle_runner", name: "Kaggle execution runner", department: "Infrastructure", status: env.KAGGLE_BRIDGE_TOKEN ? "credential_configured_runner_unverified" : "not_configured", approval: "Only approved allow-listed jobs", supports: ["approved_video_jobs"] },
+          { id: "durable_task_store", name: "Factory task database", department: "Command", status: "connected", approval: "Owner-authenticated task access", supports: ["task_tracking", "event_history"] }
+        ]
+      });
+    }
+
+    if (url.pathname === "/api/factory/tasks" && request.method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT * FROM factory_tasks ORDER BY created_at DESC LIMIT 100"
+      ).all();
+      return json({ tasks: (rows.results || []).map(publicTask) });
+    }
+
+    if (url.pathname === "/api/factory/tasks" && request.method === "POST") {
+      if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+      if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Send a JSON request." }, 415);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON request." }, 400); }
+      const config = TASK_TYPES[body?.task_type];
+      if (!config) return json({ error: "Choose a supported task type." }, 400);
+      if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > config.maxInput) return json({ error: "Task prompt must contain 1 to 5,000 characters." }, 400);
+      if (body.context !== undefined && (typeof body.context !== "string" || body.context.length > config.maxInput)) return json({ error: "Task context must be text up to 5,000 characters." }, 400);
+
+      const id = crypto.randomUUID();
+      const input = { prompt: body.prompt.trim(), context: (body.context || "").trim() };
+      await env.DB.prepare(
+        "INSERT INTO factory_tasks (id, task_type, department, title, input, status) VALUES (?, ?, ?, ?, ?, 'awaiting_approval')"
+      ).bind(id, body.task_type, config.department, typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 120) : config.title, JSON.stringify(input)).run();
+      await event(env.DB, id, "awaiting_approval", "A new specialist task is waiting for owner approval.", { task_type: body.task_type, department: config.department });
+      const row = await env.DB.prepare("SELECT * FROM factory_tasks WHERE id = ?").bind(id).first();
+      return json({ task: publicTask(row) }, 201);
+    }
+
+    const match = url.pathname.match(/^\/api\/factory\/tasks\/([0-9a-f-]{36})(?:\/(approve|cancel|events))?$/i);
+    if (!match) return json({ error: "Task route not found." }, 404);
+    const [, id, action] = match;
+
+    if (action === "events" && request.method === "GET") {
+      const rows = await env.DB.prepare(
+        "SELECT event_type, message, details, created_at FROM factory_task_events WHERE task_id = ? ORDER BY created_at ASC"
+      ).bind(id).all();
+      return json({ events: (rows.results || []).map(row => ({ ...row, details: row.details ? JSON.parse(row.details) : {} })) });
+    }
+
+    if (action === "approve" && request.method === "POST") {
+      if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+      const task = await env.DB.prepare(
+        "UPDATE factory_tasks SET status = 'approved', approved_at = CURRENT_TIMESTAMP, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'awaiting_approval' RETURNING *"
+      ).bind(id).first();
+      if (!task) return json({ error: "Task not found or it is no longer awaiting approval." }, 409);
+      await event(env.DB, id, "approved", "Owner approved this exact specialist task.", { task_type: task.task_type });
+      await runApprovedTask(env.DB, env.AI, task);
+      const updated = await env.DB.prepare("SELECT * FROM factory_tasks WHERE id = ?").bind(id).first();
+      return json({ task: publicTask(updated) });
+    }
+
+    if (action === "cancel" && request.method === "POST") {
+      if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+      const changed = await env.DB.prepare(
+        "UPDATE factory_tasks SET status = 'cancelled', updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status IN ('awaiting_approval','approved') RETURNING id"
+      ).bind(id).first();
+      if (!changed) return json({ error: "Task not found or it has already started/completed." }, 409);
+      await event(env.DB, id, "cancelled", "Owner cancelled the task before execution.");
+      const updated = await env.DB.prepare("SELECT * FROM factory_tasks WHERE id = ?").bind(id).first();
+      return json({ task: publicTask(updated) });
+    }
+
+    if (!action && request.method === "GET") {
+      const row = await env.DB.prepare("SELECT * FROM factory_tasks WHERE id = ?").bind(id).first();
+      if (!row) return json({ error: "Task not found." }, 404);
+      return json({ task: publicTask(row) });
+    }
+
+    return json({ error: "Task route or method not found." }, 404);
+  } catch (error) {
+    console.error("Factory task API failed:", error);
+    return json({ error: "The factory task service could not complete that request." }, 503);
+  }
+}
