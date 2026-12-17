@@ -12,13 +12,6 @@
   "ai": {
     "binding": "AI"
   },
-  "r2_buckets": [
-    {
-      "binding": "VIDEO_BUCKET",
-      "bucket_name": "ai-factory-videos",
-      "preview_bucket_name": "ai-factory-videos-preview"
-    }
-  ],
   "d1_databases": [
     {
       "binding": "DB",

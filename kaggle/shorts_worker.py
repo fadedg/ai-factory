@@ -204,26 +204,11 @@ def run_one_approved_short():
         if not 15 <= actual_duration <= 90:
             raise RuntimeError(f"Final video duration is unexpected: {actual_duration:.1f} seconds.")
 
-        # R2 is optional and is deliberately not required. Without it the MP4 stays
-        # in Kaggle's working directory for the owner to download from the notebook.
-        upload_note = "MP4 remains in Kaggle; private factory video storage is not configured."
-        try:
-            with open(final_video, "rb") as video_file:
-                uploaded = requests.post(
-                    f"{FACTORY_URL}/api/kaggle/jobs/{job_id}/video",
-                    headers={**HEADERS, "Content-Type": "video/mp4", "X-Worker-Run-ID": run_id},
-                    data=video_file, timeout=180
-                )
-            if uploaded.ok:
-                upload_note = "MP4 uploaded to private factory storage."
-            else:
-                print("Private storage not enabled; keeping the MP4 in Kaggle.")
-        except Exception as upload_error:
-            print("Private storage unavailable:", str(upload_error)[:250])
-
+        # Keep the finished MP4 in Kaggle for the owner to download.
+        # No remote video storage or upload is used.
         summary = (
             f"Short rendered and checked: {actual_duration:.1f}s, {actual_width}x{actual_height}, "
-            f"{len(clips)} scenes, narration and burned-in captions. {upload_note}"
+            f"{len(clips)} scenes, narration and burned-in captions. MP4 remains in Kaggle for download."
         )
         report(
             job_id, run_id, "completed",

@@ -2,10 +2,9 @@
 """Render one owner-approved TAAFT clip bundle and return the MP4 to AI Factory.
 
 TAAFT generation and clip download remain manual. This worker only assembles
-clips already supplied by the owner, then uploads the finished MP4 to the
-existing private VIDEO_BUCKET route when that binding is configured.
+clips already supplied by the owner. The owner downloads the finished MP4
+from the Kaggle notebook; no remote storage or email delivery is used.
 """
-import base64
 import json
 import os
 import shutil
@@ -18,7 +17,6 @@ import requests
 FACTORY_URL = os.environ.get("AI_FACTORY_URL", "https://ai-factory.leoschneider1134.workers.dev").rstrip("/")
 RENDERER = Path(__file__).with_name("taaft_ffmpeg_renderer.py")
 OUTPUT_DIR = Path("/kaggle/working/ai_factory_render")
-MAX_UPLOAD_BYTES = 50 * 1024 * 1024
 
 
 def get_token():
@@ -85,67 +83,6 @@ def render(bundle):
     return video
 
 
-def upload_video(token, job_id, run_id, video):
-    if video.stat().st_size > MAX_UPLOAD_BYTES:
-        raise RuntimeError(
-            f"Rendered MP4 is {video.stat().st_size} bytes; private site uploads are limited to "
-            f"{MAX_UPLOAD_BYTES} bytes. Download it from Kaggle or re-render with a smaller bitrate."
-        )
-    with video.open("rb") as stream:
-        response = requests.post(
-            f"{FACTORY_URL}/api/kaggle/jobs/{job_id}/video",
-            headers={**api_headers(token, "video/mp4"), "X-Worker-Run-ID": run_id},
-            data=stream, timeout=240
-        )
-    if not response.ok:
-        raise RuntimeError("Private site upload unavailable: HTTP " + str(response.status_code) +
-                           " · " + response.text[:300])
-    return response.json()
-
-
-def get_optional_secret(name):
-    try:
-        from kaggle_secrets import UserSecretsClient
-        value = UserSecretsClient().get_secret(name)
-        if value:
-            return value
-    except Exception:
-        pass
-    return os.environ.get(name)
-
-
-def send_email_fallback(video, episode_title, job_id):
-    """Send the MP4 as an attachment only when the owner configured Resend secrets."""
-    api_key = get_optional_secret("RESEND_API_KEY")
-    recipient = get_optional_secret("VIDEO_DELIVERY_EMAIL")
-    sender = get_optional_secret("RESEND_FROM_EMAIL")
-    if not (api_key and recipient and sender):
-        return "Email fallback is not configured (RESEND_API_KEY, VIDEO_DELIVERY_EMAIL, RESEND_FROM_EMAIL)."
-    # Resend permits up to 40 MB per message after Base64 encoding; keep a margin.
-    if video.stat().st_size > 25 * 1024 * 1024:
-        return "Email fallback skipped: MP4 exceeds the 25 MB raw attachment safety limit."
-    encoded = base64.b64encode(video.read_bytes()).decode("ascii")
-    response = requests.post(
-        "https://api.resend.com/emails",
-        headers={"Authorization": "Bearer " + api_key,
-                 "Content-Type": "application/json",
-                 "Idempotency-Key": "ai-factory-taaft-" + job_id},
-        json={
-            "from": sender,
-            "to": [recipient],
-            "subject": "Your AI Factory Short is ready: " + str(episode_title)[:120],
-            "text": "Your finished AI Factory Short is attached. It has been rendered and checked. Please review it before publishing.",
-            "attachments": [{"filename": video.name, "content": encoded,
-                             "content_type": "video/mp4"}]
-        },
-        timeout=180
-    )
-    if not response.ok:
-        raise RuntimeError("Resend email failed: HTTP " + str(response.status_code) + " · " + response.text[:400])
-    data = response.json()
-    return "MP4 email attachment sent (Resend message ID " + str(data.get("id", "accepted")) + ")."
-
-
 def run_one():
     token = get_token()
     job = claim_job(token)
@@ -162,19 +99,7 @@ def run_one():
         print("Using owner-supplied edit bundle:", bundle)
         video = render(bundle)
         report_summary = "TAAFT clips assembled and checked by FFmpeg renderer. MP4: " + video.name
-        upload_note = "MP4 remains in Kaggle because private site storage is not configured or upload failed."
-        try:
-            uploaded = upload_video(token, job_id, run_id, video)
-            upload_note = "MP4 uploaded to private AI Factory storage (" + str(uploaded.get("video_size", video.stat().st_size)) + " bytes)."
-        except Exception as upload_error:
-            print("Private site delivery not available:", str(upload_error)[:500])
-            try:
-                email_note = send_email_fallback(video, params.get("episode_title", job.get("prompt", "AI Factory Short")), job_id)
-                upload_note += " " + email_note
-            except Exception as email_error:
-                upload_note += " Email fallback failed: " + str(email_error)[:350]
-                print("Email fallback not available:", str(email_error)[:500])
-        report_summary += " " + upload_note
+        report_summary += " The MP4 remains in Kaggle for the owner to download."
         report(token, job_id, run_id, "completed",
                output_path=str(video), summary=report_summary)
         print("\nRENDER COMPLETE:", video)

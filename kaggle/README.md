@@ -55,7 +55,7 @@ Kaggle must be active; a free Kaggle notebook is not a permanent always-on worke
 
 - The current Wan 2.1 runner produces very short landscape test clips (the existing tested setup is a 9-frame clip), not a finished vertical 30–60 second Short.
 - A new multi-scene Shorts worker now connects approved scripts to 3–5 Wan scenes, free online English narration, script-timed captions, vertical FFmpeg assembly, and a completion report. This code has passed syntax checks but still needs a real Kaggle end-to-end run; visual and audio quality are not yet verified. 8–10 minute episodes remain deferred.
-- Without an existing private R2 binding, the MP4 remains in the Kaggle session for download; the website can show the completion report and output path but cannot play the file inline. **Do not create an R2 bucket or add payment details for this project.**
+- Video storage is intentionally Kaggle-only. The finished MP4 stays in the active Kaggle session for the owner to download; the website stores only the job status and output path. No R2 bucket, paid storage, email-delivery service, or payment details are required or permitted for this project.
 - YouTube publishing and channel-account integration are not implemented.
 - Bot 001 is currently the only active robot. Other department agents are later work.
 
@@ -193,7 +193,7 @@ else:
     print("No finished Short was found yet.")
 ```
 
-The factory job queue receives the final status and output path. Private in-site video playback requires an R2 bucket binding, which this workflow does not create or require; if R2 is not configured, the MP4 remains in Kaggle. Do not add payment details or create a bucket just for this step.
+The factory job queue receives the final status and output path only. The finished MP4 remains in the Kaggle session for the owner to download. The website does not upload, store, or stream video files. Do not add R2, another paid storage service, an email-delivery provider, or payment details.
 
 ### Important quality and reliability limits
 
