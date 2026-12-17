@@ -418,12 +418,16 @@ export default {
         }
         let finalReply = reply.trim();
         const lastUserMessage = safeMessages[safeMessages.length - 1].content;
-        const explicitVideoRequest = /(?:^|\b)(?:please\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:short\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage) ||
+        const explicitShortPackageRequest = /\b(?:create|make|produce|generate|plan|prepare|build)\b[\s\S]{0,80}\b(?:youtube\s+)?shorts?\b/i.test(lastUserMessage) ||
+          /\b(?:create|make|produce|generate|plan|prepare|build)\b[\s\S]{0,80}\bshort[- ]form video\b/i.test(lastUserMessage);
+        const explicitVideoRequest = !explicitShortPackageRequest && (
+          /(?:^|\b)(?:please\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:short\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage) ||
           /\b(?:can|could|would)\s+you\s+(?:please\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage) ||
-          /\b(?:i want|i'd like|i need)\s+(?:you to\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage);
+          /\b(?:i want|i'd like|i need)\s+(?:you to\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage)
+        );
         let proposedJob = null;
         let proposedTask = null;
-        const explicitSpecialistRequest = !explicitVideoRequest && (
+        const explicitSpecialistRequest = explicitShortPackageRequest ? "short_video_package" : !explicitVideoRequest && (
           /\b(?:research|investigate|analy[sz]e)\b[\s\S]{0,100}\b(?:youtube|videos?|channels?|topic|market|trend|competitors?)\b/i.test(lastUserMessage) ? "youtube_research" :
           /\b(?:write|draft|create|develop)\b[\s\S]{0,100}\b(?:script|narration|story script|episode script)\b/i.test(lastUserMessage) ? "script_draft" :
           /\b(?:plan|map out|organize)\b[\s\S]{0,100}\b(?:project|workflow|milestones|production)\b/i.test(lastUserMessage) ? "project_plan" :
@@ -441,6 +445,7 @@ export default {
               env.DB, explicitSpecialistRequest, lastUserMessage, context,
               explicitSpecialistRequest === "youtube_research" ? "Manager request · YouTube research" :
               explicitSpecialistRequest === "script_draft" ? "Manager request · Script draft" :
+              explicitSpecialistRequest === "short_video_package" ? "Manager request · YouTube Short production package" :
               explicitSpecialistRequest === "project_plan" ? "Manager request · Project plan" :
               "Manager request · Quality review"
             );
