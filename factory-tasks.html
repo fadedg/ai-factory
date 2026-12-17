@@ -58,7 +58,7 @@ if(t.task_type==="short_video_package"){
   if(pack&&Array.isArray(pack.scenes)){
     const studio=document.createElement("section");studio.className="result";
     const heading=document.createElement("strong");heading.textContent="TAAFT scene handoff · "+(pack.episode_title||t.title);studio.append(heading);
-    const note=document.createElement("p");note.textContent="Copy each scene prompt into TAAFT. Generation remains manual until the provider offers a supported integration. Import the downloaded clips into the existing editing workflow when available.";studio.append(note);
+    const note=document.createElement("p");note.textContent="Copy each scene prompt into TAAFT. Generation remains manual until the provider offers a supported integration. Import the downloaded clips into TAAFT Studio, review the proposed timeline, approve it, and export the clips + edit plan ZIP.";studio.append(note);
     const open=document.createElement("a");open.href="https://theresanaiforthat.com/@taaft/video-generator/?ref=header";open.target="_blank";open.rel="noopener noreferrer";open.textContent="Open TAAFT Video Generator ↗";studio.append(open);
     const copyAll=button("Copy all scene prompts","primary",async()=>{const text=pack.scenes.map((s,i)=>"SCENE "+(s.scene_number||i+1)+" · "+(s.title||"")+"\n"+[s.visual_prompt,s.motion_notes?"Camera and motion: "+s.motion_notes:"",s.sound_design?"Sound direction: "+s.sound_design:""].filter(Boolean).join("\n")).join("\n\n");try{await navigator.clipboard.writeText(text);message("All scene prompts copied.")}catch{message("Clipboard access unavailable. Copy the prompts individually.")}});studio.append(copyAll);
     for(const scene of pack.scenes){
