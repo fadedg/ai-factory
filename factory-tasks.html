@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark"><title>AI Factory · Task Control</title>
+<style>
+:root{color-scheme:dark;--bg:#07080b;--panel:#0d1220;--line:#1c2740;--txt:#d5def2;--muted:#8390aa;--cyan:#4fd8e8;--green:#76d7a2;--red:#ff7b89}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
+main{max-width:850px;margin:auto;padding:18px 14px 48px}.top{display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap}
+h1{font-size:20px;margin:0}h2{font-size:15px;margin:0 0 10px;color:var(--cyan)}
+p,.muted{color:var(--muted)}.panel,.task{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin:14px 0}
+button,a.btn{background:#101a2e;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:9px 12px;font:inherit;text-decoration:none;cursor:pointer}
+button.primary{border-color:#287b88;color:var(--cyan)}button.danger{color:var(--red)}button:disabled{opacity:.5;cursor:wait}
+input,select,textarea{width:100%;background:#080d18;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:10px;font:inherit;margin:5px 0 12px}
+textarea{min-height:100px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
+.cap{border:1px solid var(--line);padding:10px;border-radius:6px}.status{font-size:12px;color:var(--green)}.status.warn{color:#e7bd72}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.taskhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#080d18;border:1px solid var(--line);border-radius:6px;padding:12px;margin-top:10px}
+#app[hidden],#login[hidden]{display:none}#message{min-height:22px;color:var(--muted)}
+</style></head>
+<body><main>
+<div class="top"><div><h1>AI Factory · Task Control</h1><div class="muted">Owner-controlled specialist workbench</div></div><div class="actions"><a class="btn" href="/">← Factory</a><button id="logout" hidden>Sign out</button></div></div>
+<div id="message" role="status"></div>
+<section id="login" class="panel"><h2>Owner sign-in</h2><p>Sign in to create, approve, and review specialist tasks.</p><form id="loginForm"><label for="password">Owner password</label><input id="password" type="password" autocomplete="current-password" required><button class="primary" type="submit">Sign in</button></form></section>
+<div id="app" hidden>
+<section class="panel"><h2>Connected capabilities</h2><div id="caps" class="grid"></div></section>
+<section class="panel"><h2>Create a specialist task</h2><p>Every task waits for your approval before the connected AI worker runs it. This first version executes text-based AI tasks; it does not run arbitrary code or launch video rendering.</p>
+<form id="taskForm">
+<label for="type">Specialist task</label><select id="type">
+<option value="research_brief">Intelligence · Research brief (AI synthesis; no live browsing)</option>
+<option value="script_draft">Production · Original video script</option>
+<option value="project_plan">Command · Project plan</option>
+<option value="quality_review">Infrastructure · Quality review of supplied text</option>
+</select>
+<label for="title">Task title (optional)</label><input id="title" maxlength="120" placeholder="e.g. Draft episode 1 script">
+<label for="prompt">What should the specialist do?</label><textarea id="prompt" maxlength="5000" required placeholder="Describe the task clearly..."></textarea>
+<label for="context">Additional context or source text (optional)</label><textarea id="context" maxlength="5000" placeholder="Paste notes, a brief, or material to review..."></textarea>
+<button class="primary" type="submit">Create task for approval</button>
+</form></section>
+<section><div class="top"><h2>Task queue and results</h2><button id="refresh">Refresh</button></div><div id="tasks"></div></section>
+</div></main>
+<script>
+const $=id=>document.getElementById(id);
+const message=(s)=>{$("message").textContent=s||""};
+async function api(path,options={}){const response=await fetch(path,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+")");return data}
+async function session(){try{const r=await api("/api/auth/session",{headers:{}});$("login").hidden=r.authenticated;$("app").hidden=!r.authenticated;$("logout").hidden=!r.authenticated;if(r.authenticated){await Promise.all([loadCaps(),loadTasks()]);}}catch(e){message(e.message)}}
+$("loginForm").addEventListener("submit",async e=>{e.preventDefault();message("Signing in…");try{await api("/api/auth/login",{method:"POST",body:JSON.stringify({password:$("password").value})});$("password").value="";message("Signed in.");await session()}catch(e){message(e.message)}});
+$("logout").addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST",body:"{}"});message("Signed out.");await session()}catch(e){message(e.message)}});
+async function loadCaps(){const data=await api("/api/factory/capabilities",{headers:{}});$("caps").innerHTML="";for(const c of data.capabilities){const el=document.createElement("div");el.className="cap";const title=document.createElement("strong");title.textContent=c.name;const dept=document.createElement("div");dept.className="muted";dept.textContent=c.department;const state=document.createElement("div");state.className="status "+(c.status==="connected"?"":"warn");state.textContent=c.status.replaceAll("_"," ");const note=document.createElement("div");note.className="muted";note.textContent=c.approval;el.append(title,dept,state,note);$("caps").append(el)}}
+function button(label,cls,fn){const b=document.createElement("button");b.textContent=label;b.className=cls||"";b.addEventListener("click",fn);return b}
+async function loadTasks(){const data=await api("/api/factory/tasks",{headers:{}});$("tasks").innerHTML="";if(!data.tasks.length){$("tasks").textContent="No tasks yet.";return}for(const t of data.tasks){const el=document.createElement("article");el.className="task";const head=document.createElement("div");head.className="taskhead";const title=document.createElement("strong");title.textContent=t.title;const status=document.createElement("span");status.className="status "+(t.status==="failed"?"warn":"");status.textContent=t.status.replaceAll("_"," ");head.append(title,status);const meta=document.createElement("div");meta.className="muted";meta.textContent=t.department+" · "+t.task_type+" · "+t.created_at;const prompt=document.createElement("p");prompt.textContent=t.input.prompt;el.append(head,meta,prompt);
+if(t.result){const result=document.createElement("div");result.className="result";result.textContent=t.result;el.append(result)}
+if(t.error){const error=document.createElement("div");error.className="result";error.textContent="Error: "+t.error;el.append(error)}
+const actions=document.createElement("div");actions.className="actions";
+if(t.status==="awaiting_approval"){actions.append(button("Approve and run","primary",async()=>{try{message("Approving and running task…");await api("/api/factory/tasks/"+t.id+"/approve",{method:"POST",body:"{}"});message("Task approval processed.");await loadTasks()}catch(e){message(e.message)}}),button("Cancel","danger",async()=>{try{await api("/api/factory/tasks/"+t.id+"/cancel",{method:"POST",body:"{}"});await loadTasks()}catch(e){message(e.message)}}))}
+const events=button("View activity","",async()=>{try{const d=await api("/api/factory/tasks/"+t.id+"/events",{headers:{}});const out=document.createElement("div");out.className="result";out.textContent=d.events.map(x=>x.created_at+" · "+x.event_type+" · "+x.message).join("\\n");el.append(out)}catch(e){message(e.message)}});actions.append(events);el.append(actions);$("tasks").append(el)}}
+$("taskForm").addEventListener("submit",async e=>{e.preventDefault();const payload={task_type:$("type").value,title:$("title").value,prompt:$("prompt").value,context:$("context").value};try{message("Creating approval request…");await api("/api/factory/tasks",{method:"POST",body:JSON.stringify(payload)});$("prompt").value="";$("context").value="";$("title").value="";message("Task created. It will not run until you approve it.");await loadTasks()}catch(e){message(e.message)}});
+$("refresh").addEventListener("click",async()=>{try{await Promise.all([loadCaps(),loadTasks()]);message("Updated.")}catch(e){message(e.message)}});
+session();
+</script></body></html>
