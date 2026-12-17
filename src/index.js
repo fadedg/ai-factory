@@ -4,6 +4,7 @@ import { handleVideoEditor } from "./video-editor.js";
 import { createPendingVideoJob, handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 import { collectYoutubeResearch, ensureCreativeTables, handleCreative } from "./creative.js";
+import { handleFactoryTasks } from "./factory-tasks.js";
 
 const SYSTEM_PROMPT = `You are Production Manager, the AI Manager of the user's personal AI Factory.
 
@@ -132,6 +133,9 @@ export default {
 
     const authResponse = await handleOwnerAuth(request, env);
     if (authResponse) return authResponse;
+
+    const factoryTaskResponse = await handleFactoryTasks(request, env);
+    if (factoryTaskResponse) return factoryTaskResponse;
 
     const videoEditorResponse = await handleVideoEditor(request, env);
     if (videoEditorResponse) return videoEditorResponse;
