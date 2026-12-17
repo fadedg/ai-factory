@@ -100,6 +100,7 @@ export async function createPendingVideoJob(db, prompt) {
 export async function handleKaggleJobs(request, env) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/kaggle/jobs") &&
+      !url.pathname.startsWith("/api/kaggle/shorts") &&
       !url.pathname.startsWith("/api/jobs")) return null;
 
   if (!env.DB) return json({ error: "Factory database is unavailable." }, 503);
@@ -174,13 +175,32 @@ export async function handleKaggleJobs(request, env) {
             worker_run_id = ?, updated_at = CURRENT_TIMESTAMP
         WHERE id = (
           SELECT id FROM kaggle_jobs
-          WHERE status = 'approved'
+          WHERE status = 'approved' AND job_type = 'wan_video'
           ORDER BY created_at ASC LIMIT 1
         ) AND status = 'approved'
         RETURNING id, job_type, prompt, parameters, worker_run_id
       `).bind(workerRunId).first();
 
       if (!job) return json({ ok: true, job: null, message: "No approved jobs are waiting." });
+      return json({ ok: true, job: { ...job, parameters: JSON.parse(job.parameters) } });
+    }
+
+    // Dedicated Shorts worker queue. It cannot consume legacy single-clip Wan jobs.
+    if (url.pathname === "/api/kaggle/shorts/next" && request.method === "POST") {
+      if (!authorizedKaggle(request, env)) return json({ error: "Unauthorized." }, 401);
+      const workerRunId = crypto.randomUUID();
+      const job = await env.DB.prepare(`
+        UPDATE kaggle_jobs
+        SET status = 'running', started_at = CURRENT_TIMESTAMP,
+            worker_run_id = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = (
+          SELECT id FROM kaggle_jobs
+          WHERE status = 'approved' AND job_type = 'short_production'
+          ORDER BY created_at ASC LIMIT 1
+        ) AND status = 'approved' AND job_type = 'short_production'
+        RETURNING id, job_type, prompt, parameters, worker_run_id
+      `).bind(workerRunId).first();
+      if (!job) return json({ ok: true, job: null, message: "No approved Shorts production jobs are waiting." });
       return json({ ok: true, job: { ...job, parameters: JSON.parse(job.parameters) } });
     }
 
