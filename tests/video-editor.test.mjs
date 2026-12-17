@@ -105,6 +105,19 @@ test("analysis rejects unsupported media types before calling AI", async () => {
   assert.equal(called, false);
 });
 
+test("analysis rejects invalid clip duration before reading video or calling AI", async () => {
+  const cookie = await ownerCookie();
+  let called = false;
+  const env = mockEnv(async () => { called = true; return {}; });
+  const response = await handleVideoEditor(request("/api/video-editor/analyze", {
+    cookie,
+    headers: { "Content-Type": "video/mp4", "X-Clip-Duration": "61" },
+    body: Buffer.from("clip")
+  }), env);
+  assert.equal(response.status, 413);
+  assert.equal(called, false);
+});
+
 test("analysis rejects clips over the 16 MB model limit", async () => {
   const cookie = await ownerCookie();
   let called = false;
