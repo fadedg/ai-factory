@@ -21,6 +21,15 @@ function extractText(result) {
 
 export async function ensureCreativeTables(db) {
   await db.prepare(`
+    CREATE TABLE IF NOT EXISTS autonomous_runs (
+      id TEXT PRIMARY KEY,
+      status TEXT NOT NULL,
+      summary TEXT,
+      started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
+      completed_at TEXT
+    )
+  `).run();
+  await db.prepare(`
     CREATE TABLE IF NOT EXISTS creative_ideas (
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,
@@ -240,6 +249,7 @@ export async function handleCreative(request, env) {
   }
 
   if (url.pathname === "/api/creative/ideas" && request.method === "GET") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
     try {
       const [ideas, developments, research] = await Promise.all([
         env.DB.prepare("SELECT * FROM creative_ideas ORDER BY created_at DESC LIMIT 60").all(),
