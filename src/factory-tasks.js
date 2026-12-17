@@ -81,6 +81,30 @@ export async function ensureTaskTables(db) {
   await db.prepare("CREATE INDEX IF NOT EXISTS idx_factory_task_events_task_created ON factory_task_events(task_id, created_at)").run();
 }
 
+export async function createPendingFactoryTask(db, taskType, prompt, context = "", title = "") {
+  const config = TASK_TYPES[taskType];
+  if (!config) throw new Error("Unsupported specialist task type.");
+  if (typeof prompt !== "string" || !prompt.trim() || prompt.length > config.maxInput) {
+    throw new Error("Task prompt must contain 1 to 5,000 characters.");
+  }
+  if (typeof context !== "string" || context.length > config.maxInput) {
+    throw new Error("Task context must be text up to 5,000 characters.");
+  }
+  await ensureTaskTables(db);
+  const id = crypto.randomUUID();
+  const input = { prompt: prompt.trim(), context: context.trim() };
+  await db.prepare(
+    "INSERT INTO factory_tasks (id, task_type, department, title, input, status) VALUES (?, ?, ?, ?, ?, 'awaiting_approval')"
+  ).bind(id, taskType, config.department,
+    typeof title === "string" && title.trim() ? title.trim().slice(0, 120) : config.title,
+    JSON.stringify(input)).run();
+  await event(db, id, "awaiting_approval", "Production Manager submitted a specialist task proposal for owner approval.", {
+    task_type: taskType, department: config.department, source: "production_manager_chat"
+  });
+  const row = await db.prepare("SELECT * FROM factory_tasks WHERE id = ?").bind(id).first();
+  return publicTask(row);
+}
+
 async function event(db, taskId, type, message, details = {}) {
   await db.prepare(
     "INSERT INTO factory_task_events (id, task_id, event_type, message, details) VALUES (?, ?, ?, ?, ?)"
@@ -227,14 +251,10 @@ export async function handleFactoryTasks(request, env) {
       if (typeof body.prompt !== "string" || !body.prompt.trim() || body.prompt.length > config.maxInput) return json({ error: "Task prompt must contain 1 to 5,000 characters." }, 400);
       if (body.context !== undefined && (typeof body.context !== "string" || body.context.length > config.maxInput)) return json({ error: "Task context must be text up to 5,000 characters." }, 400);
 
-      const id = crypto.randomUUID();
-      const input = { prompt: body.prompt.trim(), context: (body.context || "").trim() };
-      await env.DB.prepare(
-        "INSERT INTO factory_tasks (id, task_type, department, title, input, status) VALUES (?, ?, ?, ?, ?, 'awaiting_approval')"
-      ).bind(id, body.task_type, config.department, typeof body.title === "string" && body.title.trim() ? body.title.trim().slice(0, 120) : config.title, JSON.stringify(input)).run();
-      await event(env.DB, id, "awaiting_approval", "A new specialist task is waiting for owner approval.", { task_type: body.task_type, department: config.department });
-      const row = await env.DB.prepare("SELECT * FROM factory_tasks WHERE id = ?").bind(id).first();
-      return json({ task: publicTask(row) }, 201);
+      const task = await createPendingFactoryTask(
+        env.DB, body.task_type, body.prompt, body.context || "", body.title || ""
+      );
+      return json({ task }, 201);
     }
 
     const match = url.pathname.match(/^\/api\/factory\/tasks\/([0-9a-f-]{36})(?:\/(approve|cancel|events))?$/i);
