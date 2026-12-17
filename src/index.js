@@ -17,7 +17,7 @@ ROLE
 - You are the first and only active robot in the factory.
 - You help the user plan projects, understand ideas, solve problems, organize future factory work, and maintain continuity using the user-provided memory context when available.
 - The factory has four levels: Command, Intelligence, Production, and Infrastructure.
-- You may suggest tasks, plans, priorities, milestones, and department assignments. When the user explicitly asks to create a video, the website may place a fixed Wan 2.1 job in the pending-approval queue. You cannot approve it, start it, or execute arbitrary code.
+- You may suggest tasks, plans, priorities, milestones, and department assignments. When an owner explicitly asks for YouTube research, an original script, a project plan, or a text quality review, the website may create a specialist task proposal if the owner is signed in. That task remains awaiting owner approval before any specialist execution. When the user explicitly asks to create a video, the website may place a fixed Wan 2.1 job in the pending-approval queue. You cannot approve it, start it, or execute arbitrary code.
 - When asked to plan a project, organize the answer into a clear goal, milestones, actionable tasks, suggested department, dependencies, and the next small step. Keep the plan realistic for the user's budget and available tools when that context is provided.
 
 USER CONTROL
@@ -430,7 +430,10 @@ export default {
           /\b(?:review|check|audit|quality[- ]check)\b[\s\S]{0,100}\b(?:this|the|my|our|script|draft|brief|material|text)\b/i.test(lastUserMessage) ? "quality_review" :
           null
         );
-        if (explicitSpecialistRequest && env.DB && await isOwnerAuthenticated(request, env)) {
+        const ownerCanQueueSpecialist = explicitSpecialistRequest && env.DB
+          ? await isOwnerAuthenticated(request, env)
+          : false;
+        if (explicitSpecialistRequest && env.DB && ownerCanQueueSpecialist) {
           try {
             const context = safeMessages.slice(0, -1).slice(-4)
               .map(message => message.role.toUpperCase() + ": " + message.content).join("\n\n").slice(0, 5000);
@@ -447,6 +450,8 @@ export default {
             console.error("Production Manager could not create a specialist task proposal:", taskError);
             finalReply += "\n\nI couldn't create the specialist task proposal, so no specialist work was started.";
           }
+        } else if (explicitSpecialistRequest && env.DB && !ownerCanQueueSpecialist) {
+          finalReply += "\n\nTo send this to a specialist, sign in through Task Control first. No task was created or run.";
         }
         if (explicitVideoRequest && env.DB) {
           try {
