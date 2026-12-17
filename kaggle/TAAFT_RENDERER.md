@@ -2,7 +2,7 @@
 
 The renderer assembles the owner-approved clips into an MP4, preserves source-clip audio, generates narration from the approved scene script using the free online Edge TTS service, creates an SRT caption file and burns captions into the MP4. Optional background music can be supplied in the factory ZIP; use only music you created or are licensed to use. It does not synthesize sound effects, perform semantic visual review, upload the result, or publish it.
 
-## 1. Prepare the bundle
+A ready-to-run Kaggle notebook is included at `kaggle/taaft_video_editor.ipynb`. Use that notebook as the starting point; it installs the renderer dependencies, locates your attached ZIP, runs the render, and previews the output.\n\n## 1. Prepare the bundle
 
 In the AI Factory Video Studio:
 
