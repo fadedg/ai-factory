@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Render an owner-approved AI Factory edit bundle with video, narration, source audio and captions."""
 from __future__ import annotations
-import argparse, asyncio, json, math, shutil, subprocess, sys, tempfile, zipfile
+import argparse, asyncio, json, math, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path, PurePosixPath
 
 MAX_ARCHIVE_BYTES=300*1024*1024
@@ -153,7 +153,21 @@ def render(package,scenes,music,output,work,ffmpeg,ffprobe,voice,make_voice,burn
     if not details["has_video"] or not details["has_audio"] or details["duration"]<=0: raise RuntimeError("Final quality check failed: output is missing video/audio or has no duration.")
     expected=sum(s["_duration"] for s in scenes)
     if abs(details["duration"]-expected)>max(1.5,expected*0.03): warnings.append(f"Final duration ({details['duration']:.2f}s) differs from planned duration ({expected:.2f}s).")
-    return {"status":"rendered_with_audio","output_file":str(output),"output_bytes":output.stat().st_size,"scene_count":len(scenes),"format":fmt,"resolution":f"{w}x{h}","fps":30,"duration_seconds":round(details["duration"],2),"audio":"source_audio_preserved_and_scene_narration_mixed" if make_voice else "source_audio_preserved_no_generated_narration","background_music":"owner_supplied_track_mixed" if music else "not_supplied","narration_voice":voice if make_voice else None,"captions":{"sidecar_srt":str(captions),"caption_count":caption_count,"burned_in":bool(burn_captions and caption_count)},"quality_control":{"ffprobe_media_stream_check":"passed","duration_check":"passed_with_warning_if_listed"},"warnings":warnings,"limitations":["Dissolve and match-cut transitions are rendered as hard cuts.","Sound-design suggestions are not synthesized into sound effects; source audio is retained.","Automated semantic visual review is not performed. Review the finished MP4 manually."]}
+    qc={"ffprobe_media_stream_check":"passed","duration_check":"passed_with_warning_if_listed"}
+    try:
+        video_log=run([ffmpeg,"-hide_banner","-i",str(output),"-vf","blackdetect=d=1:pix_th=0.10,freezedetect=n=-50dB:d=2","-an","-f","null","-"])
+        audio_log=run([ffmpeg,"-hide_banner","-i",str(output),"-af","silencedetect=n=-50dB:d=2","-vn","-f","null","-"])
+        black=re.findall(r"black_start:([0-9.]+) black_end:([0-9.]+) black_duration:([0-9.]+)",video_log)
+        frozen=re.findall(r"freeze_start:\s*([0-9.]+)\s+freeze_duration:\s*([0-9.]+)",video_log)
+        silence=re.findall(r"silence_start:\s*([0-9.]+)",audio_log)
+        qc.update({"black_segments_over_1s":[{"start":float(x[0]),"duration":float(x[2])} for x in black],"frozen_segments_over_2s":[{"start":float(x[0]),"duration":float(x[1])} for x in frozen],"audio_silence_events":[float(x) for x in silence]})
+        if black: warnings.append("Automated QC detected one or more black frames lasting at least one second; review the MP4.")
+        if frozen: warnings.append("Automated QC detected one or more frozen-picture segments lasting at least two seconds; review the MP4.")
+        if silence: warnings.append("Automated QC detected one or more audio-silence periods lasting at least two seconds; review the MP4.")
+    except Exception as exc:
+        qc["signal_scan"]="unavailable: "+str(exc)[:180]
+        warnings.append("FFmpeg signal-level quality scan could not complete; review the MP4 manually.")
+    return {"status":"rendered_with_audio","output_file":str(output),"output_bytes":output.stat().st_size,"scene_count":len(scenes),"format":fmt,"resolution":f"{w}x{h}","fps":30,"duration_seconds":round(details["duration"],2),"audio":"source_audio_preserved_and_scene_narration_mixed" if make_voice else "source_audio_preserved_no_generated_narration","background_music":"owner_supplied_track_mixed" if music else "not_supplied","narration_voice":voice if make_voice else None,"captions":{"sidecar_srt":str(captions),"caption_count":caption_count,"burned_in":bool(burn_captions and caption_count)},"quality_control":qc,"warnings":warnings,"limitations":["Dissolve and match-cut transitions are rendered as hard cuts.","Sound-design suggestions are not synthesized into sound effects; source audio is retained.","Automated semantic visual review is not performed. Review the finished MP4 manually."]}
 
 def main():
     p=argparse.ArgumentParser(description="Render an owner-approved AI Factory TAAFT ZIP.")
