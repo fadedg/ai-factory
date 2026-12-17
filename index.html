@@ -1004,7 +1004,8 @@ function renderDevelopmentPackage(id,pack,title,status){
  }
  if(status==='approved'){
   card.append(makeText('p','idea-detail','Script approved. Send this complete scene package to Kaggle as a production request. It will remain stopped until you separately approve the production job in Video Jobs.'));
-  card.append(makeWorkspaceButton('Prepare Kaggle production request',async button=>{
+  card.append(makeWorkspaceButton('Prepare Kaggle production request',async event=>{
+   const button=event.currentTarget;
    button.disabled=true;button.textContent='Preparing production job...';
    try{
     const response=await fetch('/api/creative/developments/'+encodeURIComponent(id)+'/production',{method:'POST',credentials:'same-origin'});
