@@ -1,4 +1,5 @@
 import { isOwnerAuthenticated } from "./owner-auth.js";
+import { ensureJobsTable } from "./kaggle-jobs.js";
 
 // Creative workflow: optional YouTube Data API research, original idea generation,
 // short-form Shorts development, and owner-only review decisions. No publishing or
@@ -344,6 +345,7 @@ export async function handleCreative(request, env) {
         typeof pack.narration_script !== "string" || pack.narration_script.length < 30) {
       return json({ error: "This package needs 3–5 scenes and a complete narration script before production." }, 409);
     }
+    await ensureJobsTable(env.DB);
     const id = crypto.randomUUID();
     const parameters = {
       width: 832, height: 480, frames: 17, steps: 20, fps: 8,
