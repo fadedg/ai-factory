@@ -266,7 +266,7 @@ function placeAgent(a,r){a.x=r.x+R/2;a.y=r.y+R/2+16;a.path=[];a.wait=1;a.phase=M
 const ROLES={'Production Manager':['Production Manager','Your connected factory AI. Chat with it to plan projects, organize work, and propose video-generation jobs for your approval.']};
 const ST=['Uploaded','Queued','Processing','Awaiting Review','Approved','Completed'];
 const OKT=['video/mp4','video/quicktime','video/webm'],MAXB=1.5e9;
-const W={open:false,lib:false,agent:null,tab:'Overview',pv:null,pvUrl:'',ren:null,del:null,auth:null,msg:'',chat:[],creativeIdeas:[],creativeBusy:false,development:null};
+const W={open:false,lib:false,agent:null,tab:'Overview',pv:null,pvUrl:'',ren:null,del:null,auth:null,msg:'',chat:[],creativeIdeas:[],creativeBusy:false,development:null,productionAuthenticated:false,productionJobs:[],productionApprovalMessage:''};
 const files=[];let acts=[],db=null;
 try{acts=JSON.parse(localStorage.getItem('ecoActs')||'[]')}catch(e){}
 const q=s=>esc(s).replace(/"/g,'&quot;');
@@ -368,6 +368,7 @@ async function loadCreativeIdeas(){
  try{const response=await fetch('/api/creative/ideas',{credentials:'same-origin',cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not load creative ideas.');W.creativeIdeas=data.ideas||[];W.msg='';}
  catch(error){W.msg=error.message||'Creative ideas could not be loaded.'}
  W.creativeBusy=false;render();
+ await loadProductionApprovals();
 }
 async function generateCreativeIdeas(){
  W.creativeBusy=true;W.msg='Production Manager is generating ideas…';render();
@@ -388,9 +389,65 @@ async function decideCreativeDevelopment(decision){
 }
 async function requestCreativeProduction(){
  const d=W.development;if(!d?.development_id)return;
- try{const response=await fetch('/api/creative/developments/'+encodeURIComponent(d.development_id)+'/production',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not create production request.');W.msg='Pending production request created. Review and approve it in Video Jobs before rendering starts.';}
+ try{const response=await fetch('/api/creative/developments/'+encodeURIComponent(d.development_id)+'/production',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not create production request.');W.msg='Pending production request created. Review it below in Pending Production Approvals. Rendering will not start until you approve it.';await loadProductionApprovals();}
  catch(error){W.msg=error.message||'Could not create production request.'}
  render();
+}
+async function loadProductionApprovals(){
+ try{
+  const session=await fetch('/api/auth/session',{credentials:'same-origin',cache:'no-store'});
+  const sessionData=await session.json().catch(()=>({}));
+  W.productionAuthenticated=!!sessionData.authenticated;
+  if(!W.productionAuthenticated){W.productionJobs=[];W.productionApprovalMessage='';render();return}
+  const response=await fetch('/api/jobs',{credentials:'same-origin',cache:'no-store'});
+  const data=await response.json().catch(()=>({}));
+  if(response.status===401){W.productionAuthenticated=false;W.productionJobs=[];throw new Error('Owner sign-in expired. Please sign in again.')}
+  if(!response.ok)throw new Error(data.error||'Could not load production approvals.');
+  W.productionJobs=data.jobs||[];W.productionApprovalMessage='';
+ }catch(error){W.productionApprovalMessage=error.message||'Could not load production approvals.'}
+ render();
+}
+async function loginProductionOwner(){
+ const input=$('productionOwnerPassword');const password=input?.value||'';
+ if(!password){W.productionApprovalMessage='Enter your owner password.';render();return}
+ try{
+  const response=await fetch('/api/auth/login',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({password})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Owner sign-in failed.');
+  W.productionAuthenticated=true;W.productionApprovalMessage='Signed in.';await loadProductionApprovals();
+ }catch(error){W.productionApprovalMessage=error.message||'Owner sign-in failed.';render()}
+}
+async function decideProductionJob(id,decision){
+ const verb=decision==='approve'?'approve this production job and release it to Kaggle':'reject this production request';
+ if(!confirm('Are you sure you want to '+verb+'?'))return;
+ try{
+  const response=await fetch('/api/jobs/'+encodeURIComponent(id)+'/'+decision,{method:'POST',credentials:'same-origin'});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||'Could not update this production request.');
+  W.productionApprovalMessage=decision==='approve'?'Production approved. Kaggle can claim it when you start the runner.':'Production request rejected.';
+  await loadProductionApprovals();
+ }catch(error){W.productionApprovalMessage=error.message||'Could not update this production request.';render()}
+}
+async function logoutProductionOwner(){
+ try{await fetch('/api/auth/logout',{method:'POST',credentials:'same-origin'})}catch(e){}
+ W.productionAuthenticated=false;W.productionJobs=[];W.productionApprovalMessage='Signed out.';render();
+}
+function productionApprovalPanel(){
+ let out='<div class="card"><strong>Pending Production Approvals</strong><p class="dim">Production requests appear here after you create them. Nothing renders until you explicitly approve a request. Approval only releases the job to Kaggle; the notebook still needs to be started by you.</p>';
+ if(W.productionApprovalMessage)out+='<p class="dim">'+esc(W.productionApprovalMessage)+'</p>';
+ if(!W.productionAuthenticated){
+  out+='<form id="productionOwnerLoginForm" class="row"><input id="productionOwnerPassword" type="password" autocomplete="current-password" placeholder="Owner password" required style="min-width:180px;flex:1"><button class="b" type="submit">Sign in to review jobs</button></form>';
+ }else{
+  out+='<div class="row"><button class="b" data-k="production-jobs-refresh">Refresh approvals</button><button class="b" data-k="production-owner-logout">Sign out</button></div>';
+  const pending=W.productionJobs.filter(job=>job.status==='pending_approval');
+  if(!pending.length)out+='<p class="dim">No pending production approvals.</p>';
+  pending.forEach(job=>{
+   const p=job.parameters||{};
+   const title=p.title||'YouTube Short production request';
+   out+='<div class="card"><strong>'+esc(title)+'</strong><div class="dim">'+esc(job.job_type||'production job')+' · '+((p.scenes||[]).length)+' scenes · '+esc(p.target_duration_seconds||45)+' sec · '+esc(job.created_at||'')+'</div><p>'+esc(job.prompt||'')+'</p><div class="row"><button class="b" data-k="production-job-approve" data-id="'+esc(job.id)+'">Approve production</button><button class="b" data-k="production-job-reject" data-id="'+esc(job.id)+'">Reject</button></div></div>';
+  });
+ }
+ return out+'</div>';
 }
 function creativePackageCard(d){
  const p=d.development||{};let out='<div class="card"><strong>Shorts development package · '+esc(d.idea_title)+'</strong><div class="dim">30–60 second vertical Short · Status: '+esc(d.status)+'</div>';
@@ -436,7 +493,8 @@ if(W.tab==='Media'){h+='<label class="drop" for="fi">Tap to choose videos, or dr
 function openWs(name){W.open=true;W.lib=false;W.agent=name;W.tab='Overview';W.msg='';$('ws').classList.add('on');render()}
 function closeWs(){if(W.pvUrl)URL.revokeObjectURL(W.pvUrl);W.pv=null;W.open=false;$('ws').classList.remove('on');$('ws').innerHTML=''}
 $('lib').onclick=()=>{W.open=true;W.lib=true;W.agent=null;W.tab='Media';W.msg='';$('ws').classList.add('on');render()};
-$('ws').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.tagName==='SELECT')return;if(b.dataset.k==='manager-send'){sendManagerMessage();return}if(b.dataset.k==='open-ideas'){W.tab='Ideas & Proposals';loadCreativeIdeas();return}if(b.dataset.k==='ideas-refresh'){loadCreativeIdeas();return}if(b.dataset.k==='ideas-generate'){generateCreativeIdeas();return}if(b.dataset.k==='idea-develop'){developCreativeIdea(b.dataset.id);return}if(b.dataset.k==='development-approve'){decideCreativeDevelopment('approved');return}if(b.dataset.k==='development-reject'){decideCreativeDevelopment('rejected');return}if(b.dataset.k==='development-changes'){decideCreativeDevelopment('changes_requested');return}if(b.dataset.k==='production-request'){requestCreativeProduction();return}W.msg='';actOn(b.dataset.k,b,fid(b.dataset.id));render()});
+$('ws').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.tagName==='SELECT')return;if(b.dataset.k==='manager-send'){sendManagerMessage();return}if(b.dataset.k==='open-ideas'){W.tab='Ideas & Proposals';loadCreativeIdeas();return}if(b.dataset.k==='ideas-refresh'){loadCreativeIdeas();return}if(b.dataset.k==='ideas-generate'){generateCreativeIdeas();return}if(b.dataset.k==='idea-develop'){developCreativeIdea(b.dataset.id);return}if(b.dataset.k==='development-approve'){decideCreativeDevelopment('approved');return}if(b.dataset.k==='development-reject'){decideCreativeDevelopment('rejected');return}if(b.dataset.k==='development-changes'){decideCreativeDevelopment('changes_requested');return}if(b.dataset.k==='production-request'){requestCreativeProduction();return}if(b.dataset.k==='production-jobs-refresh'){loadProductionApprovals();return}if(b.dataset.k==='production-job-approve'){decideProductionJob(b.dataset.id,'approve');return}if(b.dataset.k==='production-job-reject'){decideProductionJob(b.dataset.id,'reject');return}if(b.dataset.k==='production-owner-logout'){logoutProductionOwner();return}W.msg='';actOn(b.dataset.k,b,fid(b.dataset.id));render()});
+$('ws').addEventListener('submit',e=>{if(e.target.id==='productionOwnerLoginForm'){e.preventDefault();loginProductionOwner()}});
 $('ws').addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const f=fid(s.dataset.id);if(!f)return;
  if(s.dataset.k==='as'){f.agent=s.value||null;addAct('you','assigned '+f.name+' to '+(s.value||'nobody'),s.value||'you')}
  if(s.dataset.k==='sh'&&s.value){f.shared.push(s.value);addAct('you','shared '+f.name+' with '+s.value,s.value)}
