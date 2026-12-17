@@ -124,7 +124,8 @@ if(t.status==="awaiting_approval"){actions.append(button("Approve and run","prim
 const events=button("View activity","",async()=>{try{const d=await api("/api/factory/tasks/"+t.id+"/events",{headers:{}});const out=document.createElement("div");out.className="result";out.textContent=d.events.map(x=>x.created_at+" · "+x.event_type+" · "+x.message).join("\\n");el.append(out)}catch(e){message(e.message)}});actions.append(events);el.append(actions);$("tasks").append(el)}}
 $("taskForm").addEventListener("submit",async e=>{e.preventDefault();const payload={task_type:$("type").value,title:$("title").value,prompt:$("prompt").value,context:$("context").value};try{message("Creating approval request…");await api("/api/factory/tasks",{method:"POST",body:JSON.stringify(payload)});$("prompt").value="";$("context").value="";$("title").value="";message("Task created. It will not run until you approve it.");await loadTasks()}catch(e){message(e.message)}});
 $("refresh").addEventListener("click",async()=>{try{await Promise.all([loadCaps(),loadTasks()]);message("Updated.")}catch(e){message(e.message)}});
-$("openTaaftStudio").addEventListener("click",()=>{$("taskWorkshopView").hidden=true;$("taaftStudioView").hidden=false;window.scrollTo(0,0);loadApprovedProductionPackages();});\n$("refreshApprovedPackages").addEventListener("click",loadApprovedProductionPackages);
+$("openTaaftStudio").addEventListener("click",()=>{$("taskWorkshopView").hidden=true;$("taaftStudioView").hidden=false;window.scrollTo(0,0);loadApprovedProductionPackages();});
+$("refreshApprovedPackages").addEventListener("click",loadApprovedProductionPackages);
 $("backToTaskWorkshop").addEventListener("click",()=>{$("taaftStudioView").hidden=true;$("taskWorkshopView").hidden=false;window.scrollTo(0,0);});
 session();
 </script>
