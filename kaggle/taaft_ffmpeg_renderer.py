@@ -1,232 +1,176 @@
 #!/usr/bin/env python3
-"""Render an owner-approved TAAFT edit bundle in a Kaggle notebook.
-
-Stage 1 deliberately renders picture-only MP4s. It does not synthesize narration,
-mix music, create captions, inspect footage with AI, upload files, or publish.
-"""
+"""Render an owner-approved AI Factory edit bundle with video, narration, source audio and captions."""
 from __future__ import annotations
-
-import argparse
-import json
-import os
-import shutil
-import subprocess
-import sys
-import zipfile
+import argparse, asyncio, json, math, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path, PurePosixPath
 
-MAX_ARCHIVE_BYTES = 300 * 1024 * 1024
-MAX_CLIP_BYTES = 100 * 1024 * 1024
-MAX_ENTRIES = 20
-MAX_SCENES = 12
-FADE_SECONDS = 0.35
-ALLOWED_TRANSITIONS = {"cut", "fade", "dissolve", "match_cut"}
-VIDEO_EXTENSIONS = {".mp4", ".mov", ".webm", ".m4v"}
+MAX_ARCHIVE_BYTES=300*1024*1024
+MAX_CLIP_BYTES=100*1024*1024
+MAX_ENTRIES=24
+MAX_SCENES=12
+VIDEO_EXTENSIONS={".mp4",".mov",".webm",".m4v"}
+AUDIO_EXTENSIONS={".mp3",".m4a",".wav",".aac",".ogg",".flac"}
 
-
-def safe_member_name(name: str) -> str:
-    if not isinstance(name, str) or not name or "\\" in name:
-        raise ValueError("ZIP contains an invalid file path.")
-    path = PurePosixPath(name)
-    if path.is_absolute() or any(part in ("", ".", "..") for part in path.parts):
-        raise ValueError("ZIP contains an unsafe file path.")
-    if path.parts[0] not in {"clips", "edit-package.json", "README.txt"}:
-        raise ValueError("ZIP contains an unexpected file outside the edit bundle.")
+def safe_member_name(name):
+    if not isinstance(name,str) or not name or "\\" in name: raise ValueError("ZIP contains an invalid file path.")
+    path=PurePosixPath(name)
+    if path.is_absolute() or any(p in ("",".","..") for p in path.parts): raise ValueError("ZIP contains an unsafe file path.")
+    if path.parts[0] not in {"clips","audio","edit-package.json","README.txt"}: raise ValueError("ZIP contains an unexpected file.")
     return str(path)
 
-
-def extract_bundle(archive: Path, destination: Path) -> Path:
-    if not archive.is_file():
-        raise FileNotFoundError(f"ZIP file not found: {archive}")
-    if archive.stat().st_size > MAX_ARCHIVE_BYTES:
-        raise ValueError("ZIP exceeds the 300 MB safety limit.")
-    destination.mkdir(parents=True, exist_ok=True)
-    with zipfile.ZipFile(archive) as bundle:
-        infos = bundle.infolist()
-        if len(infos) > MAX_ENTRIES:
-            raise ValueError("ZIP contains too many files.")
-        names = set()
-        total = 0
+def extract_bundle(archive,destination):
+    if not archive.is_file(): raise FileNotFoundError(f"ZIP file not found: {archive}")
+    if archive.stat().st_size>MAX_ARCHIVE_BYTES: raise ValueError("ZIP exceeds the 300 MB safety limit.")
+    destination.mkdir(parents=True,exist_ok=True)
+    with zipfile.ZipFile(archive) as z:
+        infos=z.infolist()
+        if len(infos)>MAX_ENTRIES: raise ValueError("ZIP contains too many files.")
+        names=set(); total=0
         for info in infos:
-            name = safe_member_name(info.filename)
-            if info.is_dir():
-                continue
-            if name in names:
-                raise ValueError("ZIP contains duplicate file names.")
-            names.add(name)
-            total += info.file_size
-            if info.file_size > MAX_CLIP_BYTES or total > MAX_ARCHIVE_BYTES:
-                raise ValueError("ZIP expands beyond the allowed file-size limits.")
-            # Reject Unix symlinks and other non-regular special entries.
-            mode = (info.external_attr >> 16) & 0o170000
-            if mode not in (0, 0o100000):
-                raise ValueError("ZIP contains a non-regular file.")
-        if "edit-package.json" not in names:
-            raise ValueError("ZIP is missing edit-package.json.")
+            name=safe_member_name(info.filename)
+            if info.is_dir(): continue
+            if name in names: raise ValueError("ZIP contains duplicate file names.")
+            names.add(name); total+=info.file_size
+            if info.file_size>MAX_CLIP_BYTES or total>MAX_ARCHIVE_BYTES: raise ValueError("ZIP expands beyond allowed size limits.")
+            mode=(info.external_attr>>16)&0o170000
+            if mode not in (0,0o100000): raise ValueError("ZIP contains a non-regular file.")
+        if "edit-package.json" not in names: raise ValueError("ZIP is missing edit-package.json.")
         for info in infos:
-            if info.is_dir():
-                continue
-            name = safe_member_name(info.filename)
-            target = destination.joinpath(*PurePosixPath(name).parts)
-            target.parent.mkdir(parents=True, exist_ok=True)
-            with bundle.open(info) as source, target.open("wb") as output:
-                shutil.copyfileobj(source, output, length=1024 * 1024)
-    return destination / "edit-package.json"
+            if info.is_dir(): continue
+            target=destination.joinpath(*PurePosixPath(info.filename).parts)
+            target.parent.mkdir(parents=True,exist_ok=True)
+            with z.open(info) as src,target.open("wb") as dst: shutil.copyfileobj(src,dst,1024*1024)
+    return destination/"edit-package.json"
 
+def load_and_validate_plan(plan_path,root):
+    package=json.loads(plan_path.read_text(encoding="utf-8"))
+    if package.get("schema")!="ai-factory-edit-package" or package.get("schema_version")!=1: raise ValueError("Unsupported edit-package format.")
+    if package.get("status")!="owner_approved_edit_proposal_not_rendered": raise ValueError("Package is not owner-approved.")
+    fmt=(package.get("episode") or {}).get("format")
+    if fmt not in ("9:16","16:9"): raise ValueError("Episode format must be 9:16 or 16:9.")
+    scenes=package.get("scenes")
+    if not isinstance(scenes,list) or not 1<=len(scenes)<=MAX_SCENES: raise ValueError("Edit plan must contain 1 to 12 scenes.")
+    checked=[]; seen=set()
+    for i,s in enumerate(scenes,1):
+        if not isinstance(s,dict): raise ValueError(f"Scene {i} is invalid.")
+        cid=s.get("clip_id"); start=s.get("trim_start_seconds"); end=s.get("trim_end_seconds")
+        if not isinstance(cid,str) or not cid or cid in seen: raise ValueError("Scene clip IDs must be unique.")
+        seen.add(cid)
+        if isinstance(start,bool) or isinstance(end,bool) or not isinstance(start,(int,float)) or not isinstance(end,(int,float)) or not math.isfinite(start) or not math.isfinite(end) or start<0 or end<=start or end-start>180: raise ValueError(f"Scene {i} has invalid trim points.")
+        path=safe_member_name(s.get("bundle_path",""))
+        if not path.startswith("clips/"): raise ValueError(f"Scene {i} must reference a bundled clip.")
+        src=root.joinpath(*PurePosixPath(path).parts)
+        if not src.is_file() or src.suffix.lower() not in VIDEO_EXTENSIONS: raise ValueError(f"Scene {i} source clip is missing or unsupported.")
+        checked.append({**s,"_source":src,"_duration":float(end-start)})
+    rendering=package.get("rendering") or {}
+    music_path=rendering.get("background_music_bundle_path")
+    music=None
+    if music_path:
+        music_path=safe_member_name(music_path)
+        if not music_path.startswith("audio/"): raise ValueError("Background music must be inside audio/.")
+        music=root.joinpath(*PurePosixPath(music_path).parts)
+        if not music.is_file() or music.suffix.lower() not in AUDIO_EXTENSIONS: raise ValueError("Background music file is missing or unsupported.")
+    return package,checked,music
 
-def load_and_validate_plan(plan_path: Path, root: Path) -> tuple[dict, list[dict]]:
-    try:
-        package = json.loads(plan_path.read_text(encoding="utf-8"))
-    except (OSError, json.JSONDecodeError) as exc:
-        raise ValueError(f"Could not read edit-package.json: {exc}") from exc
-    if package.get("schema") != "ai-factory-edit-package" or package.get("schema_version") != 1:
-        raise ValueError("Unsupported AI Factory edit-package format.")
-    if package.get("status") != "owner_approved_edit_proposal_not_rendered":
-        raise ValueError("This package is not marked as an owner-approved edit proposal.")
-    episode = package.get("episode") or {}
-    fmt = episode.get("format")
-    if fmt not in ("9:16", "16:9"):
-        raise ValueError("Episode format must be 9:16 or 16:9.")
-    scenes = package.get("scenes")
-    if not isinstance(scenes, list) or not 1 <= len(scenes) <= MAX_SCENES:
-        raise ValueError("The edit plan must contain between 1 and 12 scenes.")
-    validated = []
-    seen_ids = set()
-    for index, scene in enumerate(scenes, 1):
-        if not isinstance(scene, dict):
-            raise ValueError(f"Scene {index} is invalid.")
-        clip_id = scene.get("clip_id")
-        if not isinstance(clip_id, str) or not clip_id or clip_id in seen_ids:
-            raise ValueError("Every scene must reference a unique clip ID.")
-        seen_ids.add(clip_id)
-        start = scene.get("trim_start_seconds")
-        end = scene.get("trim_end_seconds")
-        if not isinstance(start, (int, float)) or not isinstance(end, (int, float)):
-            raise ValueError(f"Scene {index} has invalid trim points.")
-        if start < 0 or end <= start or end - start > 180:
-            raise ValueError(f"Scene {index} has an invalid or overlong trim.")
-        transition = scene.get("transition", "cut")
-        if transition not in ALLOWED_TRANSITIONS:
-            raise ValueError(f"Scene {index} has an unsupported transition: {transition}")
-        bundle_path = safe_member_name(scene.get("bundle_path", ""))
-        if not bundle_path.startswith("clips/"):
-            raise ValueError(f"Scene {index} does not point to a clip in the ZIP.")
-        source = root.joinpath(*PurePosixPath(bundle_path).parts)
-        if not source.is_file() or source.suffix.lower() not in VIDEO_EXTENSIONS:
-            raise ValueError(f"Scene {index} source clip is missing or has an unsupported format.")
-        validated.append({**scene, "_source": source, "_duration": float(end - start)})
-    return package, validated
+def run(cmd):
+    p=subprocess.run(cmd,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+    if p.returncode: raise RuntimeError("Media processing failed:\n"+p.stdout[-5000:])
+    return p.stdout
 
+def probe(path,ffprobe):
+    data=json.loads(run([ffprobe,"-v","error","-show_entries","stream=codec_type,width,height,duration:format=duration","-of","json",str(path)]))
+    streams=data.get("streams",[])
+    return {"has_audio":any(x.get("codec_type")=="audio" for x in streams),"has_video":any(x.get("codec_type")=="video" for x in streams),"duration":float((data.get("format") or {}).get("duration") or 0),"width":next((x.get("width") for x in streams if x.get("codec_type")=="video"),None),"height":next((x.get("height") for x in streams if x.get("codec_type")=="video"),None)}
 
-def ensure_ffmpeg() -> str:
-    binary = shutil.which("ffmpeg")
-    if not binary:
-        raise RuntimeError("FFmpeg was not found. In a Kaggle notebook, run: !apt-get -qq update && !apt-get -qq install -y ffmpeg")
-    return binary
+async def synthesize(text,destination,voice):
+    import edge_tts
+    await edge_tts.Communicate(text,voice).save(str(destination))
 
+def srt_time(seconds):
+    ms=max(0,int(round(seconds*1000))); h,ms=divmod(ms,3600000); m,ms=divmod(ms,60000); s,ms=divmod(ms,1000)
+    return f"{h:02}:{m:02}:{s:02},{ms:03}"
 
-def render(package: dict, scenes: list[dict], output: Path, ffmpeg: str) -> dict:
-    fmt = package["episode"]["format"]
-    width, height = (1080, 1920) if fmt == "9:16" else (1920, 1080)
-    command = [ffmpeg, "-hide_banner", "-y"]
+def make_captions(scenes,path):
+    rows=[]; cursor=0; idx=1
     for scene in scenes:
-        command += ["-ss", str(scene["trim_start_seconds"]), "-t", str(scene["_duration"]), "-i", str(scene["_source"])]
+        text=" ".join(x.strip() for x in (scene.get("narration",""),scene.get("on_screen_text","")) if isinstance(x,str) and x.strip())
+        if text:
+            # Readable, scene-synchronized captions. Narration and title text are included.
+            words=text.split(); chunks=[" ".join(words[i:i+12]) for i in range(0,len(words),12)]
+            for j,chunk in enumerate(chunks):
+                start=cursor+scene["_duration"]*j/len(chunks); end=cursor+scene["_duration"]*(j+1)/len(chunks)
+                rows.append(f"{idx}\n{srt_time(start)} --> {srt_time(end)}\n{chunk}\n"); idx+=1
+        cursor+=scene["_duration"]
+    path.write_text("\n".join(rows),encoding="utf-8")
+    return len(rows)
 
-    filters = []
-    labels = []
-    warnings = []
-    for index, scene in enumerate(scenes):
-        label = f"v{index}"
-        filters.append(
-            f"[{index}:v]setpts=PTS-STARTPTS,"
-            f"scale={width}:{height}:force_original_aspect_ratio=decrease,"
-            f"pad={width}:{height}:(ow-iw)/2:(oh-ih)/2,"
-            f"setsar=1,fps=30,format=yuv420p"
-            f"[base{index}]"
-        )
-        fade_in = index > 0 and scene.get("transition") == "fade"
-        fade_out = index < len(scenes) - 1 and scenes[index + 1].get("transition") == "fade"
-        chain = f"[base{index}]"
-        if fade_in:
-            filters.append(f"{chain}fade=t=in:st=0:d={FADE_SECONDS}[in{index}]")
-            chain = f"[in{index}]"
-        if fade_out:
-            fade_start = max(0, scene["_duration"] - FADE_SECONDS)
-            filters.append(f"{chain}fade=t=out:st={fade_start:.3f}:d={FADE_SECONDS}[out{index}]")
-            chain = f"[out{index}]"
-        filters.append(f"{chain}null[{label}]")
-        labels.append(f"[{label}]")
-        if scene.get("transition") in {"dissolve", "match_cut"}:
-            warnings.append(
-                f"Scene {index + 1}: requested {scene['transition']} was rendered as a hard cut in this first renderer."
-            )
+def render(package,scenes,music,output,work,ffmpeg,ffprobe,voice,make_voice,burn_captions):
+    fmt=package["episode"]["format"]; w,h=(1080,1920) if fmt=="9:16" else (1920,1080)
+    video_parts=[]; audio_parts=[]; warnings=[]
+    for i,scene in enumerate(scenes):
+        v=work/f"video-{i:02}.mp4"; a=work/f"source-audio-{i:02}.wav"
+        src=scene["_source"]; start=scene["trim_start_seconds"]; dur=scene["_duration"]
+        run([ffmpeg,"-hide_banner","-y","-ss",str(start),"-i",str(src),"-t",str(dur),"-vf",f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p","-an","-c:v","libx264","-preset","veryfast","-crf","22",str(v)])
+        if probe(src,ffprobe)["has_audio"]:
+            run([ffmpeg,"-hide_banner","-y","-ss",str(start),"-i",str(src),"-t",str(dur),"-vn","-ac","2","-ar","48000","-c:a","pcm_s16le",str(a)])
+        else:
+            run([ffmpeg,"-hide_banner","-y","-f","lavfi","-i","anullsrc=channel_layout=stereo:sample_rate=48000","-t",str(dur),"-c:a","pcm_s16le",str(a)])
+        narration=scene.get("narration","").strip()
+        if make_voice and narration:
+            voice_file=work/f"voice-{i:02}.mp3"
+            asyncio.run(synthesize(narration,voice_file,voice))
+            mixed=work/f"audio-{i:02}.wav"
+            run([ffmpeg,"-hide_banner","-y","-i",str(a),"-i",str(voice_file),"-filter_complex","[0:a]volume=0.35[orig];[1:a]volume=1.0[voice];[orig][voice]amix=inputs=2:duration=first:dropout_transition=1[a]","-map","[a]","-ar","48000","-ac","2",str(mixed)])
+            a=mixed
+        video_parts.append(v); audio_parts.append(a)
+        if scene.get("transition") in {"dissolve","match_cut"}: warnings.append(f"Scene {i+1}: {scene['transition']} is currently rendered as a hard cut.")
+    vlist=work/"video-list.txt"; vlist.write_text("".join(f"file '{p.as_posix()}'\n" for p in video_parts),encoding="utf-8")
+    alist=work/"audio-list.txt"; alist.write_text("".join(f"file '{p.as_posix()}'\n" for p in audio_parts),encoding="utf-8")
+    vconcat=work/"joined-video.mp4"; aconcat=work/"joined-audio.wav"
+    run([ffmpeg,"-hide_banner","-y","-f","concat","-safe","0","-i",str(vlist),"-c","copy",str(vconcat)])
+    run([ffmpeg,"-hide_banner","-y","-f","concat","-safe","0","-i",str(alist),"-c","copy",str(aconcat)])
+    captions=work/"captions.srt"; caption_count=make_captions(scenes,captions)
+    audio_final=work/"final-audio.wav"
+    if music:
+        # Keep narration and original clip audio intelligible over optional owner-supplied licensed music.
+        run([ffmpeg,"-hide_banner","-y","-i",str(aconcat),"-stream_loop","-1","-i",str(music),"-filter_complex","[0:a]volume=1.0[main];[1:a]volume=0.12[music];[main][music]amix=inputs=2:duration=first:dropout_transition=2[a]","-map","[a]","-ar","48000","-ac","2",str(audio_final)])
+    else: shutil.copy2(aconcat,audio_final)
+    final_video=work/"captioned-video.mp4"
+    if burn_captions and caption_count:
+        # SRT path is generated locally; subtitles filter uses a normalized path.
+        cap=str(captions).replace("\\","/").replace(":","\\:")
+        run([ffmpeg,"-hide_banner","-y","-i",str(vconcat),"-vf",f"subtitles='{cap}':force_style='FontSize=18,Outline=2,Shadow=1,Alignment=2,MarginV=60'","-an","-c:v","libx264","-preset","veryfast","-crf","22",str(final_video)])
+    else: shutil.copy2(vconcat,final_video)
+    run([ffmpeg,"-hide_banner","-y","-i",str(final_video),"-i",str(audio_final),"-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","192k","-shortest","-movflags","+faststart",str(output)])
+    details=probe(output,ffprobe)
+    if not details["has_video"] or not details["has_audio"] or details["duration"]<=0: raise RuntimeError("Final quality check failed: output is missing video/audio or has no duration.")
+    expected=sum(s["_duration"] for s in scenes)
+    if abs(details["duration"]-expected)>max(1.5,expected*0.03): warnings.append(f"Final duration ({details['duration']:.2f}s) differs from planned duration ({expected:.2f}s).")
+    return {"status":"rendered_with_audio","output_file":str(output),"output_bytes":output.stat().st_size,"scene_count":len(scenes),"format":fmt,"resolution":f"{w}x{h}","fps":30,"duration_seconds":round(details["duration"],2),"audio":"source_audio_preserved_and_scene_narration_mixed" if make_voice else "source_audio_preserved_no_generated_narration","background_music":"owner_supplied_track_mixed" if music else "not_supplied","narration_voice":voice if make_voice else None,"captions":{"sidecar_srt":str(captions),"caption_count":caption_count,"burned_in":bool(burn_captions and caption_count)},"quality_control":{"ffprobe_media_stream_check":"passed","duration_check":"passed_with_warning_if_listed"},"warnings":warnings,"limitations":["Dissolve and match-cut transitions are rendered as hard cuts.","Sound-design suggestions are not synthesized into sound effects; source audio is retained.","Automated semantic visual review is not performed. Review the finished MP4 manually."]}
 
-    filters.append("".join(labels) + f"concat=n={len(scenes)}:v=1:a=0[outv]")
-    command += [
-        "-filter_complex", ";".join(filters),
-        "-map", "[outv]", "-an",
-        "-c:v", "libx264", "-preset", "veryfast", "-crf", "22",
-        "-movflags", "+faststart", "-pix_fmt", "yuv420p",
-        "-metadata", "title=" + str((package.get("episode") or {}).get("title", "AI Factory episode"))[:120],
-        str(output)
-    ]
-    print("Rendering approved clips with FFmpeg…")
-    print(f"Output format: {fmt} ({width}x{height}), 30 FPS")
-    completed = subprocess.run(command, text=True, stdout=subprocess.PIPE, stderr=subprocess.STDOUT)
-    if completed.returncode != 0:
-        tail = completed.stdout[-5000:]
-        raise RuntimeError("FFmpeg rendering failed. Last output:\n" + tail)
-    if not output.is_file() or output.stat().st_size == 0:
-        raise RuntimeError("FFmpeg finished without creating a usable MP4.")
-    return {
-        "status": "rendered_picture_only",
-        "output_file": str(output),
-        "output_bytes": output.stat().st_size,
-        "scene_count": len(scenes),
-        "format": fmt,
-        "resolution": f"{width}x{height}",
-        "fps": 30,
-        "audio": "not_rendered",
-        "captions": "not_rendered",
-        "visual_quality_control": "not_performed",
-        "warnings": warnings,
-        "not_yet_implemented": [
-            "original narration generation and recording",
-            "music and sound-effect mixing",
-            "burned-in captions and subtitles",
-            "visual footage analysis and media-based quality control",
-            "publishing or upload"
-        ]
-    }
-
-
-def main() -> int:
-    parser = argparse.ArgumentParser(description="Render an AI Factory TAAFT edit ZIP in Kaggle.")
-    parser.add_argument("zip_file", help="Path to the *-clips-and-edit-plan.zip downloaded from the factory.")
-    parser.add_argument("--output-dir", default="/kaggle/working/ai_factory_render", help="Output and extraction folder.")
-    args = parser.parse_args()
-    work = Path(args.output_dir).resolve()
-    work.mkdir(parents=True, exist_ok=True)
+def main():
+    p=argparse.ArgumentParser(description="Render an owner-approved AI Factory TAAFT ZIP.")
+    p.add_argument("zip_file"); p.add_argument("--output-dir",default="/kaggle/working/ai_factory_render")
+    p.add_argument("--voice",default="en-US-AriaNeural"); p.add_argument("--no-narration",action="store_true")
+    p.add_argument("--no-burn-captions",action="store_true")
+    args=p.parse_args(); work=Path(args.output_dir).resolve(); work.mkdir(parents=True,exist_ok=True)
     try:
-        archive = Path(args.zip_file).expanduser().resolve()
-        plan_path = extract_bundle(archive, work / "bundle")
-        package, scenes = load_and_validate_plan(plan_path, work / "bundle")
-        ffmpeg = ensure_ffmpeg()
-        title = str((package.get("episode") or {}).get("title", "ai-factory-episode"))
-        safe_title = "".join(ch.lower() if ch.isalnum() else "-" for ch in title).strip("-")[:60] or "ai-factory-episode"
-        output = work / f"{safe_title}.mp4"
-        report = render(package, scenes, output, ffmpeg)
-        report_path = work / "render-report.json"
-        report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
-        print("\nRENDER COMPLETE")
-        print(json.dumps(report, indent=2))
-        print(f"\nDownload from Kaggle output: {output}")
-        print(f"Render report: {report_path}")
+        archive=Path(args.zip_file).expanduser().resolve(); plan_path=extract_bundle(archive,work/"bundle")
+        package,scenes,music=load_and_validate_plan(plan_path,work/"bundle")
+        ffmpeg=shutil.which("ffmpeg"); ffprobe=shutil.which("ffprobe")
+        if not ffmpeg or not ffprobe: raise RuntimeError("FFmpeg and FFprobe are required. In Kaggle run: !apt-get -qq update && apt-get -qq install -y ffmpeg")
+        make_voice=not args.no_narration and any(s.get("narration","").strip() for s in scenes)
+        if make_voice:
+            try: import edge_tts  # noqa: F401
+            except ImportError: raise RuntimeError("Free online narration needs edge-tts. Run: !pip -q install edge-tts. For offline rendering use --no-narration.")
+        title=str((package.get("episode") or {}).get("title","ai-factory-episode"))
+        safe="".join(c.lower() if c.isalnum() else "-" for c in title).strip("-")[:60] or "ai-factory-episode"
+        output=work/f"{safe}.mp4"
+        report=render(package,scenes,music,output,work,ffmpeg,ffprobe,args.voice,make_voice,not args.no_burn_captions)
+        report_path=work/"render-report.json"; report_path.write_text(json.dumps(report,indent=2),encoding="utf-8")
+        print("\nRENDER COMPLETE\n"+json.dumps(report,indent=2)); print(f"\nMP4: {output}\nSRT: {work/'captions.srt'}\nReport: {report_path}")
         return 0
     except Exception as exc:
-        print(f"\nRENDER FAILED: {exc}", file=sys.stderr)
-        return 1
+        print(f"\nRENDER FAILED: {exc}",file=sys.stderr); return 1
 
-
-if __name__ == "__main__":
-    raise SystemExit(main())
+if __name__=="__main__": raise SystemExit(main())
