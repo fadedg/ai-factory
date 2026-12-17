@@ -23,12 +23,13 @@ textarea{min-height:100px;resize:vertical}.grid{display:grid;grid-template-colum
 <section id="login" class="panel"><h2>Owner sign-in</h2><p>Sign in to create, approve, and review specialist tasks.</p><form id="loginForm"><label for="password">Owner password</label><input id="password" type="password" autocomplete="current-password" required><button class="primary" type="submit">Sign in</button></form></section>
 <div id="app" hidden>
 <section class="panel"><h2>Connected capabilities</h2><div id="caps" class="grid"></div></section>
-<section class="panel"><h2>Create a specialist task</h2><p>Every task waits for your approval before the connected AI worker runs it. This first version executes text-based AI tasks; it does not run arbitrary code or launch video rendering.</p>
+<section class="panel"><h2>Create a specialist task</h2><p>Every task waits for your approval before the connected AI worker runs it. The Short package specialist creates a complete script and scene-by-scene TAAFT prompts; TAAFT clip generation and final rendering are separate steps.</p>
 <form id="taskForm">
 <label for="type">Specialist task</label><select id="type">
 <option value="youtube_research">Intelligence · YouTube market research (live lookup requires API key)</option>
 <option value="research_brief">Intelligence · Research brief (AI synthesis; no live browsing)</option>
 <option value="script_draft">Production · Original video script</option>
+<option value="short_video_package">Production · Complete YouTube Short package (script + TAAFT scene prompts)</option>
 <option value="project_plan">Command · Project plan</option>
 <option value="quality_review">Infrastructure · Quality review of supplied text</option>
 </select>
@@ -49,7 +50,29 @@ $("logout").addEventListener("click",async()=>{try{await api("/api/auth/logout",
 async function loadCaps(){const data=await api("/api/factory/capabilities",{headers:{}});$("caps").innerHTML="";for(const c of data.capabilities){const el=document.createElement("div");el.className="cap";const title=document.createElement("strong");title.textContent=c.name;const dept=document.createElement("div");dept.className="muted";dept.textContent=c.department;const state=document.createElement("div");state.className="status "+(c.status==="connected"?"":"warn");state.textContent=c.status.replaceAll("_"," ");const note=document.createElement("div");note.className="muted";note.textContent=c.approval;el.append(title,dept,state,note);$("caps").append(el)}}
 function button(label,cls,fn){const b=document.createElement("button");b.textContent=label;b.className=cls||"";b.addEventListener("click",fn);return b}
 async function loadTasks(){const data=await api("/api/factory/tasks",{headers:{}});$("tasks").innerHTML="";if(!data.tasks.length){$("tasks").textContent="No tasks yet.";return}for(const t of data.tasks){const el=document.createElement("article");el.className="task";const head=document.createElement("div");head.className="taskhead";const title=document.createElement("strong");title.textContent=t.title;const status=document.createElement("span");status.className="status "+(t.status==="failed"?"warn":"");status.textContent=t.status.replaceAll("_"," ");head.append(title,status);const meta=document.createElement("div");meta.className="muted";meta.textContent=t.department+" · "+t.task_type+" · "+t.created_at;const prompt=document.createElement("p");prompt.textContent=t.input.prompt;el.append(head,meta,prompt);
-if(t.result){const result=document.createElement("div");result.className="result";result.textContent=t.result;el.append(result)}
+if(t.result){
+const result=document.createElement("div");result.className="result";result.textContent=t.result;el.append(result);
+if(t.task_type==="short_video_package"){
+  let pack=null;
+  try{const raw=t.result.replace(/^```(?:json)?s*/i,"").replace(/s*```$/,"");pack=JSON.parse(raw)}catch{}
+  if(pack&&Array.isArray(pack.scenes)){
+    const studio=document.createElement("section");studio.className="result";
+    const heading=document.createElement("strong");heading.textContent="TAAFT scene handoff · "+(pack.episode_title||t.title);studio.append(heading);
+    const note=document.createElement("p");note.textContent="Copy each scene prompt into TAAFT. Generation remains manual until the provider offers a supported integration. Import the downloaded clips into the existing editing workflow when available.";studio.append(note);
+    const open=document.createElement("a");open.href="https://theresanaiforthat.com/@taaft/video-generator/?ref=header";open.target="_blank";open.rel="noopener noreferrer";open.textContent="Open TAAFT Video Generator ↗";studio.append(open);
+    const copyAll=button("Copy all scene prompts","primary",async()=>{const text=pack.scenes.map((s,i)=>"SCENE "+(s.scene_number||i+1)+" · "+(s.title||"")+"\n"+[s.visual_prompt,s.motion_notes?"Camera and motion: "+s.motion_notes:"",s.sound_design?"Sound direction: "+s.sound_design:""].filter(Boolean).join("\n")).join("\n\n");try{await navigator.clipboard.writeText(text);message("All scene prompts copied.")}catch{message("Clipboard access unavailable. Copy the prompts individually.")}});studio.append(copyAll);
+    for(const scene of pack.scenes){
+      const card=document.createElement("div");card.style.marginTop="12px";card.style.paddingTop="10px";card.style.borderTop="1px solid #334155";
+      const name=document.createElement("strong");name.textContent="Scene "+(scene.scene_number||"")+" · "+(scene.title||"");card.append(name);
+      const narration=document.createElement("p");narration.textContent="Narration: "+(scene.narration||"");card.append(narration);
+      const promptText=[scene.visual_prompt,scene.motion_notes?"Camera and motion: "+scene.motion_notes:"",scene.sound_design?"Sound direction: "+scene.sound_design:""].filter(Boolean).join("\n");
+      const prompt=document.createElement("pre");prompt.style.whiteSpace="pre-wrap";prompt.style.overflowWrap="anywhere";prompt.textContent=promptText;card.append(prompt);
+      card.append(button("Copy this TAAFT prompt","",async()=>{try{await navigator.clipboard.writeText(promptText);message("Scene "+(scene.scene_number||"")+" prompt copied.")}catch{message("Clipboard access unavailable. Select and copy the prompt text.")}}));
+      studio.append(card);
+    }
+    el.append(studio);
+  }
+}
 if(t.error){const error=document.createElement("div");error.className="result";error.textContent="Error: "+t.error;el.append(error)}
 const actions=document.createElement("div");actions.className="actions";
 if(t.status==="awaiting_approval"){actions.append(button("Approve and run","primary",async()=>{try{message("Approving and running task…");await api("/api/factory/tasks/"+t.id+"/approve",{method:"POST",body:"{}"});message("Task approval processed.");await loadTasks()}catch(e){message(e.message)}}),button("Cancel","danger",async()=>{try{await api("/api/factory/tasks/"+t.id+"/cancel",{method:"POST",body:"{}"});await loadTasks()}catch(e){message(e.message)}}))}
