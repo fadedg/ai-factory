@@ -31,6 +31,12 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+          echo "Extracting and checking agent ecosystem script"
+          node -e 'const fs=require("fs"); const html=fs.readFileSync("agent-ecosystem.html","utf8"); const match=html.match(/<script>([\\s\\S]*?)<\\/script>/); if(!match) throw new Error("No ecosystem script found"); fs.writeFileSync("/tmp/agent-ecosystem.mjs",match[1]);'
+          node --check /tmp/agent-ecosystem.mjs
+
+      - name: Test authenticated video analysis routes
+        run: node --experimental-default-type=module --test tests/video-editor.test.mjs
 
       - name: Set up Python
         uses: actions/setup-python@v5
