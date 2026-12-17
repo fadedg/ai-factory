@@ -114,7 +114,7 @@ async function exportApprovedBundle(){
    entries.push({name,bytes:new Uint8Array(await source.blob.arrayBuffer())});
   }
   let musicPath=null;
-  if(musicFile){const ext=((musicFile.name.match(/\\.([a-zA-Z0-9]{1,8})$/)||[])[1]||"mp3").toLowerCase();musicPath="audio/background-music."+ext;entries.push({name:musicPath,bytes:new Uint8Array(await musicFile.arrayBuffer())});}
+  if(musicFile){const ext=(musicFile.name.split(".").pop()||"mp3").toLowerCase();musicPath="audio/background-music."+ext;entries.push({name:musicPath,bytes:new Uint8Array(await musicFile.arrayBuffer())});}
   const payload=buildApprovedPayload(paths,musicPath);
   entries.unshift({name:"edit-package.json",bytes:new TextEncoder().encode(JSON.stringify(payload,null,2))});
   entries.push({name:"README.txt",bytes:new TextEncoder().encode("AI Factory approved edit bundle\n\nThis ZIP contains original imported source clips and edit-package.json.\nIt is not a rendered video. No media was uploaded during export.\nA compatible renderer must use each scene.bundle_path to locate its source clip.\nThe edit plan records owner approval, but does not authorize publishing.\n")});
