@@ -32,7 +32,7 @@ jobs:
             node --check "$file"
           done
           echo "Extracting and checking Task Control script"
-          node -e 'const fs=require("fs"); const html=fs.readFileSync("factory-tasks.html","utf8"); const scripts=[...html.matchAll(/<script>([\s\S]*?)<\/script>/g)]; if(!scripts.length) throw new Error("No Task Control inline script found"); scripts.forEach((match,i)=>fs.writeFileSync("/tmp/task-control-"+i+".mjs",match[1]));'
+          node -e 'const fs=require("fs"); const html=fs.readFileSync("factory-tasks.html","utf8"); const parts=html.split("<script>").slice(1).map(x=>x.split("</script>")[0]); if(!parts.length) throw new Error("No Task Control inline script found"); parts.forEach((script,i)=>fs.writeFileSync("/tmp/task-control-"+i+".mjs",script));'
           for file in /tmp/task-control-*.mjs; do node --check "$file"; done
           echo "Extracting and checking agent ecosystem script"
           node -e 'const fs=require("fs"); const html=fs.readFileSync("agent-ecosystem.html","utf8"); const a=html.indexOf("<script>"), b=html.indexOf("</script>",a); if(a<0||b<a) throw new Error("No ecosystem script found"); fs.writeFileSync("/tmp/agent-ecosystem.mjs",html.slice(a+8,b));'
