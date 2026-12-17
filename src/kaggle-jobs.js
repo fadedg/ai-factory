@@ -40,18 +40,12 @@ export async function ensureJobsTable(db) {
       worker_run_id TEXT,
       result_report_id TEXT,
       output_path TEXT,
-      video_key TEXT,
-      video_size INTEGER,
       result_summary TEXT,
       error TEXT,
       created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP,
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
-  const columns = await db.prepare("PRAGMA table_info(kaggle_jobs)").all();
-  const names = (columns.results || []).map(column => column.name);
-  if (!names.includes("video_key")) await db.prepare("ALTER TABLE kaggle_jobs ADD COLUMN video_key TEXT").run();
-  if (!names.includes("video_size")) await db.prepare("ALTER TABLE kaggle_jobs ADD COLUMN video_size INTEGER").run();
   await db.prepare(
     "CREATE INDEX IF NOT EXISTS idx_kaggle_jobs_status_created ON kaggle_jobs(status, created_at)"
   ).run();
@@ -114,7 +108,7 @@ export async function handleKaggleJobs(request, env) {
     if (url.pathname === "/api/jobs" && request.method === "GET") {
       if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
       const result = await env.DB.prepare(
-        "SELECT id, job_type, prompt, parameters, status, requested_by, approved_at, started_at, completed_at, result_report_id, output_path, video_key, video_size, result_summary, error, created_at FROM kaggle_jobs ORDER BY created_at DESC LIMIT 50"
+        "SELECT id, job_type, prompt, parameters, status, requested_by, approved_at, started_at, completed_at, result_report_id, output_path, result_summary, error, created_at FROM kaggle_jobs ORDER BY created_at DESC LIMIT 50"
       ).all();
       return json({ ok: true, jobs: (result.results || []).map(job => ({
         ...job,
@@ -276,53 +270,6 @@ export async function handleKaggleJobs(request, env) {
       `).bind(workerRunId).first();
       if (!job) return json({ ok: true, job: null, message: "No approved Shorts production jobs are waiting." });
       return json({ ok: true, job: { ...job, parameters: JSON.parse(job.parameters) } });
-    }
-
-    // Owner-only MP4 playback from private R2 storage.
-    const videoViewMatch = url.pathname.match(/^\/api\/jobs\/([0-9a-f-]{36})\/video$/i);
-    if (videoViewMatch && request.method === "GET") {
-      if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
-      if (!env.VIDEO_BUCKET) return json({ error: "Private video storage is not configured yet." }, 503);
-      const job = await env.DB.prepare(
-        "SELECT status, video_key FROM kaggle_jobs WHERE id = ?"
-      ).bind(videoViewMatch[1]).first();
-      if (!job || job.status !== "completed" || !job.video_key) return json({ error: "Video is not available yet." }, 404);
-      const object = await env.VIDEO_BUCKET.get(job.video_key);
-      if (!object) return json({ error: "The generated video could not be found in storage." }, 404);
-      const headers = new Headers();
-      object.writeHttpMetadata(headers);
-      headers.set("Content-Type", "video/mp4");
-      headers.set("Cache-Control", "private, no-store");
-      headers.set("Content-Disposition", 'inline; filename="ai-factory-video.mp4"');
-      if (object.size) headers.set("Content-Length", String(object.size));
-      return new Response(object.body, { headers });
-    }
-
-    // Kaggle uploads the finished MP4 to the private R2 binding using its job token.
-    const videoUploadMatch = url.pathname.match(/^\/api\/kaggle\/jobs\/([0-9a-f-]{36})\/video$/i);
-    if (videoUploadMatch && request.method === "POST") {
-      if (!authorizedKaggle(request, env)) return json({ error: "Unauthorized." }, 401);
-      if (!env.VIDEO_BUCKET) return json({ error: "Private video storage is not configured yet." }, 503);
-      if (request.headers.get("content-type") !== "video/mp4") return json({ error: "Upload must be an MP4 video." }, 415);
-      const workerRunId = request.headers.get("X-Worker-Run-ID") || "";
-      if (!workerRunId || workerRunId.length > 120) return json({ error: "A valid worker run ID is required." }, 400);
-      const job = await env.DB.prepare(
-        "SELECT id FROM kaggle_jobs WHERE id = ? AND status = 'running' AND worker_run_id = ?"
-      ).bind(videoUploadMatch[1], workerRunId).first();
-      if (!job) return json({ error: "Job not found or worker run does not own this job." }, 409);
-      const declaredLength = Number(request.headers.get("content-length") || 0);
-      if (declaredLength > 50 * 1024 * 1024) return json({ error: "MP4 uploads are limited to 50 MB." }, 413);
-      const bytes = await request.arrayBuffer();
-      if (!bytes.byteLength || bytes.byteLength > 50 * 1024 * 1024) return json({ error: "MP4 must be between 1 byte and 50 MB." }, 413);
-      const key = "videos/" + videoUploadMatch[1] + ".mp4";
-      await env.VIDEO_BUCKET.put(key, bytes, {
-        httpMetadata: { contentType: "video/mp4", cacheControl: "private, no-store" },
-        customMetadata: { jobId: videoUploadMatch[1], workerRunId }
-      });
-      await env.DB.prepare(
-        "UPDATE kaggle_jobs SET video_key = ?, video_size = ?, output_path = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'running' AND worker_run_id = ?"
-      ).bind(key, bytes.byteLength, key, videoUploadMatch[1], workerRunId).run();
-      return json({ ok: true, video_key: key, video_size: bytes.byteLength });
     }
 
     // Kaggle worker: report only against a job currently assigned to this worker run.
