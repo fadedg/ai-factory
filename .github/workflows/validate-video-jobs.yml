@@ -28,6 +28,9 @@ jobs:
           echo "Checking inline website JavaScript"
           node --input-type=module --check < <(sed -n '/^<script>$/,/^<\/script>$/p' index.html | sed '1d;$d')
 
+      - name: Test Video Editor Worker routes
+        run: node --experimental-default-type=module --test tests/video-editor.test.mjs
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
