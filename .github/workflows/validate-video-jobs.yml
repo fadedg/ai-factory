@@ -21,7 +21,7 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: |
           set -e
-          for file in src/*.js kaggle-jobs-ui.js; do
+          for file in src/*.js kaggle-jobs-ui.js taaft-manual-ui.js video-editor-agent.js; do
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
@@ -31,6 +31,9 @@ jobs:
             echo "Checking $file"
             node --check "$file"
           done
+          echo "Extracting and checking Task Control script"
+          node -e 'const fs=require("fs"); const html=fs.readFileSync("factory-tasks.html","utf8"); const scripts=[...html.matchAll(/<script>([\\s\\S]*?)<\\/script>/g)]; if(!scripts.length) throw new Error("No Task Control inline script found"); scripts.forEach((match,i)=>fs.writeFileSync("/tmp/task-control-"+i+".mjs",match[1]));'
+          for file in /tmp/task-control-*.mjs; do node --check "$file"; done
           echo "Extracting and checking agent ecosystem script"
           node -e 'const fs=require("fs"); const html=fs.readFileSync("agent-ecosystem.html","utf8"); const a=html.indexOf("<script>"), b=html.indexOf("</script>",a); if(a<0||b<a) throw new Error("No ecosystem script found"); fs.writeFileSync("/tmp/agent-ecosystem.mjs",html.slice(a+8,b));'
           node --check /tmp/agent-ecosystem.mjs
@@ -43,5 +46,10 @@ jobs:
         with:
           python-version: "3.11"
 
-      - name: Check Kaggle runner and Shorts assembler Python syntax
-        run: python -m py_compile kaggle/kaggle_worker.py kaggle/assemble_short.py kaggle/shorts_worker.py
+      - name: Install FFmpeg for renderer integration tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
+      - name: Check Kaggle runners and test TAAFT renderer
+        run: |
+          python -m py_compile kaggle/kaggle_worker.py kaggle/assemble_short.py kaggle/shorts_worker.py kaggle/taaft_ffmpeg_renderer.py kaggle/taaft_worker.py
+          python -m unittest kaggle.test_taaft_ffmpeg_renderer -v
