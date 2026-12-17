@@ -396,6 +396,53 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 }
 @media(prefers-reduced-motion:reduce){.scene .glass:after{animation:none}}
 
+/* DEPARTMENT INTERIORS — distinct silhouettes and animated equipment for each room. */
+.room .scene{z-index:2!important}
+.room .room-copy{max-width:78%;text-shadow:0 2px 4px #06111d}
+.room .room-name{display:inline-block;padding:3px 5px;background:#081827c9;border-left:2px solid #70eaf0;letter-spacing:.045em}
+.room .room-desc{display:inline-block;padding:2px 4px;background:#081827b8}
+.room .special-equipment{position:absolute;z-index:3;right:12%;bottom:14px;width:48px;height:43px;pointer-events:none;filter:drop-shadow(0 4px 3px #020811)}
+.special-equipment:before,.special-equipment:after{content:"";position:absolute}
+.special-equipment .prop-core{position:absolute;inset:7px 4px 3px;border:2px solid #8bb5c5;border-radius:4px;background:linear-gradient(145deg,#285a70,#0b2032);box-shadow:inset 0 0 12px #65eaff22,0 0 10px #65eaff18}
+.special-equipment .prop-screen{position:absolute;left:9px;top:0;width:30px;height:21px;border:2px solid #9bcbd7;border-radius:3px;background:linear-gradient(135deg,#0b2c42,#17617a);box-shadow:inset 0 0 9px #52dce866,0 0 8px #52dce855}
+.special-equipment .prop-screen:after{content:"";position:absolute;left:5px;right:5px;top:6px;height:2px;background:#8ffff4;box-shadow:0 5px #6ab7ff,0 10px #8ffff4;opacity:.85}
+.special-equipment .prop-core:after{content:"";position:absolute;left:7px;right:7px;bottom:5px;height:3px;background:#65e8ed;box-shadow:0 0 7px #65e8ed}
+.room[data-room-kind="manager"] .special-equipment{right:19%;width:56px}
+.room[data-room-kind="manager"] .special-equipment .prop-core{inset:12px 0 0;border-radius:50% 50% 4px 4px;border-color:#a89cff;background:radial-gradient(circle at 50% 20%,#9b8cff,#274c72 55%,#102338)}
+.room[data-room-kind="manager"] .special-equipment .prop-screen{left:13px;top:0;width:30px;height:24px;border-color:#c1b5ff;background:#101a39}
+.room[data-room-kind="operations"] .special-equipment{right:9%;width:60px;height:48px}
+.room[data-room-kind="operations"] .special-equipment .prop-screen{width:49px;height:29px;left:5px}
+.room[data-room-kind="operations"] .special-equipment .prop-core{inset:29px 13px 0}
+.room[data-room-kind="planning"] .special-equipment{right:12%;width:58px;height:48px}
+.room[data-room-kind="planning"] .special-equipment .prop-screen{width:48px;height:27px;transform:perspective(35px) rotateX(-12deg)}
+.room[data-room-kind="research"] .special-equipment{right:10%;width:49px}
+.room[data-room-kind="research"] .special-equipment .prop-core{background:repeating-linear-gradient(180deg,#416b7e 0 5px,#132b40 6px 9px);border-color:#7ba9bd}
+.room[data-room-kind="research"] .special-equipment .prop-screen{display:none}
+.room[data-room-kind="development"] .special-equipment{right:10%;width:54px}
+.room[data-room-kind="development"] .special-equipment .prop-screen{width:39px;height:25px}
+.room[data-room-kind="engineering"] .special-equipment{right:10%;width:55px}
+.room[data-room-kind="engineering"] .special-equipment .prop-core{background:repeating-linear-gradient(90deg,#456a7b 0 6px,#1b3548 7px 12px);border-color:#b1a0ff}
+.room[data-room-kind="video"] .special-equipment{right:12%;width:52px}
+.room[data-room-kind="video"] .special-equipment .prop-core{inset:15px 8px 0;background:#243b53;border-color:#b4a0ff}
+.room[data-room-kind="video"] .special-equipment .prop-screen{left:14px;top:0;width:25px;height:22px;border-radius:50%;border-color:#c3b3ff;background:radial-gradient(circle,#a78bfa 0 20%,#132a42 25% 100%)}
+.room[data-room-kind="animation"] .special-equipment{right:11%;width:56px}
+.room[data-room-kind="animation"] .special-equipment .prop-core{inset:8px 3px 0;border-radius:50%;border-color:#f0b66b;background:radial-gradient(circle at 50% 50%,#f4b85c,#69456b 55%,#172d42)}
+.room[data-room-kind="animation"] .special-equipment .prop-screen{left:17px;top:0;width:22px;height:22px;border-radius:50%;border-color:#ffd49b}
+.room[data-room-kind="quality"] .special-equipment{right:12%;width:52px}
+.room[data-room-kind="quality"] .special-equipment .prop-core{inset:11px 5px 0;border-color:#8ff0c2;background:linear-gradient(90deg,#214e56,#143044)}
+.room[data-room-kind="quality"] .special-equipment .prop-screen{left:12px;top:0;width:28px;height:24px;border-color:#9af2c7}
+.room[data-room-kind="server"] .special-equipment{display:none}
+.room[data-room-kind="data"] .special-equipment{right:12%;width:54px}
+.room[data-room-kind="data"] .special-equipment .prop-core{inset:12px 0 0;border-color:#6dbbff;background:repeating-linear-gradient(90deg,#225273 0 6px,#0d273d 7px 12px)}
+.room[data-room-kind="network"] .special-equipment{right:12%;width:54px}
+.room[data-room-kind="network"] .special-equipment .prop-core{inset:8px 5px 0;border-radius:50%;border-color:#72edf2;background:radial-gradient(circle,#70e8ed 0 3px,#1d5266 4px 8px,#10283c 9px)}
+.room[data-room-kind="network"] .special-equipment .prop-screen{display:none}
+.room .room-light-strip{position:absolute;z-index:1;left:8%;right:8%;top:57%;height:2px;background:linear-gradient(90deg,transparent,#71e7ef88,transparent);box-shadow:0 0 8px #71e7ef33;pointer-events:none}
+.room .art-door{z-index:1}
+.room .art-lamp{animation:roomLampPulse 4s ease-in-out infinite}
+@keyframes roomLampPulse{0%,100%{opacity:.55}50%{opacity:1;box-shadow:0 0 10px #6bf3ff,0 0 22px #6bf3ff}}
+@media(max-width:700px){.room .special-equipment{right:5%;bottom:9px;transform:scale(.72);transform-origin:bottom right}.room .room-copy{max-width:86%}}
+
 </style>
 </head>
 <body>
@@ -1187,17 +1234,29 @@ renderAgentRoster();renderAgentEditor();
 <script src="/mission-control.js"></script>
 
 <script>
-/* Build the visible cutaway architecture for each room using lightweight DOM. */
+/* Build room architecture and department-specific equipment silhouettes. */
 (()=>{
  const rooms=[...document.querySelectorAll('.world .room')];
+ const kinds=['manager','operations','planning','research','development','engineering','video','animation','quality','server','data','network'];
  rooms.forEach((room,index)=>{
-   if(room.querySelector('.room-art'))return;
-   const art=document.createElement('span');art.className='room-art';art.setAttribute('aria-hidden','true');
-   for(const cls of ['art-window','art-door','art-lamp','art-pipe']){
-     const part=document.createElement('span');part.className=cls;art.append(part);
+   if(!room.querySelector('.room-art')){
+     const art=document.createElement('span');art.className='room-art';art.setAttribute('aria-hidden','true');
+     for(const cls of ['art-window','art-door','art-lamp','art-pipe']){
+       const part=document.createElement('span');part.className=cls;art.append(part);
+     }
+     room.prepend(art);
    }
-   room.prepend(art);
    room.dataset.roomIndex=String(index);
+   room.dataset.roomKind=kinds[index]||'general';
+   if(!room.querySelector('.room-light-strip')){
+     const strip=document.createElement('span');strip.className='room-light-strip';strip.setAttribute('aria-hidden','true');room.append(strip);
+   }
+   if(!room.querySelector('.special-equipment')){
+     const prop=document.createElement('span');prop.className='special-equipment';prop.setAttribute('aria-hidden','true');
+     const core=document.createElement('span');core.className='prop-core';
+     const screen=document.createElement('span');screen.className='prop-screen';
+     prop.append(core,screen);room.querySelector('.scene')?.append(prop);
+   }
  });
 })();
 </script>
