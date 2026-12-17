@@ -994,13 +994,26 @@ function renderDevelopmentPackage(id,pack,title,status){
  card.append(makeText('p','idea-detail','Originality check: '+pack.originality_check));
  card.append(makeText('p','idea-detail','YouTube description: '+pack.youtube_description));
  if(status==='awaiting_review'){
-  const note=makeText('p','idea-detail','Review requires owner sign-in in the Video Jobs tab. Your decision will be recorded only; it will not start video generation or publishing.');
+  const note=makeText('p','idea-detail','Sign in through Video Jobs to review this script. Approving the script only authorizes this creative package; Kaggle production still requires a separate approval.');
   card.append(note);
   const actions=document.createElement('div');actions.className='workspace-row';
   [['Approve package','approved'],['Request changes','changes_requested'],['Reject','rejected']].forEach(([label,decision])=>actions.append(makeWorkspaceButton(label,async()=>{
    try{const response=await fetch('/api/creative/developments/'+encodeURIComponent(id)+'/decision',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision})});const data=await response.json();if(!response.ok)throw new Error(data.error||'Owner sign-in is required. Open Video Jobs and sign in, then return here.');await loadCreativeWorkspace();}catch(error){alert(error.message);}
   },decision==='rejected'?'danger':'primary')));
   card.append(actions);
+ }
+ if(status==='approved'){
+  card.append(makeText('p','idea-detail','Script approved. Send this complete scene package to Kaggle as a production request. It will remain stopped until you separately approve the production job in Video Jobs.'));
+  card.append(makeWorkspaceButton('Prepare Kaggle production request',async button=>{
+   button.disabled=true;button.textContent='Preparing production job...';
+   try{
+    const response=await fetch('/api/creative/developments/'+encodeURIComponent(id)+'/production',{method:'POST',credentials:'same-origin'});
+    const data=await response.json();if(!response.ok)throw new Error(data.error||'Could not prepare the production job.');
+    button.textContent='Production request created';
+    alert('Bot 001 prepared the Short for Kaggle. Open Video Jobs and approve the new production request to start generation.');
+    document.querySelector('[data-page="videoJobs"]')?.click();
+   }catch(error){button.disabled=false;button.textContent='Prepare Kaggle production request';alert(error.message);}
+  },'primary'));
  }
 }
 async function loadCreativeWorkspace(){
@@ -1011,7 +1024,7 @@ async function loadCreativeWorkspace(){
   renderCreativeIdeas();renderResearchSources();
   creativeDevelopmentsRoot.innerHTML='';
   for(const item of creativeDevelopments){
-   if(item.status==='awaiting_review'){
+   if(['awaiting_review','approved'].includes(item.status)){
     const detail=await fetch('/api/creative/developments/'+encodeURIComponent(item.id),{credentials:'same-origin',cache:'no-store'});
     if(detail.ok){const d=await detail.json();renderDevelopmentPackage(item.id,d.development,d.idea_title,item.status);}
     else creativeDevelopmentsRoot.append(makeText('article','workspace-card','Episode package saved. Sign in through Video Jobs to view private review details.'));
