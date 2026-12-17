@@ -1,6 +1,6 @@
 # Render a TAAFT edit bundle in Kaggle
 
-This is the first rendering milestone for the AI Factory. It assembles the clips in the owner-approved edit plan into a picture-only MP4. It does **not** generate narration, mix music or sound effects, create captions, visually inspect footage, upload the result, or publish it.
+The renderer assembles the owner-approved clips into an MP4, preserves source-clip audio, generates narration from the approved scene script using the free online Edge TTS service, creates an SRT caption file and burns captions into the MP4. Optional background music can be supplied in the factory ZIP; use only music you created or are licensed to use. It does not synthesize sound effects, perform semantic visual review, upload the result, or publish it.
 
 ## 1. Prepare the bundle
 
@@ -35,7 +35,7 @@ Run this in a notebook cell:
 
 ```bash
 !git clone --depth 1 --branch feature/taaft-manual-handoff https://github.com/fadedg/ai-factory.git /kaggle/working/ai-factory
-!apt-get -qq update && apt-get -qq install -y ffmpeg
+!apt-get -qq update && apt-get -qq install -y ffmpeg\n!pip -q install edge-tts
 ```
 
 ## 4. Render
@@ -51,7 +51,7 @@ The output folder is:
 - MP4: `/kaggle/working/ai_factory_render/`
 - Report: `/kaggle/working/ai_factory_render/render-report.json`
 
-The renderer creates a 30 FPS H.264 MP4 in the approved 9:16 or 16:9 format. It supports hard cuts and fade-to/from-black. Dissolve and match-cut requests are currently rendered as hard cuts and listed as warnings in the report. Source audio is intentionally omitted in this first milestone.
+The renderer creates a 30 FPS H.264 MP4 in the approved 9:16 or 16:9 format. It retains source audio, mixes generated scene narration over it, and optionally mixes your supplied background music at a reduced level. It creates `captions.srt` and burns captions into the MP4 by default. Use `--no-narration` for an offline render without generated voice, or `--no-burn-captions` to keep captions as a sidecar only. Edge TTS requires Kaggle notebook internet access; it is a free online service, not an offline model. Dissolve and match-cut requests are currently rendered as hard cuts and listed as warnings in the report. Sound-design suggestions remain editorial notes and are not synthesized as effects.
 
 ## 5. Download the result
 
@@ -61,7 +61,7 @@ Use Kaggle's notebook output/file panel to download the MP4 from `/kaggle/workin
 
 - The script checks ZIP paths, rejects path traversal and special files, limits archive size, and validates scene IDs and trim points.
 - It only processes the clip paths named in the approved edit package.
-- It does not run commands supplied by the ZIP.
+- It does not run commands supplied by the ZIP. Narration text is treated as text, not executable instructions.\n- FFprobe verifies that the final MP4 has both video and audio streams and checks the rendered duration. This is technical QC, not semantic visual review.
 - The renderer runs only when you manually start the notebook cell; approving an edit plan in the factory does not start rendering.
 - Kaggle sessions are temporary and may stop. Download important outputs before ending the session.
-- This is an early renderer. Test with a small bundle first. No iPhone-to-Kaggle end-to-end test has been completed yet.
+- Test with a small bundle first. Generated voice requires Kaggle internet access and `edge-tts`; source audio and captions can still be rendered with `--no-narration`.
