@@ -100,7 +100,7 @@ async function exportApprovedBundle(){
  const selected=[...new Set(included.map(item=>item.clip_id))].map(id=>clipById.get(id));
  if(selected.some(item=>!item||!(item.blob instanceof Blob)))throw Error("One of the selected source video files is missing. Refresh the local clip library.");
  const totalBytes=selected.reduce((sum,item)=>sum+(item.blob.size||0),0);
- if(totalBytes>150*1024*1024)throw Error("These clips total more than 150 MB. Export the edit instructions separately or select fewer/smaller clips to create a local bundle.");
+ if(totalBytes>60*1024*1024)throw Error("These clips total more than 60 MB. iPhone browsers need extra memory to assemble a ZIP, so export the edit instructions separately or select fewer/smaller clips.");
  bundleButton.disabled=true;bundleButton.textContent="Preparing local ZIP…";message.textContent="Packaging your selected clips and approved edit instructions locally. Keep this page open.";
  try{
   const entries=[],paths=new Map(),usedNames=new Set();
