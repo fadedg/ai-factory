@@ -4,6 +4,7 @@ import { createPendingVideoJob, handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 import { collectYoutubeResearch, ensureCreativeTables, handleCreative } from "./creative.js";
 import { handleObsidianMemory, loadObsidianMemory } from "./obsidian-memory.js";
+import { handleVideoEditor } from "./video-editor.js";
 
 const SYSTEM_PROMPT = `You are Ultron, the AI Manager of the user's personal AI Factory.
 
@@ -139,6 +140,10 @@ export default {
 
     const creativeResponse = await handleCreative(request, env);
     if (creativeResponse) return creativeResponse;
+
+    // Owner-authenticated AI editing proposals; this route never renders or publishes.
+    const videoEditorResponse = await handleVideoEditor(request, env);
+    if (videoEditorResponse) return videoEditorResponse;
 
     // Approval-gated Kaggle generation job queue must run before the broader
     // diagnostic bridge, which also matches the /api/kaggle/ path prefix.
