@@ -265,7 +265,7 @@ function placeAgent(a,r){a.x=r.x+R/2;a.y=r.y+R/2+16;a.path=[];a.wait=1;a.phase=M
 const ROLES={'Production Manager':['Production Manager','Your connected factory AI. Chat with it to plan projects, organize work, and propose video-generation jobs for your approval.']};
 const ST=['Uploaded','Queued','Processing','Awaiting Review','Approved','Completed'];
 const OKT=['video/mp4','video/quicktime','video/webm'],MAXB=1.5e9;
-const W={open:false,lib:false,agent:null,tab:'Overview',pv:null,pvUrl:'',ren:null,del:null,auth:null,msg:'',chat:[]};
+const W={open:false,lib:false,agent:null,tab:'Overview',pv:null,pvUrl:'',ren:null,del:null,auth:null,msg:'',chat:[],creativeIdeas:[],creativeBusy:false,development:null};
 const files=[];let acts=[],db=null;
 try{acts=JSON.parse(localStorage.getItem('ecoActs')||'[]')}catch(e){}
 const q=s=>esc(s).replace(/"/g,'&quot;');
@@ -313,7 +313,7 @@ async function run(f){
 }
 function actOn(k,b,f){
  if(k==='x')return closeWs();
- if(k==='tab'){W.tab=b.dataset.v;return}
+ if(k==='tab'){W.tab=b.dataset.v;if(W.tab==='Ideas')loadCreativeIdeas();return}
  if(k==='pv'){W.pv=f.id;W.pvUrl=URL.createObjectURL(f.blob);return}
  if(k==='pvx'){URL.revokeObjectURL(W.pvUrl);W.pv=null;return}
  if(k==='ren'){W.ren=f.id;return}
@@ -360,15 +360,55 @@ async function sendManagerMessage(){
  }catch(error){W.chat.pop();W.msg=error.message||'The Production Manager could not be reached. Please try again.'}
  render();
 }
+async function loadCreativeIdeas(){
+ if(W.agent!=='Production Manager')return;
+ W.creativeBusy=true;render();
+ try{const response=await fetch('/api/creative/ideas',{credentials:'same-origin',cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not load creative ideas.');W.creativeIdeas=data.ideas||[];W.msg='';}
+ catch(error){W.msg=error.message||'Creative ideas could not be loaded.'}
+ W.creativeBusy=false;render();
+}
+async function generateCreativeIdeas(){
+ W.creativeBusy=true;W.msg='Production Manager is generating ideas…';render();
+ try{const response=await fetch('/api/creative/ideas/generate',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({direction:'Create original What If? stories for the channel. Avoid repeating recent concepts.'})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Idea generation failed.');W.msg='Generated '+(data.ideas||[]).length+' ideas.';await loadCreativeIdeas();}
+ catch(error){W.msg=error.message||'Idea generation failed.';W.creativeBusy=false;render();}
+}
+async function developCreativeIdea(id){
+ W.creativeBusy=true;W.msg='Developing the selected idea…';render();
+ try{const response=await fetch('/api/creative/ideas/'+encodeURIComponent(id)+'/develop',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Idea development failed.');const idea=W.creativeIdeas.find(x=>x.id===id);W.development={development_id:data.development_id,idea_title:idea?.title||'Selected idea',status:data.status,development:data.development};W.msg='Episode package is ready for your review.';}
+ catch(error){W.msg=error.message||'Idea development failed.'}
+ W.creativeBusy=false;render();
+}
+async function decideCreativeDevelopment(decision){
+ const d=W.development;if(!d?.development_id)return;
+ try{const response=await fetch('/api/creative/developments/'+encodeURIComponent(d.development_id)+'/decision',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({decision})});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Review decision failed.');d.status=decision;W.msg='Your review decision was saved. No video has been generated.';}
+ catch(error){W.msg=error.message||'Review decision failed.'}
+ render();
+}
+async function requestCreativeProduction(){
+ const d=W.development;if(!d?.development_id)return;
+ try{const response=await fetch('/api/creative/developments/'+encodeURIComponent(d.development_id)+'/production',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not create production request.');W.msg='Pending production request created. Review and approve it in Video Jobs before rendering starts.';}
+ catch(error){W.msg=error.message||'Could not create production request.'}
+ render();
+}
 function render(){
  if(!W.open)return;const ws=$('ws'),old=ws.querySelector('.wb'),st=old?old.scrollTop:0;
  const a=agents.find(x=>x.name===W.agent),r=ROLES[W.agent]||['Agent',''];
  const vis=W.lib?files:files.filter(f=>f.agent===W.agent||f.shared.includes(W.agent)),jobs=vis.filter(f=>f.job);
- const tabs=W.lib?['Media']:['Overview','Media','Current Work','Results','Activity'];if(!tabs.includes(W.tab))W.tab=tabs[0];
+ const tabs=W.lib?['Media']:['Overview','Media','Current Work','Results','Activity',...(W.agent==='Production Manager'?['Ideas']:[])];if(!tabs.includes(W.tab))W.tab=tabs[0];
  let h='<div class="wh">'+(W.lib?'<div class="av" style="background:#4fd8e8">M</div><div class="grow"><strong>Media library</strong><div class="dim">All media you can access \u00b7 stored only in this browser</div></div>':'<div class="av" style="background:'+a.color+'">'+a.name[0].toUpperCase()+'</div><div class="grow"><strong>'+a.name+'</strong> \u00b7 '+r[0]+'<div class="dim">'+a.state+': '+esc(a.task)+'</div></div>')+'<button class="b" data-k="x">Close</button></div>';
  h+='<div class="tabs">'+tabs.map(t=>'<button data-k="tab" data-v="'+t+'" class="'+(t===W.tab?'on':'')+'">'+t+'</button>').join('')+'</div><div class="wb">';
  if(W.msg)h+='<div class="card">'+esc(W.msg)+'</div>';
  if(W.tab==='Overview')h+='<div class="card">'+r[1]+'</div><div class="card"><strong>Factory status</strong><div class="dim">'+vis.length+' video'+(vis.length===1?'':'s')+' available · '+jobs.filter(f=>f.job.status!=='Completed').length+' media task(s) still open</div></div><div class="card"><strong>Chat with Production Manager</strong><div id="managerChat" aria-live="polite">'+(W.chat.length?W.chat.map(m=>'<div class="card"><strong>'+ (m.role==='user'?'You':'Production Manager') +'</strong><div>'+esc(m.content)+'</div></div>').join(''):'<div class="dim">Your connected factory AI is ready. Ask it to plan work, organize a project, or help with your next video.</div>')+'</div><textarea id="managerInput" rows="3" placeholder="Message the Production Manager…"></textarea><div class="row"><button class="b" data-k="manager-send">Send message</button></div><div class="dim">Connected to the existing factory AI endpoint. Video jobs remain pending until you approve them.</div></div>';
+ if(W.tab==='Ideas'){
+   h+='<div class="card"><strong>Production Manager · Creative ideas</strong><div class="dim">Scheduled ideas appear here. You can also ask the Manager for a fresh batch. Your existing Overview, Media, Current Work, Results, and Activity options remain unchanged.</div><div class="row"><button class="b" data-k="ideas-refresh">Refresh ideas</button><button class="b" data-k="ideas-generate">Generate ideas now</button></div></div>';
+   if(W.creativeBusy)h+='<div class="card">Working…</div>';
+   if(W.development){const d=W.development;h+='<div class="card"><strong>Episode package · '+esc(d.idea_title)+'</strong><div class="dim">Status: '+esc(d.status)+'</div><p><strong>Logline</strong><br>'+esc(d.development?.logline||'')+'</p><p><strong>Audience promise</strong><br>'+esc(d.development?.audience_promise||'')+'</p><p><strong>Narration script</strong><br>'+esc(d.development?.narration_script||'')+'</p><p><strong>Originality check</strong><br>'+esc(d.development?.originality_check||'')+'</p>';
+     if(d.status==='awaiting_review')h+='<div class="row"><button class="b" data-k="development-approve">Approve package</button><button class="b" data-k="development-changes">Request changes</button><button class="b" data-k="development-reject">Reject package</button></div>';
+     if(d.status==='approved')h+='<div class="row"><button class="b" data-k="production-request">Create pending production request</button></div><div class="dim">This creates a pending-approval job only. It does not start rendering or publish anything.</div>';
+     h+='</div>';}
+   if(!W.creativeIdeas.length&&!W.creativeBusy)h+='<div class="card dim">No ideas loaded yet. Tap Refresh ideas. Owner sign-in is required.</div>';
+   h+=W.creativeIdeas.map(i=>'<div class="card"><strong>'+esc(i.title)+'</strong><p>'+esc(i.hook)+'</p><div class="dim">'+esc(i.format)+' · '+esc(i.status)+' · '+esc(i.created_at)+'</div><p>'+esc(i.concept)+'</p><p><strong>Why promising:</strong> '+esc(i.why_promising||'')+'</p><p><strong>Originality:</strong> '+esc(i.originality_angle||'')+'</p><button class="b" data-k="idea-develop" data-id="'+esc(i.id)+'">Develop into episode package</button></div>').join('');
+ }
  if(W.tab==='Media'){h+='<label class="drop" for="fi">Tap to choose videos, or drop them here<br><span class="dim">MP4, MOV, WebM \u00b7 saved in this browser only (local prototype, not cloud storage)</span></label>'+(vis.length?vis.map(card).join(''):'<div class="dim">No media yet. Uploading never sends anything to AI.</div>')}
  if(W.tab==='Current Work')h+=jobs.filter(f=>f.job.status!=='Completed').map(jobRow).join('')||'<div class="dim">No tasks in progress. Use Analyze with AI on a video in Media.</div>';
  if(W.tab==='Results')h+=jobs.filter(f=>f.job.status==='Completed').map(f=>'<div class="card fc"><div class="th">'+(f.thumb?'<img alt="" src="'+f.thumb+'">':'')+'</div><div class="fm"><strong>'+esc(f.name)+'</strong><div class="dim">'+(f.job.analysis?esc(f.job.analysis.description):'No AI analysis result is available.')+' <span class="dim">Model: '+esc(f.job.analysis?.model||'Cloudflare AI')+'</span></div></div></div>').join('')||'<div class="dim">No completed work yet.</div>';
@@ -382,7 +422,7 @@ function render(){
 function openWs(name){W.open=true;W.lib=false;W.agent=name;W.tab='Overview';W.msg='';$('ws').classList.add('on');render()}
 function closeWs(){if(W.pvUrl)URL.revokeObjectURL(W.pvUrl);W.pv=null;W.open=false;$('ws').classList.remove('on');$('ws').innerHTML=''}
 $('lib').onclick=()=>{W.open=true;W.lib=true;W.agent=null;W.tab='Media';W.msg='';$('ws').classList.add('on');render()};
-$('ws').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.tagName==='SELECT')return;if(b.dataset.k==='manager-send'){sendManagerMessage();return}W.msg='';actOn(b.dataset.k,b,fid(b.dataset.id));render()});
+$('ws').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.tagName==='SELECT')return;if(b.dataset.k==='manager-send'){sendManagerMessage();return}if(b.dataset.k==='ideas-refresh'){loadCreativeIdeas();return}if(b.dataset.k==='ideas-generate'){generateCreativeIdeas();return}if(b.dataset.k==='idea-develop'){developCreativeIdea(b.dataset.id);return}if(b.dataset.k==='development-approve'){decideCreativeDevelopment('approved');return}if(b.dataset.k==='development-reject'){decideCreativeDevelopment('rejected');return}if(b.dataset.k==='development-changes'){decideCreativeDevelopment('changes_requested');return}if(b.dataset.k==='production-request'){requestCreativeProduction();return}W.msg='';actOn(b.dataset.k,b,fid(b.dataset.id));render()});
 $('ws').addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const f=fid(s.dataset.id);if(!f)return;
  if(s.dataset.k==='as'){f.agent=s.value||null;addAct('you','assigned '+f.name+' to '+(s.value||'nobody'),s.value||'you')}
  if(s.dataset.k==='sh'&&s.value){f.shared.push(s.value);addAct('you','shared '+f.name+' with '+s.value,s.value)}
