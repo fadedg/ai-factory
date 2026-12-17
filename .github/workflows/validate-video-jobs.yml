@@ -21,7 +21,7 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: |
           set -e
-          for file in src/*.js kaggle-jobs-ui.js factory-world-ui.js taaft-manual-ui.js; do
+          for file in src/*.js kaggle-jobs-ui.js factory-world-ui.js taaft-manual-ui.js production-pipeline-ui.js; do
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
