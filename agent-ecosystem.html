@@ -339,7 +339,7 @@ function card(f){
  (f.shared.length?'<div class="dim">Shared with: '+f.shared.join(', ')+'</div>':'')+'</div></div>'}
 function jobRow(f){const j=f.job,i=ST.indexOf(j.status),bad=j.status==='Failed';
  return '<div class="card"><strong>'+esc(f.name)+'</strong> <span class="dim">('+j.agent+')</span><div class="chips">'+ST.map((s,k)=>'<span class="'+(!bad&&k<=i?'on':bad&&k<=1?'on':'')+'">'+s+'</span>').join('')+(bad?'<span class="bad">Failed</span>':'')+'</div><div class="bar"><i style="width:'+Math.round(j.sec/j.n*100)+'%"></i></div><div class="dim">'+j.sec+' of '+j.n+' analysis request(s) complete. The connected AI endpoint currently supports one clip up to 60 seconds.'+(j.note?' \u00b7 '+j.note:'')+'</div><div class="row">'+
- (j.status==='Awaiting Review'?'<span class="dim">atlas asks: approve these results?</span>'+btn('ap','Approve',f)+btn('rj','Reject',f):'')+(bad?btn('rt','Retry',f):'')+'</div></div>'}
+ (j.status==='Awaiting Review'?'<span class="dim">Production Manager asks: approve these results?</span>'+btn('ap','Approve',f)+btn('rj','Reject',f):'')+(bad?btn('rt','Retry',f):'')+'</div></div>'}
 async function sendManagerMessage(){
  const input=$('managerInput'),message=input?.value.trim();
  if(!message)return;
