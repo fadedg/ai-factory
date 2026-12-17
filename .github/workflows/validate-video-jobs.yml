@@ -36,6 +36,9 @@ jobs:
         with:
           python-version: "3.11"
 
+      - name: Install FFmpeg for media integration tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Check Kaggle runner Python syntax
         run: |
           python -m py_compile kaggle/kaggle_worker.py kaggle/taaft_ffmpeg_renderer.py kaggle/test_taaft_ffmpeg_renderer.py
