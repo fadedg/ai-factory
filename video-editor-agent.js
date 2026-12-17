@@ -74,7 +74,12 @@ function renderTimeline(){
   transition.value=item.transition||"cut";transition.addEventListener("change",()=>{item.transition=transition.value;meta.textContent="Trim "+seconds(item.trim_start_seconds)+"–"+seconds(item.trim_end_seconds)+" · "+item.transition.replace("_"," ");resetApproval();});transitionLabel.append(transition);editors.append(transitionLabel);
   addField("Narration script","narration");
   addField("On-screen text / caption","on_screen_text");
-  addField("Sound-design note (not synthesized yet)","sound_design");
+  addField("Sound-design direction","sound_design");
+  const sfxLabel=document.createElement("label");sfxLabel.className="editor-edit-field";sfxLabel.textContent="Optional sound effect audio (only use audio you own or are licensed to use)";
+  const sfxInput=document.createElement("input");sfxInput.type="file";sfxInput.accept="audio/*";
+  const sfxStatus=document.createElement("small");sfxStatus.textContent=item.soundEffectFileName?"Attached: "+item.soundEffectFileName:"No sound effect attached";
+  sfxInput.addEventListener("change",()=>{const file=sfxInput.files?.[0];if(file){item.soundEffectBlob=file;item.soundEffectFileName=file.name;sfxStatus.textContent="Attached: "+file.name;resetApproval();}});
+  sfxLabel.append(sfxInput,sfxStatus);editors.append(sfxLabel);
   const controls=document.createElement("div");controls.className="editor-order-controls";
   [["Move up",-1],["Move down",1]].forEach(([txt,d])=>{const b=document.createElement("button");b.type="button";b.className="editor-agent-button";b.textContent=txt;b.disabled=i+d<0||i+d>=timeline.length;b.addEventListener("click",()=>{const j=i+d;[timeline[i],timeline[j]]=[timeline[j],timeline[i]];resetApproval();renderTimeline();});controls.append(b);});
   row.append(top,meta,editors,controls);timelineEl.append(row);
@@ -90,7 +95,7 @@ $("#editorTarget").addEventListener("change",markDirty);
 approve.addEventListener("click",()=>{if(!plan||planDirty||!timeline.some(x=>x.include)){message.textContent="Generate a current plan and include at least one scene before approval.";return;}approved=true;approve.disabled=true;exportButton.disabled=false;bundleButton.disabled=false;approve.textContent="Editing plan approved";state.textContent="Owner-approved proposal · not rendered";note.textContent="You approved this edit proposal in the browser. No clip was uploaded, changed, or rendered.";message.textContent="Editing proposal approved locally. Rendering is not connected yet.";});
 const exportButton=$("#editorExportPackage");
 function safeFilePart(value){return String(value||"episode").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"episode";}
-function buildApprovedPayload(bundlePaths=null,musicPath=null){
+function buildApprovedPayload(bundlePaths=null,musicPath=null,sfxPaths=null){
  if(!approved||planDirty||!plan)throw Error("Approve a current editing plan before exporting.");
  const included=timeline.filter(item=>item.include);
  if(!included.length)throw Error("Include at least one scene before exporting.");
@@ -102,6 +107,7 @@ function buildApprovedPayload(bundlePaths=null,musicPath=null){
   const duration=Math.max(0,item.trim_end_seconds-item.trim_start_seconds);
   const scene={order:index+1,clip_id:item.clip_id,source_file_name:source.fileName||source.title||"Imported clip",source_title:item.source_title,source_duration_seconds:item.source_duration_seconds,clip_analysis_summary:descriptions.get(item.clip_id)||"",trim_start_seconds:item.trim_start_seconds,trim_end_seconds:item.trim_end_seconds,planned_duration_seconds:Number(duration.toFixed(2)),timeline_start_seconds:Number(cursor.toFixed(2)),timeline_end_seconds:Number((cursor+duration).toFixed(2)),transition:item.transition,narration:item.narration,sound_design:item.sound_design,on_screen_text:item.on_screen_text,editorial_reason:item.editorial_reason};
   if(bundlePaths)scene.bundle_path=bundlePaths.get(item.clip_id);
+  if(sfxPaths&&sfxPaths.has(item.clip_id))scene.sound_effect_bundle_path=sfxPaths.get(item.clip_id);
   cursor+=duration;return scene;
  });
  return {schema:"ai-factory-edit-package",schema_version:1,created_at:new Date().toISOString(),status:"owner_approved_edit_proposal_not_rendered",episode:{title:plan.episode_title,creative_direction:plan.creative_direction,format:$("#editorFormat").value==="vertical"?"9:16":"16:9",target_duration_seconds:plan.target_duration_seconds,planned_footage_seconds:Number(cursor.toFixed(2))},rendering:{status:"owner_approved_edit_proposal_not_rendered",video_files_included:!!bundlePaths,background_music_bundle_path:musicPath||null,background_music_owner_supplied:!!musicPath,source_files_remain_in_owner_browser:true,visual_footage_analysis:"cloudflare_clef_omni_video_and_audio_analysis",notes:"The Kaggle renderer preserves source audio, can generate narration from the approved scene script, creates SRT captions and can burn captions into the MP4. Optional background music is owner-supplied; use only audio you created or are licensed to use. Rendering is a separate manual step and approval does not publish."},scenes,retention_beats:plan.retention_beats||[],quality_checks:plan.quality_checks||[],monetization_safeguards:plan.monetization_safeguards||[]};
@@ -142,11 +148,11 @@ async function exportApprovedBundle(){
  const selected=[...new Set(included.map(item=>item.clip_id))].map(id=>clipById.get(id));
  if(selected.some(item=>!item||!(item.blob instanceof Blob)))throw Error("One of the selected source video files is missing. Refresh the local clip library.");
  const musicFile=$("#editorBackgroundMusic").files?.[0]||null;
- const totalBytes=selected.reduce((sum,item)=>sum+(item.blob.size||0),0)+(musicFile?.size||0);
+ const totalBytes=selected.reduce((sum,item)=>sum+(item.blob.size||0)+(item.soundEffectBlob?.size||0),0)+(musicFile?.size||0);
  if(totalBytes>60*1024*1024)throw Error("These clips total more than 60 MB. iPhone browsers need extra memory to assemble a ZIP, so export the edit instructions separately or select fewer/smaller clips.");
  bundleButton.disabled=true;bundleButton.textContent="Preparing local ZIP…";message.textContent="Packaging your selected clips and approved edit instructions locally. Keep this page open.";
  try{
-  const entries=[],paths=new Map(),usedNames=new Set();
+  const entries=[],paths=new Map(),sfxPaths=new Map(),usedNames=new Set();
   for(let i=0;i<selected.length;i++){
    const source=selected[i],extension=((source.fileName||"").match(/\.([a-zA-Z0-9]{1,8})$/)||[])[1]||"mp4";
    let base=safeFilePart(source.fileName||source.title||("clip-"+(i+1)));base=base.replace(/\.[^.]+$/,"")||("clip-"+(i+1));
@@ -154,10 +160,15 @@ async function exportApprovedBundle(){
    while(usedNames.has(name))name="clips/"+String(i+1).padStart(2,"0")+"-"+base+"-"+(usedNames.size+1)+"."+extension.toLowerCase();
    usedNames.add(name);paths.set(source.id,name);
    entries.push({name,bytes:new Uint8Array(await source.blob.arrayBuffer())});
+   if(source.soundEffectBlob instanceof Blob){
+    const sfxExt=(source.soundEffectFileName||"effect.mp3").split(".").pop().toLowerCase();
+    const sfxPath="audio/sfx-"+String(i+1).padStart(2,"0")+"."+sfxExt;
+    sfxPaths.set(source.id,sfxPath);entries.push({name:sfxPath,bytes:new Uint8Array(await source.soundEffectBlob.arrayBuffer())});
+   }
   }
   let musicPath=null;
   if(musicFile){const ext=(musicFile.name.split(".").pop()||"mp3").toLowerCase();musicPath="audio/background-music."+ext;entries.push({name:musicPath,bytes:new Uint8Array(await musicFile.arrayBuffer())});}
-  const payload=buildApprovedPayload(paths,musicPath);
+  const payload=buildApprovedPayload(paths,musicPath,sfxPaths);
   entries.unshift({name:"edit-package.json",bytes:new TextEncoder().encode(JSON.stringify(payload,null,2))});
   entries.push({name:"README.txt",bytes:new TextEncoder().encode("AI Factory approved edit bundle\\n\\nThis ZIP contains owner-approved source clips, edit instructions and optional owner-supplied background music.\\nRun the Kaggle FFmpeg renderer to create an MP4 with source audio, optional narration and captions.\\nNo media was uploaded during export. The edit plan records owner approval, but does not authorize publishing.\\n")});
   const blob=await createStoredZip(entries);
