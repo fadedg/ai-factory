@@ -273,7 +273,7 @@
         const heading = document.createElement("div");
         heading.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
         const title = document.createElement("strong");
-        title.textContent = (job.job_type === "short_production" ? "YouTube Short · " : "Wan 2.1 clip · ") + job.id.slice(0, 8);
+        title.textContent = (job.job_type === "taaft_short_production" ? "TAAFT edited Short · " : job.job_type === "short_production" ? "Wan 2.1 YouTube Short · " : "Wan 2.1 clip · ") + job.id.slice(0, 8);
         const badge = document.createElement("span");
         badge.className = "job-status";
         badge.textContent = String(job.status).replaceAll("_", " ").toUpperCase();
@@ -284,9 +284,11 @@
         const meta = document.createElement("p");
         meta.className = "job-meta";
         const p = job.parameters || {};
-        meta.textContent = job.job_type === "short_production"
-          ? "Vertical " + (p.output_width || 720) + "×" + (p.output_height || 1280) + " · " + ((p.scenes || []).length) + " scenes · " + (p.target_duration_seconds || 45) + "s target · Requested " + (job.created_at || "")
-          : (p.width || 832) + "×" + (p.height || 480) + " · " + (p.frames || 9) + " frames · " + (p.fps || 8) + " FPS · " + (p.steps || 20) + " steps · Requested " + (job.created_at || "");
+        meta.textContent = job.job_type === "taaft_short_production"
+          ? "TAAFT manual clips · " + ((p.scenes || []).length) + " scenes · " + (p.target_duration_seconds || 45) + "s target · Kaggle FFmpeg renderer · Requested " + (job.created_at || "")
+          : job.job_type === "short_production"
+            ? "Vertical " + (p.output_width || 720) + "×" + (p.output_height || 1280) + " · " + ((p.scenes || []).length) + " scenes · " + (p.target_duration_seconds || 45) + "s target · Requested " + (job.created_at || "")
+            : (p.width || 832) + "×" + (p.height || 480) + " · " + (p.frames || 9) + " frames · " + (p.fps || 8) + " FPS · " + (p.steps || 20) + " steps · Requested " + (job.created_at || "");
         card.append(heading, prompt, meta);
         if (job.result_summary) {
           const summary = document.createElement("p");
