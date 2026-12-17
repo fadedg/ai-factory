@@ -20,7 +20,7 @@ panel.innerHTML=`<div class="editor-agent-status">AGENT 02 · AI VIDEO EDITOR</d
 <div id="editorTimelineList" class="editor-timeline-list"><div class="editor-agent-empty">Describe your clips, then generate an AI editing plan.</div></div>
 <div id="editorPlanExtras" class="editor-plan-extras"></div>
 <div class="editor-approval-row"><p id="editorApprovalNote">Review the proposed edit. Approval records your decision only; it does not render a video.</p><button class="editor-agent-button primary" id="editorApprovePlan" type="button" disabled>Approve editing plan</button></div>
-<div class="editor-export-row"><button class="editor-agent-button" id="editorExportPackage" type="button" disabled>Export approved edit package (.json)</button><span>One local file with the approved timeline, source clip IDs, trims, narration, captions, transitions, and audio notes. No video is uploaded.</span></div>
+<div class="editor-export-row"><button class="editor-agent-button" id="editorExportPackage" type="button" disabled>Export edit instructions (.json)</button><button class="editor-agent-button" id="editorExportBundle" type="button" disabled>Export clips + edit plan (.zip)</button><span>The ZIP includes your approved edit plan and the selected original clips. It is assembled locally in your browser; nothing is uploaded.</span></div>
 <p id="editorAgentMessage" class="editor-agent-message" role="status" aria-live="polite"></p></section>`;
 const handoff=document.getElementById("taaftManualHandoff");if(handoff)handoff.after(panel);else studio.append(panel);
 const $=s=>panel.querySelector(s),clipEl=$("#editorClipList"),timelineEl=$("#editorTimelineList"),count=$("#editorClipCount"),state=$("#editorPlanState"),timelineCount=$("#editorTimelineCount"),build=$("#editorBuildPlan"),approve=$("#editorApprovePlan"),note=$("#editorApprovalNote"),message=$("#editorAgentMessage");
@@ -29,7 +29,7 @@ function openDb(){return new Promise((resolve,reject)=>{if(!("indexedDB"in windo
 async function readClips(){const db=await openDb();return new Promise((resolve,reject)=>{const tx=db.transaction(STORE,"readonly"),r=tx.objectStore(STORE).getAll();r.onsuccess=()=>resolve((r.result||[]).sort((a,b)=>a.createdAt-b.createdAt));r.onerror=()=>reject(r.error||Error("Could not read clips."));tx.oncomplete=()=>db.close();tx.onerror=()=>{db.close();reject(tx.error||Error("Clip library read failed."));};});}
 function formatBytes(n){return n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n/1048576).toFixed(1)+" MB";}
 function seconds(n){return Number.isFinite(n)?Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0"):"Loading duration…";}
-function resetApproval(){approved=false;exportButton.disabled=true;approve.disabled=!timeline.length||planDirty;approve.textContent="Approve editing plan";if(planDirty){state.textContent="Clip notes changed · regenerate plan";note.textContent="The footage descriptions or episode brief changed. Generate a fresh AI plan before approval.";}else{state.textContent=timeline.length?"AI proposal · awaiting your review":"No AI plan yet";note.textContent="Approval records your decision only. No upload or rendering will start.";}}
+function resetApproval(){approved=false;exportButton.disabled=true;bundleButton.disabled=true;approve.disabled=!timeline.length||planDirty;approve.textContent="Approve editing plan";if(planDirty){state.textContent="Clip notes changed · regenerate plan";note.textContent="The footage descriptions or episode brief changed. Generate a fresh AI plan before approval.";}else{state.textContent=timeline.length?"AI proposal · awaiting your review":"No AI plan yet";note.textContent="Approval records your decision only. No upload or rendering will start.";}}
 function markDirty(){if(!plan)return;planDirty=true;resetApproval();message.textContent="Your story brief or clip descriptions changed. Generate a fresh AI editing plan to use the updated information.";}
 function renderClips(){objectUrls.forEach(URL.revokeObjectURL);objectUrls=[];clipEl.replaceChildren();count.textContent=clips.length+(clips.length===1?" clip available":" clips available");build.disabled=!clips.length;if(!clips.length){const e=document.createElement("div");e.className="editor-agent-empty";e.textContent="No imported clips yet. Generate videos in TAAFT, download them, and import them in the panel above.";clipEl.append(e);return;}
 clips.forEach(c=>{const card=document.createElement("article");card.className="editor-clip-card";const name=document.createElement("strong");name.textContent=c.title||c.fileName||"Untitled clip";const meta=document.createElement("span");meta.textContent=formatBytes(c.size||0)+" · "+new Date(c.createdAt).toLocaleString();const video=document.createElement("video");video.controls=true;video.preload="metadata";video.playsInline=true;const src=URL.createObjectURL(c.blob);objectUrls.push(src);video.src=src;const duration=document.createElement("span");duration.className="editor-clip-duration";duration.textContent=seconds(durations.get(c.id));video.addEventListener("loadedmetadata",()=>{durations.set(c.id,video.duration);duration.textContent="Duration · "+seconds(video.duration);},{once:true});video.addEventListener("error",()=>{duration.textContent="Preview unavailable";},{once:true});
@@ -45,13 +45,13 @@ build.addEventListener("click",generatePlan);
 $("#editorEpisodeBrief").addEventListener("input",markDirty);
 $("#editorFormat").addEventListener("change",markDirty);
 $("#editorTarget").addEventListener("change",markDirty);
-approve.addEventListener("click",()=>{if(!plan||planDirty||!timeline.some(x=>x.include)){message.textContent="Generate a current plan and include at least one scene before approval.";return;}approved=true;approve.disabled=true;exportButton.disabled=false;approve.textContent="Editing plan approved";state.textContent="Owner-approved proposal · not rendered";note.textContent="You approved this edit proposal in the browser. No clip was uploaded, changed, or rendered.";message.textContent="Editing proposal approved locally. Rendering is not connected yet.";});
+approve.addEventListener("click",()=>{if(!plan||planDirty||!timeline.some(x=>x.include)){message.textContent="Generate a current plan and include at least one scene before approval.";return;}approved=true;approve.disabled=true;exportButton.disabled=false;bundleButton.disabled=false;approve.textContent="Editing plan approved";state.textContent="Owner-approved proposal · not rendered";note.textContent="You approved this edit proposal in the browser. No clip was uploaded, changed, or rendered.";message.textContent="Editing proposal approved locally. Rendering is not connected yet.";});
 const exportButton=$("#editorExportPackage");
 function safeFilePart(value){return String(value||"episode").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"episode";}
-function exportApprovedPackage(){
- if(!approved||planDirty||!plan){message.textContent="Approve a current editing plan before exporting it.";return;}
+function buildApprovedPayload(bundlePaths=null){
+ if(!approved||planDirty||!plan)throw Error("Approve a current editing plan before exporting.");
  const included=timeline.filter(item=>item.include);
- if(!included.length){message.textContent="Include at least one scene before exporting.";return;}
+ if(!included.length)throw Error("Include at least one scene before exporting.");
  const clipById=new Map(clips.map(clip=>[clip.id,clip]));
  let cursor=0;
  const scenes=included.map((item,index)=>{
@@ -59,14 +59,70 @@ function exportApprovedPackage(){
   if(!source)throw Error("A source clip is missing from the local library. Refresh the clip list and rebuild the plan.");
   const duration=Math.max(0,item.trim_end_seconds-item.trim_start_seconds);
   const scene={order:index+1,clip_id:item.clip_id,source_file_name:source.fileName||source.title||"Imported clip",source_title:item.source_title,source_duration_seconds:item.source_duration_seconds,trim_start_seconds:item.trim_start_seconds,trim_end_seconds:item.trim_end_seconds,planned_duration_seconds:Number(duration.toFixed(2)),timeline_start_seconds:Number(cursor.toFixed(2)),timeline_end_seconds:Number((cursor+duration).toFixed(2)),transition:item.transition,narration:item.narration,sound_design:item.sound_design,on_screen_text:item.on_screen_text,editorial_reason:item.editorial_reason};
+  if(bundlePaths)scene.bundle_path=bundlePaths.get(item.clip_id);
   cursor+=duration;return scene;
  });
- const payload={schema:"ai-factory-edit-package",schema_version:1,created_at:new Date().toISOString(),status:"owner_approved_edit_proposal_not_rendered",episode:{title:plan.episode_title,creative_direction:plan.creative_direction,format:$("#editorFormat").value==="vertical"?"9:16":"16:9",target_duration_seconds:plan.target_duration_seconds,planned_footage_seconds:Number(cursor.toFixed(2))},rendering:{status:"not_connected",video_files_included:false,source_files_remain_in_owner_browser:true,visual_footage_analysis:"not_performed",notes:"This is an edit decision package only. A future renderer must resolve each clip_id to the matching source file, apply trims/transitions, create original narration, mix licensed audio, add captions, and perform quality checks. No media was uploaded or rendered by this export."},scenes,retention_beats:plan.retention_beats||[],quality_checks:plan.quality_checks||[],monetization_safeguards:plan.monetization_safeguards||[]};
- const blob=new Blob([JSON.stringify(payload,null,2)],{type:"application/json"});
- const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=safeFilePart(plan.episode_title)+"-edit-package.json";a.style.display="none";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),30000);
- message.textContent="Approved edit package exported locally. It contains instructions and clip references, not the video files.";
+ return {schema:"ai-factory-edit-package",schema_version:1,created_at:new Date().toISOString(),status:"owner_approved_edit_proposal_not_rendered",episode:{title:plan.episode_title,creative_direction:plan.creative_direction,format:$("#editorFormat").value==="vertical"?"9:16":"16:9",target_duration_seconds:plan.target_duration_seconds,planned_footage_seconds:Number(cursor.toFixed(2))},rendering:{status:"not_connected",video_files_included:!!bundlePaths,source_files_remain_in_owner_browser:true,visual_footage_analysis:"not_performed",notes:"This package contains approved edit instructions. A future renderer must resolve each bundle_path to its included source clip, apply trims/transitions, create original narration, mix original or properly licensed audio, add captions, and perform quality checks. This export does not upload, render, or publish."},scenes,retention_beats:plan.retention_beats||[],quality_checks:plan.quality_checks||[],monetization_safeguards:plan.monetization_safeguards||[]};
 }
+function downloadBlob(blob,fileName){
+ const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=fileName;a.style.display="none";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
+}
+function exportApprovedPackage(){
+ const payload=buildApprovedPayload();
+ downloadBlob(new Blob([JSON.stringify(payload,null,2)],{type:"application/json"}),safeFilePart(plan.episode_title)+"-edit-package.json");
+ message.textContent="Approved edit instructions exported locally. No video files were uploaded or rendered.";
+}
+function crc32(bytes){
+ let crc=0xffffffff;
+ for(let i=0;i<bytes.length;i++){crc^=bytes[i];for(let bit=0;bit<8;bit++)crc=(crc>>>1)^((crc&1)?0xedb88320:0);}
+ return (crc^0xffffffff)>>>0;
+}
+function zipU16(view,offset,value){view.setUint16(offset,value,true);}
+function zipU32(view,offset,value){view.setUint32(offset,value>>>0,true);}
+async function createStoredZip(entries){
+ const encoder=new TextEncoder(),parts=[],central=[];let offset=0;
+ const now=new Date(),time=((now.getHours()<<11)|(now.getMinutes()<<5)|(Math.floor(now.getSeconds()/2)))>>>0,date=(((now.getFullYear()-1980)<<9)|((now.getMonth()+1)<<5)|now.getDate())>>>0;
+ for(const entry of entries){
+  const name=encoder.encode(entry.name),data=entry.bytes instanceof Uint8Array?entry.bytes:new Uint8Array(entry.bytes);
+  if(name.length>65535||data.length>0xffffffff||offset>0xffffffff)throw Error("The selected clips are too large for this ZIP format.");
+  const crc=crc32(data),local=new Uint8Array(30+name.length),lv=new DataView(local.buffer);
+  zipU32(lv,0,0x04034b50);zipU16(lv,4,20);zipU16(lv,6,0x0800);zipU16(lv,8,0);zipU16(lv,10,time);zipU16(lv,12,date);zipU32(lv,14,crc);zipU32(lv,18,data.length);zipU32(lv,22,data.length);zipU16(lv,26,name.length);zipU16(lv,28,0);local.set(name,30);parts.push(local,data);
+  const record=new Uint8Array(46+name.length),cv=new DataView(record.buffer);
+  zipU32(cv,0,0x02014b50);zipU16(cv,4,20);zipU16(cv,6,20);zipU16(cv,8,0x0800);zipU16(cv,10,0);zipU16(cv,12,time);zipU16(cv,14,date);zipU32(cv,16,crc);zipU32(cv,20,data.length);zipU32(cv,24,data.length);zipU16(cv,28,name.length);zipU16(cv,30,0);zipU16(cv,32,0);zipU16(cv,34,0);zipU16(cv,36,0);zipU32(cv,38,0);zipU32(cv,42,offset);record.set(name,46);central.push(record);offset+=local.length+data.length;
+ }
+ const centralSize=central.reduce((sum,item)=>sum+item.length,0),end=new Uint8Array(22),ev=new DataView(end.buffer);
+ zipU32(ev,0,0x06054b50);zipU16(ev,4,0);zipU16(ev,6,0);zipU16(ev,8,entries.length);zipU16(ev,10,entries.length);zipU32(ev,12,centralSize);zipU32(ev,16,offset);zipU16(ev,20,0);
+ return new Blob([...parts,...central,end],{type:"application/zip"});
+}
+async function exportApprovedBundle(){
+ const included=timeline.filter(item=>item.include),clipById=new Map(clips.map(clip=>[clip.id,clip]));
+ if(!approved||planDirty||!plan||!included.length)throw Error("Approve a current editing plan with at least one included scene first.");
+ const selected=[...new Set(included.map(item=>item.clip_id))].map(id=>clipById.get(id));
+ if(selected.some(item=>!item||!(item.blob instanceof Blob)))throw Error("One of the selected source video files is missing. Refresh the local clip library.");
+ const totalBytes=selected.reduce((sum,item)=>sum+(item.blob.size||0),0);
+ if(totalBytes>150*1024*1024)throw Error("These clips total more than 150 MB. Export the edit instructions separately or select fewer/smaller clips to create a local bundle.");
+ bundleButton.disabled=true;bundleButton.textContent="Preparing local ZIP…";message.textContent="Packaging your selected clips and approved edit instructions locally. Keep this page open.";
+ try{
+  const entries=[],paths=new Map(),usedNames=new Set();
+  for(let i=0;i<selected.length;i++){
+   const source=selected[i],extension=((source.fileName||"").match(/\.([a-zA-Z0-9]{1,8})$/)||[])[1]||"mp4";
+   let base=safeFilePart(source.fileName||source.title||("clip-"+(i+1)));base=base.replace(/\.[^.]+$/,"")||("clip-"+(i+1));
+   let name="clips/"+String(i+1).padStart(2,"0")+"-"+base+"."+extension.toLowerCase();
+   while(usedNames.has(name))name="clips/"+String(i+1).padStart(2,"0")+"-"+base+"-"+(usedNames.size+1)+"."+extension.toLowerCase();
+   usedNames.add(name);paths.set(source.id,name);
+   entries.push({name,bytes:new Uint8Array(await source.blob.arrayBuffer())});
+  }
+  const payload=buildApprovedPayload(paths);
+  entries.unshift({name:"edit-package.json",bytes:new TextEncoder().encode(JSON.stringify(payload,null,2))});
+  entries.push({name:"README.txt",bytes:new TextEncoder().encode("AI Factory approved edit bundle\n\nThis ZIP contains original imported source clips and edit-package.json.\nIt is not a rendered video. No media was uploaded during export.\nA compatible renderer must use each scene.bundle_path to locate its source clip.\nThe edit plan records owner approval, but does not authorize publishing.\n")});
+  const blob=await createStoredZip(entries);
+  downloadBlob(blob,safeFilePart(plan.episode_title)+"-clips-and-edit-plan.zip");
+  message.textContent="Local ZIP created with "+selected.length+" source clip(s) and the approved edit plan. Nothing was uploaded or rendered.";
+ }finally{bundleButton.disabled=!approved||planDirty;bundleButton.textContent="Export clips + edit plan (.zip)";}
+}
+const bundleButton=$("#editorExportBundle");
 exportButton.addEventListener("click",()=>{try{exportApprovedPackage();}catch(error){message.textContent=error.message||"Could not export the edit package.";}});
+bundleButton.addEventListener("click",()=>{exportApprovedBundle().catch(error=>{message.textContent=error.message||"Could not create the local ZIP bundle.";bundleButton.disabled=!approved||planDirty;bundleButton.textContent="Export clips + edit plan (.zip)";});});
 async function refresh(){try{clips=await readClips();renderClips();}catch(error){clipEl.replaceChildren();const e=document.createElement("div");e.className="editor-agent-empty";e.textContent="Cannot access the TAAFT clip library: "+(error.message||"unknown error");clipEl.append(e);count.textContent="Clip library unavailable";build.disabled=true;}}
 refresh();window.addEventListener("focus",refresh);
 })();
