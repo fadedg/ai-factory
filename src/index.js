@@ -1,5 +1,6 @@
 import { handleKaggleBridge } from "./kaggle-bridge.js";
 import { handleOwnerAuth, isOwnerAuthenticated } from "./owner-auth.js";
+import { handleVideoEditor } from "./video-editor.js";
 import { createPendingVideoJob, handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 import { collectYoutubeResearch, ensureCreativeTables, handleCreative } from "./creative.js";
@@ -131,6 +132,9 @@ export default {
 
     const authResponse = await handleOwnerAuth(request, env);
     if (authResponse) return authResponse;
+
+    const videoEditorResponse = await handleVideoEditor(request, env);
+    if (videoEditorResponse) return videoEditorResponse;
 
     const creativeResponse = await handleCreative(request, env);
     if (creativeResponse) return creativeResponse;
