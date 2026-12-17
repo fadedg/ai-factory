@@ -69,7 +69,7 @@ async function loadApprovedProductionPackages(){
  const loading=document.createElement("p");loading.className="muted";loading.textContent="Loading approved packages…";list.append(loading);
  try{
   const data=await api("/api/jobs",{headers:{}});
-  const jobs=(data.jobs||[]).filter(job=>job.job_type==="short_production"&&["approved","running"].includes(job.status));
+  const jobs=(data.jobs||[]).filter(job=>job.job_type==="short_production"&&["approved","running","completed","failed"].includes(job.status));
   list.replaceChildren();
   if(!jobs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No approved Production Manager packages are waiting here yet. Approve a Short production request in Ideas & Proposals, then refresh this section.";list.append(empty);return;}
   for(const job of jobs){
