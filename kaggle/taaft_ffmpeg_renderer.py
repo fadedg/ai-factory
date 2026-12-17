@@ -110,7 +110,10 @@ def render(package,scenes,music,output,work,ffmpeg,ffprobe,voice,make_voice,burn
     for i,scene in enumerate(scenes):
         v=work/f"video-{i:02}.mp4"; a=work/f"source-audio-{i:02}.wav"
         src=scene["_source"]; start=scene["trim_start_seconds"]; dur=scene["_duration"]
-        run([ffmpeg,"-hide_banner","-y","-ss",str(start),"-i",str(src),"-t",str(dur),"-vf",f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p","-an","-c:v","libx264","-preset","veryfast","-crf","22",str(v)])
+        vf=f"scale={w}:{h}:force_original_aspect_ratio=decrease,pad={w}:{h}:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p"
+        if i>0 and scene.get("transition")=="fade": vf+=",fade=t=in:st=0:d=0.35"
+        if i<len(scenes)-1 and scenes[i+1].get("transition")=="fade": vf+=f",fade=t=out:st={max(0,dur-0.35):.3f}:d=0.35"
+        run([ffmpeg,"-hide_banner","-y","-ss",str(start),"-i",str(src),"-t",str(dur),"-vf",vf,"-an","-c:v","libx264","-preset","veryfast","-crf","22",str(v)])
         if probe(src,ffprobe)["has_audio"]:
             run([ffmpeg,"-hide_banner","-y","-ss",str(start),"-i",str(src),"-t",str(dur),"-vn","-ac","2","-ar","48000","-c:a","pcm_s16le",str(a)])
         else:
@@ -120,7 +123,11 @@ def render(package,scenes,music,output,work,ffmpeg,ffprobe,voice,make_voice,burn
             voice_file=work/f"voice-{i:02}.mp3"
             asyncio.run(synthesize(narration,voice_file,voice))
             mixed=work/f"audio-{i:02}.wav"
-            run([ffmpeg,"-hide_banner","-y","-i",str(a),"-i",str(voice_file),"-filter_complex","[0:a]volume=0.35[orig];[1:a]volume=1.0[voice];[orig][voice]amix=inputs=2:duration=first:dropout_transition=1[a]","-map","[a]","-ar","48000","-ac","2",str(mixed)])
+            voice_duration=probe(voice_file,ffprobe)["duration"]
+            speed=min(2.0,max(1.0,voice_duration/max(dur,0.1)))
+            voice_filter=f"atempo={speed:.4f},volume=1.0" if speed>1.02 else "volume=1.0"
+            if voice_duration>dur*2.0: warnings.append(f"Scene {i+1}: narration is longer than the scene and may be cut off after 2x speed-up.")
+            run([ffmpeg,"-hide_banner","-y","-i",str(a),"-i",str(voice_file),"-filter_complex",f"[0:a]volume=0.35[orig];[1:a]{voice_filter}[voice];[orig][voice]amix=inputs=2:duration=first:dropout_transition=1[a]","-map","[a]","-ar","48000","-ac","2",str(mixed)])
             a=mixed
         video_parts.append(v); audio_parts.append(a)
         if scene.get("transition") in {"dissolve","match_cut"}: warnings.append(f"Scene {i+1}: {scene['transition']} is currently rendered as a hard cut.")
