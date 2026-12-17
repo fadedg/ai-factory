@@ -329,6 +329,46 @@ export async function handleCreative(request, env) {
     return json({ ok: true, development: JSON.parse(item.development), status: item.status, idea_id: item.idea_id, idea_title: item.idea_title, created_at: item.created_at });
   }
 
+  const productionMatch = url.pathname.match(/^\/api\/creative\/developments\/([a-f0-9-]+)\/production$/i);
+  if (productionMatch && request.method === "POST") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+    if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+    const development = await env.DB.prepare(
+      "SELECT d.id, d.status, d.development, i.title AS idea_title FROM idea_developments d JOIN creative_ideas i ON i.id = d.idea_id WHERE d.id = ?"
+    ).bind(productionMatch[1]).first();
+    if (!development) return json({ error: "Episode package not found." }, 404);
+    if (development.status !== "approved") return json({ error: "Approve the episode package before requesting production." }, 409);
+    let pack;
+    try { pack = JSON.parse(development.development); } catch { return json({ error: "The saved episode package is invalid." }, 500); }
+    if (!Array.isArray(pack.scenes) || pack.scenes.length < 3 || pack.scenes.length > 5 ||
+        typeof pack.narration_script !== "string" || pack.narration_script.length < 30) {
+      return json({ error: "This package needs 3–5 scenes and a complete narration script before production." }, 409);
+    }
+    const id = crypto.randomUUID();
+    const parameters = {
+      width: 832, height: 480, frames: 17, steps: 20, fps: 8,
+      output_width: 720, output_height: 1280,
+      target_duration_seconds: Math.max(30, Math.min(60, Number(pack.target_duration_seconds) || 45)),
+      title: String((pack.title_options || [development.idea_title])[0] || development.idea_title).slice(0, 160),
+      description: String(pack.youtube_description || "").slice(0, 3000),
+      narration_script: pack.narration_script.slice(0, 18000),
+      scenes: pack.scenes.slice(0, 5).map((scene, index) => ({
+        scene_number: index + 1,
+        duration_seconds: Math.max(3, Math.min(20, Number(scene.duration_seconds) || 8)),
+        visual_prompt: String(scene.visual_prompt || "").slice(0, 1800),
+        motion_notes: String(scene.motion_notes || "").slice(0, 800),
+        narration_excerpt: String(scene.narration_excerpt || "").slice(0, 1000)
+      }))
+    };
+    await env.DB.prepare(
+      "INSERT INTO kaggle_jobs (id, job_type, prompt, parameters, status, requested_by) VALUES (?, 'short_production', ?, ?, 'pending_approval', 'bot001')"
+    ).bind(id, pack.narration_script.slice(0, 1200), JSON.stringify(parameters)).run();
+    await env.DB.prepare(
+      "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, 'short_production', ?, ?)"
+    ).bind(crypto.randomUUID(), "Bot 001 prepared a complete multi-scene Short production job for owner approval.", JSON.stringify({ job_id: id, development_id: development.id, scene_count: parameters.scenes.length, status: "pending_approval" })).run();
+    return json({ ok: true, job_id: id, status: "pending_approval", scene_count: parameters.scenes.length, note: "Production request created. Approve it in Video Jobs to release it to Kaggle." }, 201);
+  }
+
   const decisionMatch = url.pathname.match(/^\/api\/creative\/developments\/([a-f0-9-]+)\/decision$/i);
   if (decisionMatch && request.method === "POST") {
     if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
