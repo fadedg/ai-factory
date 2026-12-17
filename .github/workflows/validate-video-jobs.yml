@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main, feature/obsidian-memory-world-ui]
   push:
-    branches: [feature/kaggle-approved-job-queue]
+    branches: [feature/kaggle-approved-job-queue, feature/taaft-manual-handoff]
 
 jobs:
   syntax:
