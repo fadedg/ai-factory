@@ -1,9 +1,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { webcrypto } from "node:crypto";
 import { handleVideoEditor } from "../src/video-editor.js";
 
-globalThis.crypto = webcrypto;
 
 const SECRET = "test-only-session-secret-that-is-at-least-32-characters";
 
