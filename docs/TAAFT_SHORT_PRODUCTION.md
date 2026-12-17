@@ -10,10 +10,10 @@ This workflow keeps TAAFT generation owner-operated while automating planning, e
 4. Download each generated clip to your device.
 5. Open TAAFT Studio from Task Control. Import the downloaded clips. The clip library is local to that browser/device.
 6. Ask the Video Editor Agent to analyze the footage and prepare an edit proposal. Review and approve the timeline.
-7. Export clips + edit plan (.zip). This is a local download and does not upload the footage.
-8. Upload that ZIP as a private Kaggle Dataset and attach it as an Input to kaggle/taaft_video_production.ipynb.
-9. In TAAFT Studio, after approving the editing proposal, choose “Submit approved edit to Video Jobs”. This creates a separate `taaft_short_production` render job; it does not upload the ZIP.
-10. Export the clips + edit plan ZIP from TAAFT Studio, upload it as a private Kaggle Dataset, and attach it to the notebook. Open Video Jobs and separately approve the render job. Then run the Kaggle notebook. The worker claims only an approved TAAFT job, renders the attached bundle, performs FFmpeg media checks, and reports the result.
+7. After approving the editing proposal, choose “Submit approved edit to Video Jobs”. This creates a separate `taaft_short_production` render job; it does not upload the ZIP.
+8. Export clips + edit plan (.zip) from TAAFT Studio. This is a local download and does not upload the footage.
+9. Upload that ZIP as a private Kaggle Dataset and attach it as an Input to `kaggle/taaft_video_production.ipynb`.
+10. Open Video Jobs and separately approve the render job. Then run the Kaggle notebook. The worker claims only an approved TAAFT job, renders the attached bundle, performs FFmpeg media checks, and reports the result.
 11. If the Cloudflare R2 VIDEO_BUCKET binding is configured, the MP4 is uploaded to private storage and appears in the existing Video Jobs player at /api/jobs/:id/video. No new finished-video dashboard is introduced.
 12. If private storage is not configured, the MP4 remains in Kaggle and the existing Video Jobs card reports the Kaggle output path.
 
@@ -44,4 +44,4 @@ An optional Resend MP4-attachment fallback is implemented in the Kaggle worker, 
 - Local TAAFT clip storage is browser-local until exported.
 - The Worker upload route currently accepts MP4 files up to 50 MB.
 - A Kaggle session must be started by the owner; Kaggle is not an always-on worker.
-- This workflow is implemented on the feature branch. It must be merged and deployed before the live site uses it.
+- This workflow is merged into `main`. The Worker still needs a production deployment and the required Cloudflare resources and Kaggle secrets must be configured before end-to-end rendering works.
