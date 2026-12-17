@@ -346,8 +346,13 @@ export async function handleCreative(request, env) {
       return json({ error: "This package needs 3–5 scenes and a complete narration script before production." }, 409);
     }
     await ensureJobsTable(env.DB);
+    const existingJob = await env.DB.prepare(
+      "SELECT id, status FROM kaggle_jobs WHERE job_type = 'short_production' AND json_extract(parameters, '$.development_id') = ? AND status IN ('pending_approval', 'approved', 'running', 'completed') LIMIT 1"
+    ).bind(development.id).first();
+    if (existingJob) return json({ ok: true, job_id: existingJob.id, status: existingJob.status, note: "A production job already exists for this episode package. Open Video Jobs to review it." });
     const id = crypto.randomUUID();
     const parameters = {
+      development_id: development.id,
       width: 832, height: 480, frames: 17, steps: 20, fps: 8,
       output_width: 720, output_height: 1280,
       target_duration_seconds: Math.max(30, Math.min(60, Number(pack.target_duration_seconds) || 45)),
