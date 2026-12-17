@@ -1,6 +1,6 @@
 # Render a TAAFT edit bundle in Kaggle
 
-The renderer assembles the owner-approved clips into an MP4, preserves source-clip audio, generates narration from the approved scene script using the free online Edge TTS service, creates an SRT caption file and burns captions into the MP4. Optional background music can be supplied in the factory ZIP; use only music you created or are licensed to use. It does not synthesize sound effects, perform semantic visual review, upload the result, or publish it.
+The renderer assembles the owner-approved clips into an MP4, preserves source-clip audio, generates narration from the approved scene script using the free online Edge TTS service, creates an SRT caption file and burns captions into the MP4. Optional background music and per-scene sound effects can be supplied in the factory ZIP; use only audio you created or are licensed to use. It does not synthesize sound effects, perform semantic visual review, upload the result, or publish it.
 
 A ready-to-run Kaggle notebook is included at `kaggle/taaft_video_editor.ipynb`. Use that notebook as the starting point; it installs the renderer dependencies, locates your attached ZIP, runs the render, and previews the output.\n\n## 1. Prepare the bundle
 
@@ -52,7 +52,7 @@ The output folder is:
 - MP4: `/kaggle/working/ai_factory_render/`
 - Report: `/kaggle/working/ai_factory_render/render-report.json`
 
-The renderer creates a 30 FPS H.264 MP4 in the approved 9:16 or 16:9 format. It retains source audio, mixes generated scene narration over it, and optionally mixes your supplied background music at a reduced level. It creates `captions.srt` and burns captions into the MP4 by default. Use `--no-narration` for an offline render without generated voice, or `--no-burn-captions` to keep captions as a sidecar only. Edge TTS requires Kaggle notebook internet access; it is a free online service, not an offline model. The narration text is sent to that external TTS service to synthesize speech. Dissolve and match-cut requests are currently rendered as hard cuts and listed as warnings in the report. Sound-design suggestions remain editorial notes and are not synthesized as effects.
+The renderer creates a 30 FPS H.264 MP4 in the approved 9:16 or 16:9 format. It retains source audio, mixes generated scene narration over it, optionally mixes your supplied per-scene sound effects, and mixes background music at a reduced level. It creates `captions.srt` and burns captions into the MP4 by default. Use `--no-narration` for an offline render without generated voice, or `--no-burn-captions` to keep captions as a sidecar only. Edge TTS requires Kaggle notebook internet access; it is a free online service, not an offline model. The narration text is sent to that external TTS service to synthesize speech. Dissolve and match-cut requests are currently rendered as hard cuts and listed as warnings in the report. Sound-design suggestions remain editorial notes and are not synthesized as effects.
 
 ## 5. Download the result
 
