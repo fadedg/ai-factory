@@ -479,6 +479,7 @@ function render(){
  if(W.development)h+=creativePackageCard(W.development);
  if(!W.creativeIdeas.length&&!W.creativeBusy)h+='<div class="card dim">No ideas loaded yet. Tap Refresh ideas. Owner sign-in is required.</div>';
  h+=W.creativeIdeas.map(i=>'<div class="card"><strong>'+esc(i.title)+'</strong><p>'+esc(i.hook)+'</p><div class="dim">'+esc(i.format)+' · '+esc(i.status)+' · '+esc(i.created_at)+'</div><p>'+esc(i.concept)+'</p><p><strong>Why promising:</strong> '+esc(i.why_promising||'')+'</p><p><strong>Originality:</strong> '+esc(i.originality_angle||'')+'</p><button class="b" data-k="idea-develop" data-id="'+esc(i.id)+'">Develop into Shorts package</button></div>').join('');
+h+=productionApprovalPanel();
 }
 if(W.tab==='Media'){h+='<label class="drop" for="fi">Tap to choose videos, or drop them here<br><span class="dim">MP4, MOV, WebM \u00b7 saved in this browser only (local prototype, not cloud storage)</span></label>'+(vis.length?vis.map(card).join(''):'<div class="dim">No media yet. Uploading never sends anything to AI.</div>')}
  if(W.tab==='Current Work')h+=jobs.filter(f=>f.job.status!=='Completed').map(jobRow).join('')||'<div class="dim">No tasks in progress. Use Analyze with AI on a video in Media.</div>';
