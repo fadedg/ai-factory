@@ -292,6 +292,35 @@ input:focus,textarea:focus,select:focus{outline:none;border-color:#60efff!import
 @media(max-width:650px){header{height:60px!important;padding:0 12px!important}.brand{font-size:11px!important;letter-spacing:.14em!important}nav{background:#060d1bf5!important}.room{border-radius:6px!important}.world:before{inset:3px}}
 @media(prefers-reduced-motion:no-preference){.mark{animation:coreGlow 4s ease-in-out infinite alternate}.status:before{animation:corePulse 2s ease-in-out infinite}@keyframes coreGlow{to{box-shadow:0 0 18px #59f4ffbb,0 0 45px #428dff66,inset 0 0 22px #59f4ff44}}@keyframes corePulse{50%{box-shadow:0 0 16px #7bffd0,0 0 25px #7bffd088}}}
 
+
+/* GAME-PREVIEW ROUTING: one truthful connected agent, room-bounded and user-directed. */
+.factory-agent{
+  animation:none!important;
+  width:76px!important;min-height:66px!important;
+  left:0;top:0;transform:translate(-50%,-50%);
+  transition:left 1.15s cubic-bezier(.2,.8,.2,1),top 1.15s cubic-bezier(.2,.8,.2,1),filter .25s;
+  z-index:8;
+}
+.factory-agent .bot{transform:scale(.68)!important;transform-origin:bottom center}
+.factory-agent .agent-bubble{max-width:112px;font-size:7px;letter-spacing:.04em}
+.factory-agent-name{font-size:6px;white-space:nowrap}
+.factory-agent.is-moving .bot{animation:agent-bob .34s steps(2,end) infinite!important}
+.factory-agent.is-moving .agent-bubble{border-color:#a58bff;color:#e8e1ff}
+.room.is-agent-home{outline:1px solid #6cf2ff;outline-offset:2px;box-shadow:0 0 0 1px #6cf2ff55,0 0 25px #3ddfff35,inset 0 0 24px #4ceaff16!important}
+.room.is-agent-home .light{background:#a58bff;box-shadow:0 0 12px #a58bff}
+.route-action{display:inline-flex;align-items:center;gap:8px;margin-top:12px;padding:10px 13px;border:1px solid #58dceb;border-radius:9px;background:linear-gradient(120deg,#104d68,#253b70);color:#eaffff;font:inherit;font-size:10px;font-weight:800;letter-spacing:.06em;cursor:pointer;box-shadow:0 0 18px #35cfff22}
+.route-action:disabled{opacity:.65;cursor:wait}
+.route-status{margin-top:8px!important;color:#8deaf0!important;font-size:9px!important;letter-spacing:.08em}
+.route-hint{margin-top:7px!important;color:#829bb5!important;font-size:9px!important}
+@media(max-width:700px){
+ .factory-agent{width:68px!important;min-height:58px!important}
+ .factory-agent .bot{transform:scale(.55)!important}
+ .factory-agent .agent-bubble{max-width:82px;font-size:6px;padding:3px 4px}
+ .factory-agent-name{font-size:5px}
+ .route-action{font-size:9px;padding:9px 10px}
+}
+@media(prefers-reduced-motion:reduce){.factory-agent{transition:none!important}.factory-agent.is-moving .bot{animation:none!important}}
+
 </style>
 </head>
 <body>
@@ -1005,6 +1034,80 @@ document.getElementById('resetAgentAppearance')?.addEventListener('click',()=>{a
 renderAgentRoster();renderAgentEditor();
 
 </script>
+
+<script>
+/* Room-to-room preview routing. This moves only the verified Bot 001 sprite.
+   It is a visual preview control, not a claim that an unconnected department is working. */
+(()=>{
+ const world=document.querySelector('.world');
+ const actor=document.getElementById('factoryBot001');
+ const bubble=document.getElementById('factoryAgentBubble');
+ const detail=document.getElementById('detail');
+ const rooms=Array.from(document.querySelectorAll('.world .room'));
+ if(!world||!actor||!detail||!rooms.length)return;
+ let stationedRoom=rooms.find(room=>room.dataset.title==='Manager Headquarters')||rooms[0];
+ let moveToken=0;
+ function placeActor(room,instant=false){
+   const scene=room.querySelector('.scene')||room;
+   const wr=world.getBoundingClientRect(),sr=scene.getBoundingClientRect();
+   const x=sr.left-wr.left+sr.width*.5;
+   const y=sr.top-wr.top+sr.height*.57;
+   if(instant)actor.style.transition='none';
+   actor.style.left=x+'px';actor.style.top=y+'px';
+   actor.style.transform='translate(-50%,-50%)';
+   if(instant){actor.getBoundingClientRect();actor.style.removeProperty('transition');}
+   rooms.forEach(item=>item.classList.toggle('is-agent-home',item===room));
+   stationedRoom=room;
+ }
+ function routeTo(room){
+   if(!room||room===stationedRoom)return;
+   const token=++moveToken;
+   actor.classList.add('is-moving');
+   bubble.textContent='TRAVELLING TO '+room.dataset.title.toUpperCase();
+   placeActor(room);
+   const finish=()=>{
+     if(token!==moveToken)return;
+     actor.classList.remove('is-moving');
+     bubble.textContent='STATIONED · PREVIEW MODE';
+   };
+   actor.addEventListener('transitionend',function onEnd(event){
+     if(event.propertyName!=='left')return;
+     actor.removeEventListener('transitionend',onEnd);
+     finish();
+   });
+   window.setTimeout(finish,1350);
+ }
+ function addRouteControl(room){
+   const old=detail.querySelector('.route-action');
+   if(old)old.remove();
+   const status=document.createElement('p');
+   status.className='route-status';
+   status.textContent=room===stationedRoom?'BOT 001 IS STATIONED HERE':'BOT 001 IS CURRENTLY IN '+(stationedRoom.dataset.title||'ANOTHER ROOM').toUpperCase();
+   const hint=document.createElement('p');
+   hint.className='route-hint';
+   hint.textContent='Choose a room, then send Bot 001 here. The bot stays in that room until you assign another destination.';
+   const button=document.createElement('button');
+   button.type='button';button.className='route-action';
+   button.textContent=room===stationedRoom?'BOT 001 IS ALREADY HERE':'↗ SEND BOT 001 TO THIS ROOM';
+   button.disabled=room===stationedRoom;
+   button.addEventListener('click',()=>{
+     routeTo(room);
+     status.textContent='ROUTING BOT 001 TO '+room.dataset.title.toUpperCase()+'…';
+     button.textContent='ROUTING…';button.disabled=true;
+     window.setTimeout(()=>{
+       status.textContent='BOT 001 STATIONED IN '+room.dataset.title.toUpperCase()+' · PREVIEW MODE';
+       button.textContent='BOT 001 IS STATIONED HERE';button.disabled=true;
+     },1200);
+   });
+   detail.append(status,button,hint);
+ }
+ rooms.forEach(room=>room.addEventListener('click',()=>addRouteControl(room)));
+ placeActor(stationedRoom,true);
+ bubble.textContent='STATIONED · PREVIEW MODE';
+ window.addEventListener('resize',()=>placeActor(stationedRoom,true),{passive:true});
+})();
+</script>
+
 <script src="/kaggle-jobs-ui.js"></script>
 <script src="/mission-control.js"></script>
 </body></html>
