@@ -1,6 +1,6 @@
 # AI Factory — Bot 001 creative and video workflow
 
-This branch is a review build. It is not live until the owner reviews and merges the pull request and deploys it. Do not test preview endpoints against the production D1 database.
+The `main` branch contains the current reviewable implementation. A GitHub commit does not by itself confirm that Cloudflare has deployed it; verify the Worker deployment before assuming new routes or UI changes are live. Do not test preview endpoints against the production D1 database.
 
 ## What this branch adds
 
