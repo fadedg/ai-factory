@@ -54,7 +54,7 @@ if(t.result){
 const result=document.createElement("div");result.className="result";result.textContent=t.result;el.append(result);
 if(t.task_type==="short_video_package"){
   let pack=null;
-  try{const raw=t.result.replace(/^```(?:json)?s*/i,"").replace(/s*```$/,"");pack=JSON.parse(raw)}catch{}
+  try{const raw=t.result.replace(/^```(?:json)?\s*/i,"").replace(/\s*```$/,"");pack=JSON.parse(raw)}catch{}
   if(pack&&Array.isArray(pack.scenes)){
     const studio=document.createElement("section");studio.className="result";
     const heading=document.createElement("strong");heading.textContent="TAAFT scene handoff · "+(pack.episode_title||t.title);studio.append(heading);
