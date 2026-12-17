@@ -101,6 +101,8 @@ export async function handleKaggleJobs(request, env) {
   const url = new URL(request.url);
   if (!url.pathname.startsWith("/api/kaggle/jobs") &&
       !url.pathname.startsWith("/api/kaggle/shorts") &&
+      !url.pathname.startsWith("/api/kaggle/taaft") &&
+      !url.pathname.startsWith("/api/taaft/jobs") &&
       !url.pathname.startsWith("/api/jobs")) return null;
 
   if (!env.DB) return json({ error: "Factory database is unavailable." }, 503);
@@ -118,6 +120,59 @@ export async function handleKaggleJobs(request, env) {
         ...job,
         parameters: JSON.parse(job.parameters)
       })) });
+    }
+
+    // Queue a TAAFT-based edit job after the owner has reviewed the AI scene package.
+    if (url.pathname === "/api/taaft/jobs/request" && request.method === "POST") {
+      if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+      if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+      if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Send a JSON request." }, 415);
+      let body;
+      try { body = await request.json(); } catch { return json({ error: "Invalid JSON request." }, 400); }
+      const pack = body?.package;
+      if (!pack || typeof pack !== "object" || Array.isArray(pack)) return json({ error: "A Short production package is required." }, 400);
+      const title = typeof pack.episode_title === "string" ? pack.episode_title.trim().slice(0, 120) : "";
+      const narration = typeof pack.narration_full === "string" ? pack.narration_full.trim() : "";
+      const scenes = pack.scenes;
+      if (!title || narration.length < 30 || narration.length > 12000 || !Array.isArray(scenes) || scenes.length < 3 || scenes.length > 12) {
+        return json({ error: "The package needs a title, narration, and 3 to 12 scenes." }, 400);
+      }
+      const cleanScenes = [];
+      for (const [index, scene] of scenes.entries()) {
+        if (!scene || typeof scene !== "object" ||
+            typeof scene.visual_prompt !== "string" || !scene.visual_prompt.trim() || scene.visual_prompt.length > 5000 ||
+            (scene.narration !== undefined && (typeof scene.narration !== "string" || scene.narration.length > 1500))) {
+          return json({ error: "Scene " + (index + 1) + " is missing a valid visual prompt or narration." }, 400);
+        }
+        cleanScenes.push({
+          scene_number: index + 1,
+          title: typeof scene.title === "string" ? scene.title.trim().slice(0, 120) : "Scene " + (index + 1),
+          duration_seconds: Math.max(3, Math.min(15, Number(scene.duration_seconds) || 8)),
+          narration: (scene.narration || "").trim(),
+          visual_prompt: scene.visual_prompt.trim(),
+          motion_notes: typeof scene.motion_notes === "string" ? scene.motion_notes.trim().slice(0, 1500) : "",
+          sound_design: typeof scene.sound_design === "string" ? scene.sound_design.trim().slice(0, 1000) : ""
+        });
+      }
+      const parameters = {
+        workflow: "taaft_manual_clips_ffmpeg_render",
+        episode_title: title,
+        format: "9:16",
+        target_duration_seconds: Math.max(15, Math.min(90, Number(pack.target_duration_seconds) || 45)),
+        narration_script: narration,
+        scenes: cleanScenes,
+        editing_notes: typeof pack.editing_notes === "string" ? pack.editing_notes.slice(0, 3000) : "",
+        thumbnail_prompt: typeof pack.thumbnail_prompt === "string" ? pack.thumbnail_prompt.slice(0, 2000) : ""
+      };
+      const id = crypto.randomUUID();
+      const prompt = "TAAFT edit and render: " + title + ". " + cleanScenes.length + " manually generated clips. Upload the owner-approved edit bundle to the Kaggle TAAFT renderer.";
+      await env.DB.prepare(
+        "INSERT INTO kaggle_jobs (id, job_type, prompt, parameters, status, requested_by) VALUES (?, 'taaft_short_production', ?, ?, 'pending_approval', 'owner')"
+      ).bind(id, prompt.slice(0, 1200), JSON.stringify(parameters)).run();
+      await env.DB.prepare(
+        "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, 'kaggle_job', ?, ?)"
+      ).bind(crypto.randomUUID(), "Owner submitted a TAAFT clip-edit job for approval.", JSON.stringify({ job_id: id, job_type: "taaft_short_production", status: "pending_approval" })).run();
+      return json({ ok: true, job_id: id, status: "pending_approval", job_type: "taaft_short_production" }, 201);
     }
 
     // Queue a proposed video task. It is NOT executable until explicitly approved.
@@ -182,6 +237,25 @@ export async function handleKaggleJobs(request, env) {
       `).bind(workerRunId).first();
 
       if (!job) return json({ ok: true, job: null, message: "No approved jobs are waiting." });
+      return json({ ok: true, job: { ...job, parameters: JSON.parse(job.parameters) } });
+    }
+
+    // TAAFT renderer claims only approved owner-submitted edit jobs.
+    if (url.pathname === "/api/kaggle/taaft/next" && request.method === "POST") {
+      if (!authorizedKaggle(request, env)) return json({ error: "Unauthorized." }, 401);
+      const workerRunId = crypto.randomUUID();
+      const job = await env.DB.prepare(`
+        UPDATE kaggle_jobs
+        SET status = 'running', started_at = CURRENT_TIMESTAMP,
+            worker_run_id = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE id = (
+          SELECT id FROM kaggle_jobs
+          WHERE status = 'approved' AND job_type = 'taaft_short_production'
+          ORDER BY created_at ASC LIMIT 1
+        ) AND status = 'approved' AND job_type = 'taaft_short_production'
+        RETURNING id, job_type, prompt, parameters, worker_run_id
+      `).bind(workerRunId).first();
+      if (!job) return json({ ok: true, job: null, message: "No approved TAAFT edit jobs are waiting." });
       return json({ ok: true, job: { ...job, parameters: JSON.parse(job.parameters) } });
     }
 

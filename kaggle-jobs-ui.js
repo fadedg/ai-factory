@@ -30,7 +30,7 @@
   page.id = "videoJobs";
   page.innerHTML = `
     <h1>Video Production Control</h1>
-    <p class="sub">Bot 001 can prepare complete multi-scene Shorts. Your signed-in approval releases a production job to the Kaggle Shorts runner.</p>
+    <p class="sub">The existing Video Jobs area is where finished MP4s are reviewed. Wan 2.1 jobs and TAAFT clip-edit jobs require your approval before Kaggle can render them.</p>
     <div class="jobs-card" id="ownerAuthCard">
       <h2 style="font-size:15px;margin:0 0 7px">Owner sign-in</h2>
       <p class="job-meta">Sign in to review private jobs and approve or reject generation requests. Your password is sent only to this site's Worker and is not saved in browser storage.</p>
@@ -65,7 +65,7 @@
     </div>
     <div class="jobs-card">
       <h2 style="font-size:14px;margin:0 0 7px">Current safety boundary</h2>
-      <p class="job-meta">The runner accepts only fixed Wan 2.1 settings and never executes code or shell commands supplied by Bot 001. Bot 001's frame diagnosis is a proposal only. Code changes require a separate owner approval and review.</p>
+      <p class="job-meta">Wan 2.1 generation uses fixed allow-listed settings. TAAFT clip generation remains manual in the provider website; the Kaggle TAAFT worker only assembles clips you imported and approved. Both render queues require owner approval. The runners never execute arbitrary code or shell commands supplied by an AI agent.</p>
     </div>
   `;
   document.querySelector("main").append(page);
@@ -273,7 +273,7 @@
         const heading = document.createElement("div");
         heading.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
         const title = document.createElement("strong");
-        title.textContent = (job.job_type === "short_production" ? "YouTube Short · " : "Wan 2.1 clip · ") + job.id.slice(0, 8);
+        title.textContent = (job.job_type === "taaft_short_production" ? "TAAFT edited Short · " : job.job_type === "short_production" ? "Wan 2.1 YouTube Short · " : "Wan 2.1 clip · ") + job.id.slice(0, 8);
         const badge = document.createElement("span");
         badge.className = "job-status";
         badge.textContent = String(job.status).replaceAll("_", " ").toUpperCase();
@@ -284,9 +284,11 @@
         const meta = document.createElement("p");
         meta.className = "job-meta";
         const p = job.parameters || {};
-        meta.textContent = job.job_type === "short_production"
-          ? "Vertical " + (p.output_width || 720) + "×" + (p.output_height || 1280) + " · " + ((p.scenes || []).length) + " scenes · " + (p.target_duration_seconds || 45) + "s target · Requested " + (job.created_at || "")
-          : (p.width || 832) + "×" + (p.height || 480) + " · " + (p.frames || 9) + " frames · " + (p.fps || 8) + " FPS · " + (p.steps || 20) + " steps · Requested " + (job.created_at || "");
+        meta.textContent = job.job_type === "taaft_short_production"
+          ? "TAAFT manual clips · " + ((p.scenes || []).length) + " scenes · " + (p.target_duration_seconds || 45) + "s target · Kaggle FFmpeg renderer · Requested " + (job.created_at || "")
+          : job.job_type === "short_production"
+            ? "Vertical " + (p.output_width || 720) + "×" + (p.output_height || 1280) + " · " + ((p.scenes || []).length) + " scenes · " + (p.target_duration_seconds || 45) + "s target · Requested " + (job.created_at || "")
+            : (p.width || 832) + "×" + (p.height || 480) + " · " + (p.frames || 9) + " frames · " + (p.fps || 8) + " FPS · " + (p.steps || 20) + " steps · Requested " + (job.created_at || "");
         card.append(heading, prompt, meta);
         if (job.result_summary) {
           const summary = document.createElement("p");

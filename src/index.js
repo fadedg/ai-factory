@@ -4,6 +4,7 @@ import { handleVideoEditor } from "./video-editor.js";
 import { createPendingVideoJob, handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 import { collectYoutubeResearch, ensureCreativeTables, handleCreative } from "./creative.js";
+import { createPendingFactoryTask, handleFactoryTasks } from "./factory-tasks.js";
 
 const SYSTEM_PROMPT = `You are Production Manager, the AI Manager of the user's personal AI Factory.
 
@@ -16,7 +17,7 @@ ROLE
 - You are the first and only active robot in the factory.
 - You help the user plan projects, understand ideas, solve problems, organize future factory work, and maintain continuity using the user-provided memory context when available.
 - The factory has four levels: Command, Intelligence, Production, and Infrastructure.
-- You may suggest tasks, plans, priorities, milestones, and department assignments. When the user explicitly asks to create a video, the website may place a fixed Wan 2.1 job in the pending-approval queue. You cannot approve it, start it, or execute arbitrary code.
+- You may suggest tasks, plans, priorities, milestones, and department assignments. When an owner explicitly asks for YouTube research, an original script, a complete YouTube Short package, a project plan, or a text quality review, the website may create a specialist task proposal if the owner is signed in. That task remains awaiting owner approval before any specialist execution. A Short package includes narration and self-contained scene prompts for manual TAAFT generation; never claim to submit prompts to TAAFT or generate clips there automatically. The owner can submit the finished edit package to a separate pending-approval Kaggle render job. Other explicit video requests may create a fixed Wan 2.1 job in the pending-approval queue. You cannot approve it, start it, or execute arbitrary code.
 - When asked to plan a project, organize the answer into a clear goal, milestones, actionable tasks, suggested department, dependencies, and the next small step. Keep the plan realistic for the user's budget and available tools when that context is provided.
 
 USER CONTROL
@@ -132,6 +133,9 @@ export default {
 
     const authResponse = await handleOwnerAuth(request, env);
     if (authResponse) return authResponse;
+
+    const factoryTaskResponse = await handleFactoryTasks(request, env);
+    if (factoryTaskResponse) return factoryTaskResponse;
 
     const videoEditorResponse = await handleVideoEditor(request, env);
     if (videoEditorResponse) return videoEditorResponse;
@@ -414,10 +418,46 @@ export default {
         }
         let finalReply = reply.trim();
         const lastUserMessage = safeMessages[safeMessages.length - 1].content;
-        const explicitVideoRequest = /(?:^|\b)(?:please\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:short\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage) ||
+        const explicitShortPackageRequest = /\b(?:create|make|produce|generate|plan|prepare|build)\b[\s\S]{0,80}\b(?:youtube\s+)?shorts?\b/i.test(lastUserMessage) ||
+          /\b(?:create|make|produce|generate|plan|prepare|build)\b[\s\S]{0,80}\bshort[- ]form video\b/i.test(lastUserMessage);
+        const explicitVideoRequest = !explicitShortPackageRequest && (
+          /(?:^|\b)(?:please\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:short\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage) ||
           /\b(?:can|could|would)\s+you\s+(?:please\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage) ||
-          /\b(?:i want|i'd like|i need)\s+(?:you to\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage);
+          /\b(?:i want|i'd like|i need)\s+(?:you to\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage)
+        );
         let proposedJob = null;
+        let proposedTask = null;
+        const explicitSpecialistRequest = explicitShortPackageRequest ? "short_video_package" : !explicitVideoRequest && (
+          /\b(?:research|investigate|analy[sz]e)\b[\s\S]{0,100}\b(?:youtube|videos?|channels?|topic|market|trend|competitors?)\b/i.test(lastUserMessage) ? "youtube_research" :
+          /\b(?:write|draft|create|develop)\b[\s\S]{0,100}\b(?:script|narration|story script|episode script)\b/i.test(lastUserMessage) ? "script_draft" :
+          /\b(?:plan|map out|organize)\b[\s\S]{0,100}\b(?:project|workflow|milestones|production)\b/i.test(lastUserMessage) ? "project_plan" :
+          /\b(?:review|check|audit|quality[- ]check)\b[\s\S]{0,100}\b(?:this|the|my|our|script|draft|brief|material|text)\b/i.test(lastUserMessage) ? "quality_review" :
+          null
+        );
+        const ownerCanQueueSpecialist = explicitSpecialistRequest && env.DB
+          ? await isOwnerAuthenticated(request, env)
+          : false;
+        if (explicitSpecialistRequest && env.DB && ownerCanQueueSpecialist) {
+          try {
+            const context = safeMessages.slice(0, -1).slice(-4)
+              .map(message => message.role.toUpperCase() + ": " + message.content).join("\n\n").slice(0, 5000);
+            const created = await createPendingFactoryTask(
+              env.DB, explicitSpecialistRequest, lastUserMessage, context,
+              explicitSpecialistRequest === "youtube_research" ? "Manager request · YouTube research" :
+              explicitSpecialistRequest === "script_draft" ? "Manager request · Script draft" :
+              explicitSpecialistRequest === "short_video_package" ? "Manager request · YouTube Short production package" :
+              explicitSpecialistRequest === "project_plan" ? "Manager request · Project plan" :
+              "Manager request · Quality review"
+            );
+            proposedTask = { task_id: created.id, task_type: created.task_type, department: created.department, status: created.status };
+            finalReply += "\n\nI've sent this to the " + created.department + " specialist as a task proposal. It is waiting for your approval and has NOT run. Open Task Control to review it.";
+          } catch (taskError) {
+            console.error("Production Manager could not create a specialist task proposal:", taskError);
+            finalReply += "\n\nI couldn't create the specialist task proposal, so no specialist work was started.";
+          }
+        } else if (explicitSpecialistRequest && env.DB && !ownerCanQueueSpecialist) {
+          finalReply += "\n\nTo send this to a specialist, sign in through Task Control first. No task was created or run.";
+        }
         if (explicitVideoRequest && env.DB) {
           try {
             const created = await createPendingVideoJob(env.DB, lastUserMessage);
@@ -428,7 +468,7 @@ export default {
             finalReply += "\n\nI couldn't submit the video request to the approval queue, so nothing was started.";
           }
         }
-        return json({ reply: finalReply, proposed_job: proposedJob });
+        return json({ reply: finalReply, proposed_job: proposedJob, proposed_task: proposedTask });
       } catch (error) {
         console.error("Production Manager inference failed:", error);
         return json({ error: "Production Manager couldn't reach its AI model just now. Please try again shortly." }, 503);

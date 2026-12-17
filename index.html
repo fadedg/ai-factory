@@ -51,6 +51,7 @@ select,#ws input[type=text],#ws input:not([type]){background:#0a0f1c;color:var(-
 <main>
   <div id="ticker"><b>--:--</b>booting ecosystem</div>
   <div class="card" role="note">Your connected AI is the Production Manager. It can discuss plans and propose work through the existing factory AI service. Other departments are not shown as connected bots. Media stays in this browser unless you explicitly authorize AI analysis.</div>
+  <div class="row"><a class="b" href="/factory-tasks.html" style="display:inline-block;text-decoration:none">Open Task Control · Specialist Workbench</a></div>
   <div id="stage"><canvas id="map" aria-label="Map of agent rooms. Click a room to inspect it; click a sealed room to unseal it."></canvas></div>
   <div id="info">Click a room to inspect it. Click a sealed room to unseal it.</div>
   <div class="row" style="margin:10px 0"><button class="b" id="lib">Media library</button><span class="dim">Tap an agent on the map to open its workspace.</span></div>
@@ -356,7 +357,8 @@ async function sendManagerMessage(){
   W.chat=W.chat.slice(-8);
   addAct('Production Manager','replied in the factory workspace');
   if(data.proposed_job)addAct('Production Manager','submitted a video job proposal for owner approval');
-  W.msg=data.proposed_job?'A video job proposal was submitted. It has not started; review it in Video Jobs.':'';
+  if(data.proposed_task)addAct('Production Manager','submitted a '+data.proposed_task.department+' specialist task for owner approval');
+  W.msg=data.proposed_job?'A video job proposal was submitted. It has not started; review it in Video Jobs.':data.proposed_task?'A specialist task proposal was created. It has not run; review it in Task Control.':'';
  }catch(error){W.chat.pop();W.msg=error.message||'The Production Manager could not be reached. Please try again.'}
  render();
 }
