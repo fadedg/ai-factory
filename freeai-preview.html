@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a0e1a">
+<title>AI Factory — Original Free.ai Design Preview</title>
+<link rel="stylesheet" href="./style.css">
+<style>
+/* Preview-only scene; original Free.ai stylesheet remains unchanged. */
+#factory-canvas{position:absolute;inset:0}
+.preview-grid{position:absolute;inset:0;pointer-events:none;background-image:linear-gradient(rgba(0,212,255,.045) 1px,transparent 1px),linear-gradient(90deg,rgba(0,212,255,.045) 1px,transparent 1px);background-size:42px 42px;mask-image:linear-gradient(transparent,#000 20%,#000 85%,transparent)}
+#hud-top{z-index:12}#hud-bottom{z-index:12}
+#factory-name{min-width:0}
+#resource-bar{gap:clamp(6px,2vw,14px)}
+#nav-hint{bottom:75px;width:100%;padding:0 12px}
+#building-panel,#robot-panel,#ultron-panel{display:none}
+#building-panel.open,#robot-panel.open,#ultron-panel.open{display:block}
+.preview-actions{display:flex;gap:8px;flex-wrap:wrap;pointer-events:auto}
+.preview-actions button{border:1px solid var(--panel-border);background:rgba(10,14,26,.92);color:var(--text-primary);border-radius:10px;padding:10px 13px;font:600 11px system-ui;letter-spacing:.5px}
+.preview-actions button:active{border-color:var(--neon-cyan);background:rgba(0,212,255,.15)}
+#hud-bottom{bottom:calc(env(safe-area-inset-bottom, 8px) + 10px)}
+#hud-bottom .hud-panel{max-width:100%}
+.preview-chip{font-size:9px;color:var(--text-secondary);letter-spacing:1px;margin-top:5px}
+#ultron-panel{z-index:120}
+#ultron-panel .panel-content{height:360px;max-height:60vh}
+#preview-chat-form{display:flex;gap:8px;padding:12px;border-top:1px solid var(--panel-border)}
+#preview-chat-form input{min-width:0;flex:1;background:rgba(255,255,255,.05);border:1px solid var(--panel-border);border-radius:9px;color:white;padding:10px}
+#preview-chat-form button{border:1px solid var(--neon-blue);border-radius:9px;background:#07374a;color:var(--neon-cyan);padding:0 13px}
+.preview-close{border:1px solid var(--panel-border);border-radius:8px;background:#ffffff0d;color:#dbeafe;padding:7px 10px}
+#preview-note{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:2;text-align:center;width:min(90%,520px);pointer-events:none;text-shadow:0 2px 12px #000}
+#preview-note h1{font-size:clamp(20px,4vw,34px);letter-spacing:2px;color:#b9fbff}
+#preview-note p{font-size:11px;color:#94a3b8;letter-spacing:1px;margin-top:8px}
+@media(max-width:420px){#resource-bar .resource:nth-child(3){display:none}.hud-panel{padding:7px 9px}.hud-text{font-size:10px;letter-spacing:1px}}
+</style>
+</head>
+<body>
+<div id="game-container">
+<canvas id="factory-canvas" aria-label="2D neon miniature AI factory scene"></canvas>
+<div class="preview-grid"></div>
+<div id="preview-note"><h1>AI FACTORY</h1><p>ORIGINAL FREE.AI VISUAL DIRECTION · INTERACTIVE PREVIEW</p></div>
+<div id="hud">
+ <div id="hud-top">
+  <div class="hud-panel" id="factory-name"><span class="hud-icon">✦</span><div><div class="hud-text">AI FACTORY</div><div class="preview-chip">OWNER CONTROL CENTER</div></div></div>
+  <div class="hud-panel" id="resource-bar">
+   <div class="resource"><span class="resource-icon">⚡</span><span class="resource-value">100%</span></div>
+   <div class="resource"><span class="resource-icon">🤖</span><span class="resource-value">01</span></div>
+   <div class="resource"><span class="resource-icon">◈</span><span class="resource-value">04</span></div>
+  </div>
+ </div>
+ <div id="hud-bottom"><div class="hud-panel preview-actions">
+  <button data-panel="building-panel">FACTORY MAP</button><button data-panel="robot-panel">AGENTS</button><button data-panel="ultron-panel">AI MANAGER</button>
+ </div></div>
+</div>
+<div id="nav-hint">TAP A FACTORY BUILDING OR USE THE CONTROLS BELOW</div>
+
+<section class="panel" id="building-panel">
+ <div class="panel-header"><h2 id="building-title">FACTORY DEPARTMENT</h2><button class="panel-close" aria-label="Close">✕</button></div>
+ <div class="panel-content"><p id="building-description">Select a department in the factory to inspect its role.</p><div class="robot-stat"><span class="robot-stat-label">Department level</span><strong class="robot-stat-value">01 / 04</strong></div><div class="robot-stat"><span class="robot-stat-label">Operational status</span><strong class="robot-stat-value">READY</strong></div></div>
+</section>
+<section class="panel" id="robot-panel">
+ <div class="panel-header"><h2>AGENT DIRECTORY</h2><button class="panel-close" aria-label="Close">✕</button></div>
+ <div class="panel-content"><div class="robot-status"><span class="robot-status-dot active"></span><strong>Bot 001 · AI Manager</strong></div><div class="robot-stat"><span class="robot-stat-label">Department</span><strong class="robot-stat-value">Command</strong></div><div class="robot-stat"><span class="robot-stat-label">Current activity</span><strong class="robot-stat-value">Monitoring</strong></div><p style="color:var(--text-secondary);font-size:12px;margin-top:14px">Other department agents will appear here when connected. Animated figures in this preview are visual placeholders, not running agents.</p></div>
+</section>
+<section class="panel" id="ultron-panel">
+ <div class="panel-header"><h2>AI MANAGER</h2><button class="panel-close" aria-label="Close">✕</button></div>
+ <div class="panel-content"><div id="chat-messages"><div class="chat-message ultron"><div class="msg-label">AI Manager</div>Welcome to your factory. I can prepare plans and proposals. Important actions will always wait for your explicit approval.</div></div><form id="preview-chat-form"><input id="chat-input" placeholder="Message the AI Manager…" autocomplete="off"><button id="chat-send" type="submit">➤</button></form></div>
+</section>
+</div>
+<script>
+(()=>{
+const canvas=document.getElementById('factory-canvas'),ctx=canvas.getContext('2d');
+let W=0,H=0,scale=1,buildings=[];
+const departments=[
+ {name:'COMMAND',sub:'AI MANAGER',color:'#00fff5',x:0,y:0,desc:'Central coordination, planning and approval requests.'},
+ {name:'RESEARCH',sub:'DISCOVERY LAB',color:'#a855f7',x:1,y:0,desc:'Research, source gathering and idea development.'},
+ {name:'CREATIVE',sub:'CONTENT STUDIO',color:'#ec4899',x:0,y:1,desc:'Original scripts, visuals and video production.'},
+ {name:'OPERATIONS',sub:'SYSTEMS HUB',color:'#00d4ff',x:1,y:1,desc:'Quality checks, workflows and factory infrastructure.'}
+];
+function resize(){const dpr=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;canvas.width=W*dpr;canvas.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0);scale=Math.min(W/760,H/650);draw();}
+function poly(points,fill,stroke){ctx.beginPath();points.forEach((p,i)=>i?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]));ctx.closePath();ctx.fillStyle=fill;ctx.fill();ctx.strokeStyle=stroke;ctx.lineWidth=1.2;ctx.stroke();}
+function glow(x,y,color){ctx.save();ctx.shadowColor=color;ctx.shadowBlur=18;ctx.fillStyle=color;ctx.beginPath();ctx.arc(x,y,3,0,Math.PI*2);ctx.fill();ctx.restore();}
+function drawBot(x,y,color){ctx.save();ctx.translate(x,y);ctx.shadowColor=color;ctx.shadowBlur=13;ctx.fillStyle='#dffaff';ctx.strokeStyle=color;ctx.lineWidth=1.5;round(-12,-27,24,27,7);ctx.fill();ctx.stroke();ctx.shadowBlur=0;ctx.fillStyle='#10243a';round(-9,-20,18,11,4);ctx.fill();glow(-4,-15,color);glow(4,-15,color);ctx.fillStyle='#a8d9e5';round(-16,-15,5,13,3);ctx.fill();round(11,-15,5,13,3);ctx.fill();ctx.strokeStyle=color;ctx.beginPath();ctx.moveTo(0,-27);ctx.lineTo(0,-34);ctx.stroke();glow(0,-36,color);ctx.restore();}
+function round(x,y,w,h,r){ctx.beginPath();ctx.roundRect(x,y,w,h,r);}
+function draw(){ctx.clearRect(0,0,W,H);const cx=W/2,cy=H/2+20;const unit=Math.min(W*.25,H*.22,150);const bw=unit*.95,bh=unit*.55;
+ctx.save();ctx.translate(cx,cy);ctx.scale(scale,scale);
+ctx.fillStyle='#00d4ff';ctx.globalAlpha=.08;ctx.beginPath();ctx.ellipse(0,110,310,100,0,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1;
+departments.forEach((d,i)=>{const x=(d.x-.5)*bw*1.2,y=(d.y-.5)*bh*1.25;const top=[[x,y-42],[x+bw/2,y-42-bh/3],[x+bw,y-42],[x+bw/2,y-42+bh/3]];
+poly(top,'#132c43','#00d4ff');poly([[x,y-42],[x,y+48],[x+bw/2,y+48+bh/3],[x+bw/2,y-42+bh/3]],'#101c31','#087b9a');poly([[x+bw/2,y-42+bh/3],[x+bw,y-42],[x+bw,y+48],[x+bw/2,y+48+bh/3]],'#17213a','#087b9a');
+ctx.fillStyle=d.color;ctx.font='bold 11px system-ui';ctx.textAlign='center';ctx.fillText(d.name,x+bw/2,y-7);ctx.fillStyle='#9bb5ca';ctx.font='9px system-ui';ctx.fillText(d.sub,x+bw/2,y+9);
+for(let r=0;r<3;r++){ctx.fillStyle='#071726';ctx.fillRect(x+15+r*22,y+23,13,17);ctx.strokeStyle=d.color;ctx.strokeRect(x+15+r*22,y+23,13,17);glow(x+21+r*22,y+29,d.color);}
+d.hit={x:cx+(x)*scale,y:cy+(y-42)*scale,w:bw*scale,h:(bh+95)*scale};});
+drawBot(-95,45,'#00fff5');drawBot(140,80,'#a855f7');drawBot(15,125,'#ec4899');ctx.restore();
+}
+canvas.addEventListener('click',e=>{const r=canvas.getBoundingClientRect(),x=e.clientX-r.left,y=e.clientY-r.top;const d=departments.find(d=>d.hit&&x>=d.hit.x-35&&x<=d.hit.x+d.hit.w+35&&y>=d.hit.y-20&&y<=d.hit.y+d.hit.h+20);if(d){document.getElementById('building-title').textContent=d.name+' · '+d.sub;document.getElementById('building-description').textContent=d.desc;openPanel('building-panel');}});
+function openPanel(id){document.querySelectorAll('.panel').forEach(p=>p.classList.remove('open'));document.getElementById(id).classList.add('open');}
+document.querySelectorAll('[data-panel]').forEach(b=>b.addEventListener('click',()=>openPanel(b.dataset.panel)));
+document.querySelectorAll('.panel-close').forEach(b=>b.addEventListener('click',()=>b.closest('.panel').classList.remove('open')));
+document.getElementById('preview-chat-form').addEventListener('submit',e=>{e.preventDefault();const input=document.getElementById('chat-input'),v=input.value.trim();if(!v)return;const msg=document.createElement('div');msg.className='chat-message user';msg.textContent=v;document.getElementById('chat-messages').append(msg);input.value='';const reply=document.createElement('div');reply.className='chat-message ultron';reply.textContent='This is a visual preview. The AI Manager connection is not active here; in the finished factory, consequential actions will be presented for your approval.';document.getElementById('chat-messages').append(reply);});
+addEventListener('resize',resize);resize();
+})();
+</script>
+</body></html>
