@@ -91,14 +91,14 @@ const rooms=[
  {id:'s3',name:'South vault',c:2,r:3,kind:'hub',state:'sealed'}
 ];
 const agents=[
- {name:'atlas',room:'core',color:'#ffd27a',state:'working',task:'routing task queue'},
- {name:'ember',room:'forge',color:'#ff8a4a',state:'working',task:'compiling build 412'},
- {name:'lumen',room:'lab',color:'#9dff8a',state:'working',task:'running experiment 7'},
- {name:'wren',room:'arc',color:'#d9a8ff',state:'working',task:'drafting image prompts'},
- {name:'pip',room:'lake',color:'#7fe3ff',state:'idle',task:'waiting for input'},
- {name:'juno',room:'gard',color:'#c8ff9a',state:'working',task:'indexing documents'},
- {name:'vesper',room:'crypt',color:'#ff8aa0',state:'idle',task:'waiting for input'},
- {name:'nova',room:'lib',color:'#8a93a8',state:'dormant',task:'no task assigned',dormantDays:34,last:'2026-06-24'}
+ {name:'atlas',room:'core',color:'#ffd27a',state:'idle',task:'awaiting a real task assignment'},
+ {name:'ember',room:'forge',color:'#ff8a4a',state:'idle',task:'awaiting connection and assignment'},
+ {name:'lumen',room:'lab',color:'#9dff8a',state:'idle',task:'awaiting connection and assignment'},
+ {name:'wren',room:'arc',color:'#d9a8ff',state:'idle',task:'awaiting connection and assignment'},
+ {name:'pip',room:'lake',color:'#7fe3ff',state:'idle',task:'awaiting connection and assignment'},
+ {name:'juno',room:'gard',color:'#c8ff9a',state:'idle',task:'awaiting connection and assignment'},
+ {name:'vesper',room:'crypt',color:'#ff8aa0',state:'idle',task:'awaiting connection and assignment'},
+ {name:'nova',room:'lib',color:'#8a93a8',state:'dormant',task:'not connected; no task assigned'}
 ];
 /* ============================ ENGINE ============================ */
 const $=id=>document.getElementById(id);
@@ -178,11 +178,7 @@ function log(name,state,msg){
 }
 const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
 function status(a){return a.state==='dormant'?'dormant '+a.dormantDays+'d \u00b7 last output '+a.last+' \u00b7 '+a.task:a.state+': '+a.task}
-function tickLog(){
-  const live=agents.filter(a=>a.state!=='dormant');
-  const a=Math.random()<.12?agents.find(x=>x.state==='dormant'):live[live.length*Math.random()|0];
-  if(a)log(a.name,a.state==='dormant'?'idle':a.state,a.state==='dormant'?'dormant '+a.dormantDays+'d \u00b7 last output '+a.last+' \u00b7 no task assigned':a.task);
-}
+
 
 /* render */
 let sel=null,time=0,last=performance.now();
@@ -390,8 +386,7 @@ window.eco={rooms,agents,log,
   setRoom(id,state){const r=byId(id);if(!r)return;r.state=state;if(state==='active'&&!r.cache)buildRoom(r)},
   setAgent(name,patch){const a=agents.find(x=>x.name===name);if(a)Object.assign(a,patch)}
 };
-log('nova','idle','dormant 34d \u00b7 last output 2026-06-24 \u00b7 no task assigned');
-setInterval(tickLog,2600);
+log('factory','idle','workspace ready · department agents are visual placeholders until connected');
 requestAnimationFrame(frame);
 </script>
 </body>
