@@ -25,7 +25,7 @@ function sameOrigin(request, url) {
   return request.headers.get("Origin") === url.origin;
 }
 
-async function ensureJobsTable(db) {
+export async function ensureJobsTable(db) {
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS kaggle_jobs (
       id TEXT PRIMARY KEY,
