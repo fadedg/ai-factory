@@ -146,7 +146,7 @@ No job can publish to YouTube. The owner must review and publish manually.
 
 ### One-time Kaggle setup
 
-Use the same Kaggle notebook where the Wan 2.1 model files and working `sd-cli` already exist. In a new cell, run:
+Use the same Kaggle notebook where the Wan 2.1 model files and working `sd-cli` already exist. Turn **Internet** on in the notebook settings so GitHub and gTTS can be reached. In a new cell, run:
 
 ```bash
 !git clone https://github.com/fadedg/ai-factory.git /kaggle/working/ai-factory
@@ -180,7 +180,20 @@ The completed file is saved under:
 /kaggle/working/shorts/<job-id>/finished_short.mp4
 ```
 
-Download it from the Kaggle notebook's Files panel. The factory job queue receives the final status and output path. Private in-site video playback requires an R2 bucket binding, which this workflow does not create or require; if R2 is not configured, the MP4 remains in Kaggle. Do not add payment details or create a bucket just for this step.
+To show a tap-to-download link in a following Kaggle notebook cell:
+
+```python
+from pathlib import Path
+from IPython.display import FileLink, display
+
+videos = sorted(Path("/kaggle/working/shorts").glob("*/finished_short.mp4"), key=lambda p: p.stat().st_mtime)
+if videos:
+    display(FileLink(str(videos[-1])))
+else:
+    print("No finished Short was found yet.")
+```
+
+The factory job queue receives the final status and output path. Private in-site video playback requires an R2 bucket binding, which this workflow does not create or require; if R2 is not configured, the MP4 remains in Kaggle. Do not add payment details or create a bucket just for this step.
 
 ### Important quality and reliability limits
 
