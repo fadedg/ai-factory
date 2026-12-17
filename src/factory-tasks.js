@@ -31,6 +31,14 @@ const TASK_TYPES = {
     maxTokens: 1800,
     system: "You are the Production specialist in an original What If storytelling studio. Create original, engaging scripts with a strong hook, clear escalation, visual storytelling, and a satisfying payoff. Do not imitate a living creator or use copyrighted characters or franchises. State assumptions when the brief is incomplete."
   },
+  short_video_package: {
+    department: "Production",
+    title: "Short video production package",
+    description: "Create an original, scene-by-scene vertical Short package with narration and TAAFT-ready prompts. Generation and rendering are separate steps.",
+    maxInput: 5000,
+    maxTokens: 3000,
+    system: "You are the Production specialist for an original What If? YouTube Shorts studio. Return ONLY valid JSON, no markdown fences or commentary. Use exactly this schema: {\"episode_title\":string,\"logline\":string,\"format\":\"9:16\",\"target_duration_seconds\":number,\"estimated_total_duration_seconds\":number,\"narration_full\":string,\"scenes\":[{\"scene_number\":number,\"title\":string,\"duration_seconds\":number,\"narration\":string,\"visual_prompt\":string,\"motion_notes\":string,\"sound_design\":string}],\"editing_notes\":string,\"thumbnail_prompt\":string,\"youtube_title_options\":[string,string,string],\"youtube_description\":string,\"hashtags\":[string]}. Create 6 to 8 scenes, each designed as a standalone 6-to-8-second text-to-video clip; target a 45-to-60-second Short. The scene narration must combine into narration_full in the same order. Make every visual_prompt self-contained because the video generator may not remember previous scenes; repeat character appearance, clothing, setting and visual style details wherever needed for continuity. Use original characters and concepts only; do not mention or imitate copyrighted franchises, existing creators, or recognizable characters. Design vertical 9:16 cinematic compositions, clear physical actions, stable anatomy, simple camera motion, and a coherent beginning-middle-twist ending. Sound design is guidance for the later editor, not a claim that the generator produces audio. Include no invented research, stats, citations, or claims of external browsing. Keep JSON strings valid and escape quotation marks. Do not claim clips were generated, edited, or rendered."
+  },
   project_plan: {
     department: "Command",
     title: "Project plan",
@@ -225,7 +233,7 @@ export async function handleFactoryTasks(request, env) {
     if (url.pathname === "/api/factory/capabilities" && request.method === "GET") {
       return json({
         capabilities: [
-          { id: "cloudflare_workers_ai", name: "Workers AI", department: "Intelligence", status: env.AI ? "connected" : "unavailable", approval: "Each task requires owner approval", supports: ["research_brief", "youtube_research", "script_draft", "project_plan", "quality_review"] },
+          { id: "cloudflare_workers_ai", name: "Workers AI", department: "Intelligence", status: env.AI ? "connected" : "unavailable", approval: "Each task requires owner approval", supports: ["research_brief", "youtube_research", "script_draft", "short_video_package", "project_plan", "quality_review"] },
           { id: "youtube_data_api", name: "YouTube Data API", department: "Intelligence", status: env.YOUTUBE_API_KEY ? "credential_configured_live_lookup_available" : "not_configured", approval: "Used only when an owner-approved YouTube research task runs", supports: ["youtube_video_search", "public_video_statistics"] },
           { id: "wan_video_queue", name: "Wan 2.1 video queue", department: "Production", status: "proposal_and_approval_queue", approval: "Owner approval required; Kaggle runner must separately claim and complete the job", supports: ["video_job_proposal"] },
           { id: "kaggle_runner", name: "Kaggle execution runner", department: "Infrastructure", status: env.KAGGLE_BRIDGE_TOKEN ? "credential_configured_runner_unverified" : "not_configured", approval: "Only approved allow-listed jobs", supports: ["approved_video_jobs"] },
