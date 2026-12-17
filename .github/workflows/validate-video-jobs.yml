@@ -2,9 +2,9 @@ name: Validate AI Factory Worker and Kaggle runner
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/obsidian-memory-world-ui]
   push:
-    branches: [feature/kaggle-approved-job-queue]
+    branches: [feature/kaggle-approved-job-queue, feature/taaft-manual-handoff]
 
 jobs:
   syntax:
@@ -21,17 +21,25 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: |
           set -e
-          for file in src/*.js kaggle-jobs-ui.js factory-world-ui.js; do
+          for file in src/*.js kaggle-jobs-ui.js factory-world-ui.js taaft-manual-ui.js production-pipeline-ui.js video-editor-agent.js; do
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
           echo "Checking inline website JavaScript"
           node --input-type=module --check < <(sed -n '/^<script>$/,/^<\/script>$/p' index.html | sed '1d;$d')
 
+      - name: Test Video Editor Worker routes
+        run: node --experimental-default-type=module --test tests/video-editor.test.mjs
+
       - name: Set up Python
         uses: actions/setup-python@v5
         with:
           python-version: "3.11"
 
+      - name: Install FFmpeg for media integration tests
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
+
       - name: Check Kaggle runner Python syntax
-        run: python -m py_compile kaggle/kaggle_worker.py
+        run: |
+          python -m py_compile kaggle/kaggle_worker.py kaggle/taaft_ffmpeg_renderer.py kaggle/test_taaft_ffmpeg_renderer.py
+          python -m unittest discover -s kaggle -p 'test_*.py' -v

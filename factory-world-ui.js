@@ -114,3 +114,104 @@
 
 
 })();
+
+/* ── Friendly dashboard layer: fewer destinations, clearer first action. ── */
+(() => {
+  const nav = document.querySelector("body > nav");
+  const factory = document.getElementById("factory");
+  if (!nav || !factory || document.getElementById("factoryMoreNav")) return;
+
+  // Keep the four everyday destinations visible; put specialist pages under More.
+  const morePages = ["progress", "projects", "agentStudio", "approvals", "settings"];
+  const more = document.createElement("details");
+  more.id = "factoryMoreNav";
+  more.className = "factory-more-nav";
+  const summary = document.createElement("summary");
+  summary.textContent = "More";
+  more.append(summary);
+  const menu = document.createElement("div");
+  menu.className = "factory-more-menu";
+  more.append(menu);
+  morePages.forEach(id => {
+    const button = nav.querySelector('button[data-page="' + id + '"]');
+    if (button) menu.append(button);
+  });
+  nav.append(more);
+  nav.querySelectorAll("button[data-page]").forEach(button => {
+    button.addEventListener("click", () => { more.open = false; });
+  });
+
+  // A compact overview at the top of the factory home screen.
+  const home = document.createElement("section");
+  home.className = "factory-dashboard";
+  home.setAttribute("aria-label", "Factory dashboard");
+  home.innerHTML = `
+    <div class="factory-dashboard-heading">
+      <div><span class="factory-dashboard-eyebrow">YOUR WORKSPACE AT A GLANCE</span>
+      <h2>Welcome to your AI Factory</h2>
+      <p>Start with your AI Manager. Ask for help, make a plan, or build your next video.</p></div>
+      <span class="factory-dashboard-live" id="factoryAiStatus"><i></i> CHECKING AI SERVICE</span>
+    </div>
+    <div class="factory-dashboard-stats" aria-live="polite">
+      <article><small>PROJECTS</small><strong id="factoryDashProjects">0</strong><span>Saved on this device</span></article>
+      <article><small>OPEN TASKS</small><strong id="factoryDashTasks">0</strong><span id="factoryDashTaskDetail">Across your projects</span></article>
+      <article><small>AWAITING REVIEW</small><strong id="factoryDashApprovals">0</strong><span>Local proposals</span></article>
+    </div>
+    <div class="factory-dashboard-assistant">
+      <div class="factory-dashboard-avatar" aria-hidden="true">✳</div>
+      <div class="factory-dashboard-copy"><strong>Need a hand? Talk to Ultron.</strong>
+        <p>Your AI Manager can answer questions, turn goals into project plans, and help develop original video ideas. Try asking: “Help me plan my next What If video.”</p>
+      </div>
+      <button type="button" id="factoryDashboardChat">Chat with AI Manager <span aria-hidden="true">↗</span></button>
+    </div>
+    <div class="factory-dashboard-section"><span>YOUR FACTORY FLOOR</span><p>Explore the departments below. Only connected capabilities are shown as active.</p></div>
+  `;
+  const intro = factory.querySelector(".factory-intro");
+  if (intro) intro.before(home); else factory.prepend(home);
+
+  function read(key) {
+    try { const value = JSON.parse(localStorage.getItem(key) || "[]"); return Array.isArray(value) ? value : []; }
+    catch (_) { return []; }
+  }
+  function refreshStats() {
+    const projects = read("ai-factory-projects-v1");
+    const approvals = read("ai-factory-approvals-v1");
+    const tasks = projects.flatMap(project => Array.isArray(project.tasks) ? project.tasks : []);
+    const openTasks = tasks.filter(task => !task.done).length;
+    const values = {
+      factoryDashProjects: projects.length,
+      factoryDashTasks: openTasks,
+      factoryDashApprovals: approvals.filter(item => item.status === "pending").length,
+      factoryDashTaskDetail: tasks.length + " total tasks across your projects"
+    };
+    Object.entries(values).forEach(([id, value]) => {
+      const node = document.getElementById(id);
+      if (node) node.textContent = String(value);
+    });
+  }
+  refreshStats();
+  window.addEventListener("storage", refreshStats);
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) refreshStats(); });
+
+  document.getElementById("factoryDashboardChat")?.addEventListener("click", () => {
+    if (typeof window.openFactoryManagerChat === "function") window.openFactoryManagerChat();
+    else if (typeof window.navigateToPage === "function") window.navigateToPage("manager");
+  });
+
+  const status = document.getElementById("factoryAiStatus");
+  fetch("/api/health", { credentials: "same-origin", cache: "no-store" })
+    .then(async response => {
+      const data = await response.json().catch(() => ({}));
+      if (!status) return;
+      status.classList.toggle("is-offline", !response.ok || data.ok === false);
+      status.innerHTML = response.ok && data.ok !== false
+        ? "<i></i> AI SERVICE RESPONDING"
+        : "<i></i> AI SERVICE NEEDS CHECK";
+    })
+    .catch(() => {
+      if (status) {
+        status.classList.add("is-offline");
+        status.innerHTML = "<i></i> AI SERVICE UNAVAILABLE";
+      }
+    });
+})();
