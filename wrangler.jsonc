@@ -1,3 +1,4 @@
+// Trigger a fresh Cloudflare Preview deployment after Preview secret updates.
 {
   "name": "ai-factory",
   "compatibility_date": "2026-12-15",
