@@ -34,7 +34,7 @@ The Wrangler config declares the VIDEO_BUCKET binding. Deploy the Worker after b
 
 ## Email fallback
 
-Email delivery is not yet configured. It requires the destination address, a verified sending identity/provider, and credentials stored as secrets (never in source code). The preferred delivery remains the existing private Video Jobs player. Email can be added as a fallback once the owner supplies the address and configures a sender.
+An optional Resend MP4-attachment fallback is implemented in the Kaggle worker, but it is inactive until the owner configures Kaggle Secrets RESEND_API_KEY, VIDEO_DELIVERY_EMAIL, and RESEND_FROM_EMAIL. The sender address must be verified with Resend. Email is attempted only when the private site upload fails, and only for MP4 files up to 25 MB raw. The preferred delivery remains the existing private Video Jobs player. The destination address can be supplied later; no address or API key belongs in source code.
 
 ## Safety and current limits
 
