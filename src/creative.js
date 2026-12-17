@@ -17,8 +17,19 @@ function sameOrigin(request, url) {
 
 
 const IDEA_STOP_WORDS = new Set(["about","after","again","against","also","because","before","being","between","could","every","first","from","have","into","just","like","more","most","other","over","same","should","some","than","that","their","them","then","there","these","they","this","those","through","under","very","what","when","where","which","while","with","would","your","story","stories","whatif","what-if","video","youtube","short","shorts"]);
+function normalizeIdeaToken(word) {
+  if (word.length > 4 && word.endsWith("ies")) return word.slice(0, -3) + "y";
+  if (word.length > 6 && word.endsWith("ing")) {
+    const stem = word.slice(0, -3);
+    return stem.length > 2 && stem.at(-1) === stem.at(-2) ? stem.slice(0, -1) : stem;
+  }
+  if (word.length > 5 && word.endsWith("ed")) return word.slice(0, -2);
+  if (word.length > 5 && word.endsWith("es")) return word.slice(0, -2);
+  if (word.length > 4 && word.endsWith("s")) return word.slice(0, -1);
+  return word;
+}
 function ideaTokens(value) {
-  return new Set(String(value || "").toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(word => word.length > 3 && !IDEA_STOP_WORDS.has(word)));
+  return new Set(String(value || "").toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(word => word.length > 3 && !IDEA_STOP_WORDS.has(word)).map(normalizeIdeaToken));
 }
 export function isDuplicateIdea(candidate, previousIdeas) {
   const title = String(candidate.title || "").toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
