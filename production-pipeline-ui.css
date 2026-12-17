@@ -1,0 +1,7 @@
+.production-pipeline{margin-top:14px;padding:14px;border:1px solid #39788b;border-radius:10px;background:linear-gradient(145deg,#10283b,#091827)}
+.production-pipeline h3{margin:0 0 7px;color:#dff7ff;font-size:12px}
+.production-pipeline p{font-size:10px;line-height:1.55;color:#a8c1ce}
+.production-pipeline .production-limitation{padding:9px;border-left:2px solid #d3a75f;background:#1d2630;color:#d5c4a2}
+.production-start{margin-top:5px}
+.production-start:disabled{opacity:.65;cursor:wait}
+.production-status{min-height:18px;margin-bottom:0;color:#9ce5e9}
