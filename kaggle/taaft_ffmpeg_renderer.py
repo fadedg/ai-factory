@@ -6,7 +6,7 @@ from pathlib import Path, PurePosixPath
 
 MAX_ARCHIVE_BYTES=300*1024*1024
 MAX_CLIP_BYTES=100*1024*1024
-MAX_ENTRIES=24
+MAX_ENTRIES=40
 MAX_SCENES=12
 VIDEO_EXTENSIONS={".mp4",".mov",".webm",".m4v"}
 AUDIO_EXTENSIONS={".mp3",".m4a",".wav",".aac",".ogg",".flac"}
@@ -61,7 +61,14 @@ def load_and_validate_plan(plan_path,root):
         if not path.startswith("clips/"): raise ValueError(f"Scene {i} must reference a bundled clip.")
         src=root.joinpath(*PurePosixPath(path).parts)
         if not src.is_file() or src.suffix.lower() not in VIDEO_EXTENSIONS: raise ValueError(f"Scene {i} source clip is missing or unsupported.")
-        checked.append({**s,"_source":src,"_duration":float(end-start)})
+        sfx_path=s.get("sound_effect_bundle_path")
+        sfx=None
+        if sfx_path:
+            sfx_path=safe_member_name(sfx_path)
+            if not sfx_path.startswith("audio/"): raise ValueError(f"Scene {i} sound effect must be stored under audio/.")
+            sfx=root.joinpath(*PurePosixPath(sfx_path).parts)
+            if not sfx.is_file() or sfx.suffix.lower() not in AUDIO_EXTENSIONS: raise ValueError(f"Scene {i} sound effect is missing or unsupported.")
+        checked.append({**s,"_source":src,"_duration":float(end-start),"_sfx":sfx})
     rendering=package.get("rendering") or {}
     music_path=rendering.get("background_music_bundle_path")
     music=None
@@ -129,6 +136,10 @@ def render(package,scenes,music,output,work,ffmpeg,ffprobe,voice,make_voice,burn
             if voice_duration>dur*2.0: warnings.append(f"Scene {i+1}: narration is longer than the scene and may be cut off after 2x speed-up.")
             run([ffmpeg,"-hide_banner","-y","-i",str(a),"-i",str(voice_file),"-filter_complex",f"[0:a]volume=0.35[orig];[1:a]{voice_filter}[voice];[orig][voice]amix=inputs=2:duration=first:dropout_transition=1[a]","-map","[a]","-ar","48000","-ac","2",str(mixed)])
             a=mixed
+        if scene.get("_sfx"):
+            sfx_mixed=work/f"audio-sfx-{i:02}.wav"
+            run([ffmpeg,"-hide_banner","-y","-i",str(a),"-i",str(scene["_sfx"]),"-filter_complex",f"[0:a]volume=1.0[base];[1:a]atrim=0:{dur:.3f},apad,atrim=0:{dur:.3f},volume=0.65[sfx];[base][sfx]amix=inputs=2:duration=first:dropout_transition=1[a]","-map","[a]","-ar","48000","-ac","2",str(sfx_mixed)])
+            a=sfx_mixed
         video_parts.append(v); audio_parts.append(a)
         if scene.get("transition") in {"dissolve","match_cut"}: warnings.append(f"Scene {i+1}: {scene['transition']} is currently rendered as a hard cut.")
     vlist=work/"video-list.txt"; vlist.write_text("".join(f"file '{p.as_posix()}'\n" for p in video_parts),encoding="utf-8")
@@ -167,7 +178,7 @@ def render(package,scenes,music,output,work,ffmpeg,ffprobe,voice,make_voice,burn
     except Exception as exc:
         qc["signal_scan"]="unavailable: "+str(exc)[:180]
         warnings.append("FFmpeg signal-level quality scan could not complete; review the MP4 manually.")
-    return {"status":"rendered_with_audio","output_file":str(output),"output_bytes":output.stat().st_size,"scene_count":len(scenes),"format":fmt,"resolution":f"{w}x{h}","fps":30,"duration_seconds":round(details["duration"],2),"audio":"source_audio_preserved_and_scene_narration_mixed" if make_voice else "source_audio_preserved_no_generated_narration","background_music":"owner_supplied_track_mixed" if music else "not_supplied","narration_voice":voice if make_voice else None,"captions":{"sidecar_srt":str(captions),"caption_count":caption_count,"burned_in":bool(burn_captions and caption_count)},"quality_control":qc,"warnings":warnings,"limitations":["Dissolve and match-cut transitions are rendered as hard cuts.","Sound-design suggestions are not synthesized into sound effects; source audio is retained.","Automated semantic visual review is not performed. Review the finished MP4 manually."]}
+    return {"status":"rendered_with_audio","output_file":str(output),"output_bytes":output.stat().st_size,"scene_count":len(scenes),"format":fmt,"resolution":f"{w}x{h}","fps":30,"duration_seconds":round(details["duration"],2),"audio":"source_audio_preserved_and_scene_narration_mixed" if make_voice else "source_audio_preserved_no_generated_narration","background_music":"owner_supplied_track_mixed" if music else "not_supplied","scenes_with_owner_supplied_sound_effects":sum(1 for s in scenes if s.get("_sfx")),"narration_voice":voice if make_voice else None,"captions":{"sidecar_srt":str(captions),"caption_count":caption_count,"burned_in":bool(burn_captions and caption_count)},"quality_control":qc,"warnings":warnings,"limitations":["Dissolve and match-cut transitions are rendered as hard cuts.","Sound-design suggestions are not synthesized into sound effects; source audio is retained.","Automated semantic visual review is not performed. Review the finished MP4 manually."]}
 
 def main():
     p=argparse.ArgumentParser(description="Render an owner-approved AI Factory TAAFT ZIP.")
