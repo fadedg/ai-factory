@@ -61,9 +61,9 @@ class BundleSafetyTests(unittest.TestCase):
             }
             plan_path = root / "edit-package.json"
             plan_path.write_text(json.dumps(package), encoding="utf-8")
-            loaded, scenes = renderer.load_and_validate_plan(plan_path, root)
+            loaded, scenes, music = renderer.load_and_validate_plan(plan_path, root)
             self.assertEqual(loaded["episode"]["format"], "9:16")
-            self.assertEqual(scenes[0]["_duration"], 3)
+            self.assertEqual(scenes[0]["_duration"], 3)\n            self.assertIsNone(music)
 
     def test_rejects_unapproved_package(self):
         with tempfile.TemporaryDirectory() as temp:
