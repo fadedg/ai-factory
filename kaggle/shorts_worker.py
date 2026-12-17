@@ -51,6 +51,18 @@ def probe(path):
     return float(result.stdout.strip())
 
 
+def probe_video(path):
+    result = subprocess.run(
+        ["ffprobe", "-v", "error", "-select_streams", "v:0",
+         "-show_entries", "stream=width,height", "-show_entries", "format=duration",
+         "-of", "json", str(path)],
+        check=True, capture_output=True, text=True
+    )
+    data = json.loads(result.stdout)
+    stream = (data.get("streams") or [{}])[0]
+    return float(data["format"]["duration"]), int(stream["width"]), int(stream["height"])
+
+
 def report(job_id, run_id, status, **fields):
     payload = {"status": status, "worker_run_id": run_id, **fields}
     response = requests.post(
@@ -186,7 +198,9 @@ def run_one_approved_short():
         final_video = work / "finished_short.mp4"
         if not final_video.is_file() or final_video.stat().st_size < 100000:
             raise RuntimeError("The editor did not produce a valid MP4.")
-        actual_duration = probe(final_video)
+        actual_duration, actual_width, actual_height = probe_video(final_video)
+        if (actual_width, actual_height) != (720, 1280):
+            raise RuntimeError(f"Final video is not vertical 720x1280: {actual_width}x{actual_height}.")
         if not 15 <= actual_duration <= 90:
             raise RuntimeError(f"Final video duration is unexpected: {actual_duration:.1f} seconds.")
 
@@ -208,7 +222,7 @@ def run_one_approved_short():
             print("Private storage unavailable:", str(upload_error)[:250])
 
         summary = (
-            f"Short rendered and checked: {actual_duration:.1f}s, 720x1280, "
+            f"Short rendered and checked: {actual_duration:.1f}s, {actual_width}x{actual_height}, "
             f"{len(clips)} scenes, narration and burned-in captions. {upload_note}"
         )
         report(
