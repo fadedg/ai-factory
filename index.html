@@ -1012,6 +1012,7 @@ function renderDevelopmentPackage(id,pack,title,status){
     button.textContent='Production request created';
     alert('Bot 001 prepared the Short for Kaggle. Open Video Jobs and approve the new production request to start generation.');
     document.querySelector('[data-page="videoJobs"]')?.click();
+    document.getElementById('refreshJobsButton')?.click();
    }catch(error){button.disabled=false;button.textContent='Prepare Kaggle production request';alert(error.message);}
   },'primary'));
  }
