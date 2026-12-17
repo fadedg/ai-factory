@@ -117,7 +117,7 @@ async function exportApprovedBundle(){
   if(musicFile){const ext=(musicFile.name.split(".").pop()||"mp3").toLowerCase();musicPath="audio/background-music."+ext;entries.push({name:musicPath,bytes:new Uint8Array(await musicFile.arrayBuffer())});}
   const payload=buildApprovedPayload(paths,musicPath);
   entries.unshift({name:"edit-package.json",bytes:new TextEncoder().encode(JSON.stringify(payload,null,2))});
-  entries.push({name:"README.txt",bytes:new TextEncoder().encode("AI Factory approved edit bundle\n\nThis ZIP contains original imported source clips and edit-package.json.\nIt is not a rendered video. No media was uploaded during export.\nA compatible renderer must use each scene.bundle_path to locate its source clip.\nThe edit plan records owner approval, but does not authorize publishing.\n")});
+  entries.push({name:"README.txt",bytes:new TextEncoder().encode("AI Factory approved edit bundle\\n\\nThis ZIP contains owner-approved source clips, edit instructions and optional owner-supplied background music.\\nRun the Kaggle FFmpeg renderer to create an MP4 with source audio, optional narration and captions.\\nNo media was uploaded during export. The edit plan records owner approval, but does not authorize publishing.\\n")});
   const blob=await createStoredZip(entries);
   downloadBlob(blob,safeFilePart(plan.episode_title)+"-clips-and-edit-plan.zip");
   message.textContent="Local ZIP created with "+selected.length+" source clip(s) and the approved edit plan. Nothing was uploaded or rendered.";
