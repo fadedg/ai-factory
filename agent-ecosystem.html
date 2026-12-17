@@ -1,0 +1,406 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>AI Factory · Production Manager</title>
+<meta name="claude:search" content="A top-down 2D pixel-art map of an AI agent factory. Rooms glow in different colors, small agents wander between them through corridors, and sealed rooms can be clicked to unseal. A status ticker streams what each agent is doing. Resembles a Gather Town or Stardew-style colony view.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<style>
+:root{--bg:#07080b;--panel:#0d1220;--line:#1c2740;--dim:#6c7a96;--txt:#b9c4dc;--cyan:#4fd8e8;
+  box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--txt);font:13px/1.45 ui-monospace,"SF Mono",Menlo,Consolas,monospace}
+main{max-width:660px;margin:0 auto;padding:12px}
+#ticker{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:9px 12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#ticker b{color:var(--cyan);font-weight:600;margin-right:8px}
+#stage{margin-top:12px;border-top:1px solid var(--line);padding-top:12px}
+canvas{display:block;width:100%;height:auto;image-rendering:pixelated;background:#050608;cursor:pointer}
+#info{margin:10px 0;min-height:40px;color:var(--dim)}
+#info strong{color:var(--txt);font-weight:600}
+#log{list-style:none;margin:0;padding:0;color:var(--dim);max-height:150px;overflow:auto}
+#log li{padding:2px 0;border-top:1px solid #121a2c}
+#log b{color:var(--cyan);font-weight:400;margin-right:6px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin:6px 0}
+.dim{color:var(--dim)}.grow{flex:1;min-width:0}
+.b{background:#101a2e;color:var(--txt);border:1px solid var(--line);border-radius:3px;padding:7px 10px;font:inherit;cursor:pointer;min-height:34px}
+.b:hover{border-color:var(--cyan)}.b:focus-visible,.tabs button:focus-visible{outline:2px solid var(--cyan)}
+select,#ws input[type=text],#ws input:not([type]){background:#0a0f1c;color:var(--txt);border:1px solid var(--line);border-radius:3px;padding:6px;font:inherit;max-width:100%}
+#ws{position:fixed;inset:0;z-index:20;background:#070a12;display:none;flex-direction:column;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+#ws.on{display:flex}
+.wh{display:flex;gap:10px;align-items:center;padding:12px;border-bottom:1px solid var(--line)}
+.av{width:40px;height:40px;border-radius:3px;display:grid;place-items:center;font-weight:700;color:#07080b;flex:none}
+.tabs{display:flex;overflow-x:auto;border-bottom:1px solid var(--line)}
+.tabs button{background:none;border:0;border-bottom:2px solid transparent;color:var(--dim);padding:11px 14px;font:inherit;cursor:pointer;white-space:nowrap}
+.tabs button.on{color:var(--txt);border-color:var(--cyan)}
+.wb{flex:1;overflow:auto;padding:12px;max-width:760px;width:100%;margin:0 auto}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:3px;padding:10px;margin-bottom:10px}
+.fc{display:flex;gap:10px}.th{width:96px;flex:none;aspect-ratio:16/9;background:#050608;display:grid;place-items:center;color:var(--dim);font-size:11px;overflow:hidden}
+.th img{width:100%;height:100%;object-fit:cover}.fm{min-width:0;flex:1;word-break:break-word}
+.drop{display:block;border:1px dashed #2c3a5c;border-radius:3px;padding:18px;text-align:center;margin-bottom:10px;cursor:pointer}
+.chips{display:flex;gap:4px;flex-wrap:wrap;margin:8px 0}.chips span{border:1px solid var(--line);padding:2px 6px;border-radius:2px;color:var(--dim);font-size:11px}
+.chips .on{color:#07080b;background:var(--cyan);border-color:var(--cyan)}.chips .bad{background:#e8506a;color:#07080b;border-color:#e8506a}
+.bar{height:6px;background:#121a2c}.bar i{display:block;height:100%;background:var(--cyan)}
+.modal{position:fixed;inset:0;background:rgba(3,5,10,.85);display:grid;place-items:center;padding:16px;z-index:30}
+.modal>div{background:var(--panel);border:1px solid var(--cyan);border-radius:3px;padding:14px;max-width:560px;width:100%}
+.modal video{width:100%;max-height:60vh;background:#000}
+</style>
+</head>
+<body>
+<main>
+  <div id="ticker"><b>--:--</b>booting ecosystem</div>
+  <div class="card" role="note">Your connected AI is the Production Manager. It can discuss plans and propose work through the existing factory AI service. Other departments are not shown as connected bots. Media stays in this browser unless you explicitly authorize AI analysis.</div>
+  <div id="stage"><canvas id="map" aria-label="Map of agent rooms. Click a room to inspect it; click a sealed room to unseal it."></canvas></div>
+  <div id="info">Click a room to inspect it. Click a sealed room to unseal it.</div>
+  <div class="row" style="margin:10px 0"><button class="b" id="lib">Media library</button><span class="dim">Tap an agent on the map to open its workspace.</span></div>
+<ul id="log"></ul>
+<div id="ws" role="dialog" aria-modal="true" aria-label="Workspace"></div>
+<input type="file" id="fi" multiple accept="video/mp4,video/quicktime,video/webm,.mp4,.mov,.webm" hidden>
+
+</main>
+<script>
+/* ============ CONFIG (edit this block to wire in your own agents) ============
+   rooms:  {id,name,c,r,kind,state}  state = active | sealed | offline  (grid is COLS x ROWS)
+   agents: {name,room,color,state,task}  state = working | idle | dormant
+   Live hook: window.eco.log(name,state,msg) / eco.addAgent({...}) / eco.setRoom(id,state)
+   ============================================================================ */
+const COLS=3,ROWS=4,T=10,N=16,R=T*N,G=36;
+const KINDS={
+  hub:{c:'#ffa43a',floor:'#1b1f2a',props:['#3a3f52','#2b3040','#d98a2a']},
+  aqua:{c:'#3ab8e8',floor:'#10222f',props:['#1f4a63','#15384a','#3ab8e8']},
+  grove:{c:'#7ad657',floor:'#1a2218',props:['#2d3b24','#3d5530','#7ad657']},
+  arcane:{c:'#a85cff',floor:'#1a1830',props:['#3b2a66','#2a2050','#c27bff']},
+  crypt:{c:'#e8506a',floor:'#1e1418',props:['#4a2430','#35181f','#e8506a']},
+  library:{c:'#e0603a',floor:'#1f1210',props:['#5a2a1c','#3d1d14','#ffb04a']},
+  forge:{c:'#f0a040',floor:'#1c1610',props:['#4a3418','#352410','#f0a040']},
+  garden:{c:'#8fe060',floor:'#151c12',props:['#2c4020','#1f3016','#8fe060']}
+};
+const rooms=[
+ {id:'n1',name:'North vault',c:0,r:0,kind:'hub',state:'sealed'},
+ {id:'core',name:'Core hub',c:1,r:0,kind:'hub',state:'active'},
+ {id:'n2',name:'East vault',c:2,r:0,kind:'hub',state:'sealed'},
+ {id:'lake',name:'Aquarium',c:0,r:1,kind:'aqua',state:'active'},
+ {id:'lab',name:'Greenhouse lab',c:1,r:1,kind:'grove',state:'active'},
+ {id:'arc',name:'Arcane studio',c:2,r:1,kind:'arcane',state:'active'},
+ {id:'crypt',name:'Archive crypt',c:0,r:2,kind:'crypt',state:'active'},
+ {id:'void',name:'Unassigned',c:1,r:2,kind:'hub',state:'offline'},
+ {id:'lib',name:'Library',c:2,r:2,kind:'library',state:'active'},
+ {id:'forge',name:'Workshop',c:0,r:3,kind:'forge',state:'active'},
+ {id:'gard',name:'Conservatory',c:1,r:3,kind:'garden',state:'active'},
+ {id:'s3',name:'South vault',c:2,r:3,kind:'hub',state:'sealed'}
+];
+const agents=[
+ {name:'Production Manager',room:'core',color:'#ffd27a',state:'idle',task:'connected to the factory AI service'}
+];
+/* ============================ ENGINE ============================ */
+const $=id=>document.getElementById(id);
+const cv=$('map'),ctx=cv.getContext('2d');
+cv.width=COLS*R+(COLS-1)*G;cv.height=ROWS*R+(ROWS-1)*G;
+const rnd=s=>()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296};
+const byId=id=>rooms.find(r=>r.id===id);
+const at=(c,r)=>rooms.find(x=>x.c===c&&x.r===r);
+rooms.forEach(r=>{r.x=r.c*(R+G);r.y=r.r*(R+G);r.seed=r.c*31+r.r*97+7});
+
+function buildRoom(room){
+  buildRoomBase(room);
+  const k=KINDS[room.kind],g=room.cache.getContext('2d'),rn=rnd(room.seed+5),kd=room.kind;room.lights=[];
+  for(let i=0;i<80;i++){g.fillStyle=rn()<.5?'rgba(255,255,255,.04)':'rgba(0,0,0,.18)';g.fillRect((rn()*R)|0,(rn()*R)|0,2,2)}
+  g.fillStyle='rgba(0,0,0,.22)';for(let i=T*4;i<R;i+=T*4){g.fillRect(i,T,1,R-2*T);g.fillRect(T,i,R-2*T,1)}
+  g.fillStyle=k.c;g.globalAlpha=.16;g.fillRect(4*T,4*T,8*T,8*T);g.globalAlpha=.3;g.fillRect(5*T,5*T,6*T,1);g.fillRect(5*T,11*T-1,6*T,1);g.fillRect(5*T,5*T,1,6*T);g.fillRect(11*T-1,5*T,1,6*T);
+  g.globalAlpha=.5;g.fillRect(0,0,R,2);g.fillRect(0,R-2,R,2);g.fillRect(0,0,2,R);g.fillRect(R-2,0,2,R);g.globalAlpha=1;
+  g.fillStyle='#3a2e22';[[7*T,0],[7*T,R-T],[0,7*T],[R-T,7*T]].forEach(([x,y],i)=>g.fillRect(x,y,i<2?2*T:T,i<2?T:2*T));
+  const book=(x,y,w)=>{g.fillStyle='#1a1410';g.fillRect(x,y,w,T+4);for(let i=0;i<w-2;i+=3){g.fillStyle=['#c0503a','#d9a84a','#4a7ac0','#5aa05a','#8a4aa0'][rn()*5|0];g.fillRect(x+1+i,y+2,2,T)}};
+  const rack=(x,y)=>{g.fillStyle='#161a24';g.fillRect(x,y,T+2,T*3);g.fillStyle='#262c3c';g.fillRect(x+1,y+1,T,T*3-2);for(let j=0;j<5;j++)room.lights.push({x:x+3+(j%2)*4,y:y+3+j*5,c:j%3?k.c:'#ff5a5a',ph:rn()*6})};
+  if(kd==='library'||kd==='arcane'||kd==='grove'||kd==='crypt'){book(2*T,T,5*T);book(10*T,T,4*T)}
+  if(kd==='hub'||kd==='forge'||kd==='garden'){rack(T,2*T);rack(T,10*T);rack(R-T-12,2*T)}
+  if(kd==='aqua'){g.fillStyle='#0c3a52';g.fillRect(3*T,3*T,4*T,3*T);g.fillStyle='rgba(120,220,255,.35)';for(let i=0;i<9;i++)g.fillRect(3*T+2+(rn()*(4*T-8)|0),3*T+2+(rn()*(3*T-5)|0),5,1)}
+  if(kd==='crypt'||kd==='library')for(const [x,y] of [[2*T,13*T],[13*T,13*T],[2*T,3*T]])room.lights.push({x,y,c:'#ffcf7a',ph:rn()*6,glow:1});
+  if(kd==='garden'||kd==='grove'){for(let i=0;i<10;i++){g.fillStyle=['#e86a8a','#f0d060','#fff'][rn()*3|0];g.fillRect(4*T+(rn()*(8*T)|0),12*T+(rn()*(2*T)|0),2,2)}}
+}
+function buildRoomBase(room){
+  const k=KINDS[room.kind],o=document.createElement('canvas');o.width=o.height=R;
+  const g=o.getContext('2d'),rn=rnd(room.seed);
+  for(let y=0;y<N;y++)for(let x=0;x<N;x++){g.fillStyle=(x+y)%2?k.floor:shade(k.floor,6);g.fillRect(x*T,y*T,T,T)}
+  g.fillStyle=shade(k.floor,-8);
+  for(let i=0;i<N;i++){g.fillRect(i*T,0,T,T);g.fillRect(i*T,R-T,T,T);g.fillRect(0,i*T,T,T);g.fillRect(R-T,i*T,T,T)}
+  g.fillStyle=shade(k.c,-120);g.globalAlpha=.35;g.fillRect(7*T,2*T,2*T,N*T-4*T);g.fillRect(2*T,7*T,N*T-4*T,2*T);g.globalAlpha=1;
+  for(let i=0;i<22;i++){
+    const w=1+(rn()*3|0),h=1+(rn()*2|0),tx=1+(rn()*(N-2-w)|0),ty=1+(rn()*(N-2-h)|0);
+    if(tx<=8&&tx+w>=7&&ty>1&&ty<N-2)continue;
+    if(ty<=8&&ty+h>=7&&tx>1&&tx<N-2)continue;
+    const col=k.props[rn()*k.props.length|0];
+    g.fillStyle=col;g.fillRect(tx*T,ty*T,w*T,h*T);
+    g.fillStyle='rgba(255,255,255,.18)';g.fillRect(tx*T,ty*T,w*T,2);
+    g.fillStyle='rgba(0,0,0,.35)';g.fillRect(tx*T,(ty+h)*T-2,w*T,2);
+  }
+  for(const [cx,cy] of [[1,1],[N-2,1],[1,N-2],[N-2,N-2]]){
+    g.fillStyle='#2f6a2a';g.fillRect(cx*T+1,cy*T+1,T-2,T-2);g.fillStyle='#5fbf4a';g.fillRect(cx*T+3,cy*T+3,4,4);
+  }
+  room.cache=o;
+}
+function shade(hex,a){const n=parseInt(hex.slice(1),16);const f=v=>Math.max(0,Math.min(255,v+a));
+  return'#'+[(n>>16)&255,(n>>8)&255,n&255].map(v=>f(v).toString(16).padStart(2,'0')).join('')}
+rooms.forEach(r=>{if(r.state==='active')buildRoom(r)});
+
+/* agents */
+agents.forEach((a,i)=>{
+  const r=byId(a.room);a.x=r.x+R/2+(i%3-1)*20;a.y=r.y+R/2+20;a.path=[];a.wait=Math.random()*2;a.phase=Math.random()*6;
+});
+const pt=(r,rn)=>({x:r.x+3*T+rn()*(N-6)*T,y:r.y+3*T+rn()*(N-6)*T});
+const ctr=r=>({x:r.x+R/2,y:r.y+R/2});
+function plan(a){
+  if(a.state==='dormant')return;
+  const cur=byId(a.room);
+  if(Math.random()<.22){
+    const n=[[1,0],[-1,0],[0,1],[0,-1]].map(([dc,dr])=>at(cur.c+dc,cur.r+dr)).filter(r=>r&&r.state==='active');
+    if(n.length){
+      const b=n[n.length*Math.random()|0],dx=b.c-cur.c,dy=b.r-cur.r,c1=ctr(cur),c2=ctr(b);
+      a.path=[c1,{x:c1.x+dx*R/2,y:c1.y+dy*R/2},{x:c2.x-dx*R/2,y:c2.y-dy*R/2,enter:b.id},c2,pt(b,Math.random)];
+      log(a.name,a.state,'walking to '+b.name.toLowerCase());return;
+    }
+  }
+  a.path=[pt(cur,Math.random)];
+}
+const feed=[];
+function log(name,state,msg){
+  const d=new Date(),t=String(d.getHours()).padStart(2,'0')+':'+String(d.getMinutes()).padStart(2,'0');
+  feed.unshift({t,text:name+' \u2014 '+state+': '+msg});feed.length=Math.min(feed.length,30);
+  $('ticker').innerHTML='<b>'+t+'</b>'+esc(feed[0].text);
+  $('log').innerHTML=feed.slice(0,12).map(f=>'<li><b>'+f.t+'</b>'+esc(f.text)+'</li>').join('');
+}
+const esc=s=>String(s).replace(/[&<>]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;'}[c]));
+function status(a){return a.state==='dormant'?'dormant '+a.dormantDays+'d \u00b7 last output '+a.last+' \u00b7 '+a.task:a.state+': '+a.task}
+
+
+/* render */
+let sel=null,time=0,last=performance.now();
+function frame(now){
+  const dt=Math.min(.05,(now-last)/1000);last=now;time+=dt;update(dt);draw();requestAnimationFrame(frame);
+}
+function update(dt){
+  for(const a of agents){
+    if(a.state==='dormant')continue;
+    if(!a.path.length){a.wait-=dt;if(a.wait<=0){a.wait=1.5+Math.random()*3;plan(a)}continue}
+    const p=a.path[0],dx=p.x-a.x,dy=p.y-a.y,d=Math.hypot(dx,dy),s=24*dt;
+    if(d<=s){a.x=p.x;a.y=p.y;if(p.enter)a.room=p.enter;a.path.shift()}else{a.x+=dx/d*s;a.y+=dy/d*s;a.dir=dx<0?-1:1}
+  }
+}
+function draw(){
+  ctx.fillStyle='#050608';ctx.fillRect(0,0,cv.width,cv.height);
+  /* corridors */
+  for(const r of rooms){
+    for(const [dc,dr] of [[1,0],[0,1]]){
+      const b=at(r.c+dc,r.r+dr);if(!b)continue;
+      const live=r.state==='active'&&b.state==='active';
+      ctx.fillStyle=live?'#3a2e22':'#17120d';
+      if(dc)ctx.fillRect(r.x+R,r.y+R/2-T,G,2*T);else ctx.fillRect(r.x+R/2-T,r.y+R,2*T,G);
+    }
+  }
+  for(const r of rooms)drawRoom(r);
+  for(const a of agents)drawAgent(a);
+}
+function drawRoom(r){
+  const k=KINDS[r.kind],isSel=sel===r.id;
+  if(r.state==='active'){
+    ctx.drawImage(r.cache,r.x,r.y);
+    for(const l of r.lights||[]){
+      if(l.glow){ctx.fillStyle='rgba(255,190,90,.12)';ctx.beginPath();ctx.arc(r.x+l.x+1,r.y+l.y+1,15,0,6.3);ctx.fill();ctx.globalAlpha=.7+.3*Math.sin(time*5+l.ph)}
+      else ctx.globalAlpha=Math.sin(time*3+l.ph)>-.2?1:.25;
+      ctx.fillStyle=l.c;ctx.fillRect(r.x+l.x,r.y+l.y,2,2);ctx.globalAlpha=1}
+    const vg=ctx.createRadialGradient(r.x+R/2,r.y+R/2,R*.3,r.x+R/2,r.y+R/2,R*.75);vg.addColorStop(0,'rgba(0,0,0,0)');vg.addColorStop(1,'rgba(0,0,0,.4)');ctx.fillStyle=vg;ctx.fillRect(r.x,r.y,R,R);
+    ctx.font='7px ui-monospace,monospace';ctx.textAlign='left';const nw=ctx.measureText(r.name).width+8;
+    ctx.fillStyle='rgba(0,0,0,.65)';ctx.fillRect(r.x+R-nw-4,r.y+R-14,nw,10);ctx.fillStyle=KINDS[r.kind].c;ctx.fillText(r.name,r.x+R-nw,r.y+R-6);
+    if(r.id==='core'){
+      const p=.6+.4*Math.sin(time*2),cx=r.x+R/2,cy=r.y+R/2;
+      const gr=ctx.createRadialGradient(cx,cy,2,cx,cy,34);gr.addColorStop(0,'rgba(255,200,90,'+p+')');gr.addColorStop(1,'rgba(255,140,30,0)');
+      ctx.fillStyle=gr;ctx.fillRect(cx-34,cy-34,68,68);
+      ctx.fillStyle='#ffb84a';ctx.fillRect(cx-8,cy-8,16,16);ctx.fillStyle='#fff3c8';ctx.fillRect(cx-4,cy-4,8,8);
+    }
+    ctx.save();ctx.shadowColor=k.c;ctx.shadowBlur=isSel?16:7;ctx.strokeStyle=k.c;ctx.lineWidth=isSel?3:2;
+    ctx.strokeRect(r.x+1,r.y+1,R-2,R-2);ctx.restore();
+  }else{
+    ctx.fillStyle='#0a0a0c';ctx.fillRect(r.x,r.y,R,R);
+    ctx.fillStyle='rgba(255,255,255,.035)';for(let y=0;y<R;y+=6)ctx.fillRect(r.x+6,r.y+y,R-12,2);
+    ctx.strokeStyle=r.state==='sealed'?'#241d16':'#3a3f4a';ctx.lineWidth=1;ctx.strokeRect(r.x+.5,r.y+.5,R-1,R-1);
+    ctx.fillStyle='#4c4338';ctx.textAlign='center';ctx.font='9px ui-monospace,monospace';
+    if(r.state==='sealed'){ctx.beginPath();ctx.arc(r.x+R/2,r.y+R/2-14,6,0,6.3);ctx.fill();ctx.fillText('SEALED',r.x+R/2,r.y+R/2+6)}
+    else{ctx.fillStyle='#4a5160';ctx.fillText('NO SIGNAL',r.x+R/2,r.y+R/2)}
+    if(isSel){ctx.strokeStyle='#8a93a8';ctx.lineWidth=2;ctx.strokeRect(r.x+1,r.y+1,R-2,R-2)}
+  }
+}
+function drawAgent(a){
+  const x=Math.round(a.x),y=Math.round(a.y);
+  const bob=a.state==='dormant'?0:(Math.sin(time*6+a.phase)>0?1:0);
+  ctx.fillStyle='rgba(0,0,0,.45)';ctx.fillRect(x-4,y+4,9,2);
+  if(a.state==='dormant'){ctx.fillStyle=a.color;ctx.fillRect(x-5,y,10,4);ctx.fillStyle='#c9cfdc';ctx.fillRect(x-7,y,3,3);
+    ctx.fillStyle='#8a93a8';ctx.font='8px ui-monospace,monospace';ctx.textAlign='left';ctx.fillText('z',x+6,y-2-((time*4)%4));return}
+  ctx.fillStyle=a.color;ctx.fillRect(x-3,y-3-bob,6,7);
+  ctx.fillStyle='#f2e6d4';ctx.fillRect(x-3,y-7-bob,6,5);
+  ctx.fillStyle='#10131c';ctx.fillRect(x-2+(a.dir>0?1:0),y-5-bob,1,1);ctx.fillRect(x+1+(a.dir>0?1:0)-1,y-5-bob,1,1);
+  if(a.state==='working'){ctx.fillStyle=a.color;ctx.fillRect(x+4,y-9-bob,2,2)}
+  if(sel===a.room){ctx.fillStyle='#d7deee';ctx.font='8px ui-monospace,monospace';ctx.textAlign='center';ctx.fillText(a.name,x,y-11-bob)}
+}
+
+/* interaction */
+cv.addEventListener('click',e=>{
+  const b=cv.getBoundingClientRect(),px=(e.clientX-b.left)*cv.width/b.width,py=(e.clientY-b.top)*cv.height/b.height;
+  const ha=agents.find(a=>Math.hypot(a.x-px,a.y-py)<12);if(ha)return openWs(ha.name);const r=rooms.find(r=>px>=r.x&&px<=r.x+R&&py>=r.y&&py<=r.y+R);if(!r)return;
+  if(r.state==='sealed')return unseal(r);
+  sel=r.id;showInfo(r);
+});
+function showInfo(r){
+  const here=agents.filter(a=>a.room===r.id);
+  $('info').innerHTML='<strong>'+esc(r.name)+'</strong> \u00b7 '+r.state+'<br>'+
+    (here.length?here.map(a=>'<a href="#" data-ag="'+esc(a.name)+'">'+esc(a.name)+'</a> ('+esc(status(a))+')').join('<br>'):'No agents here.');
+}
+function unseal(r){
+  const kinds=['aqua','grove','arcane','crypt','forge','garden','library'];
+  r.kind=kinds[Math.random()*kinds.length|0];r.state='active';r.seed=Math.random()*1e6|0;buildRoom(r);
+  log('factory','idle',r.name+' opened. No live worker is connected to this department yet.');sel=r.id;showInfo(r);
+}
+function placeAgent(a,r){a.x=r.x+R/2;a.y=r.y+R/2+16;a.path=[];a.wait=1;a.phase=Math.random()*6}
+
+/* ===== Workspaces + media library. LOCAL-ONLY PROTOTYPE: files live in this browser (IndexedDB), not in the cloud. ===== */
+const ROLES={'Production Manager':['Production Manager','Your connected factory AI. Chat with it to plan projects, organize work, and propose video-generation jobs for your approval.']};
+const ST=['Uploaded','Queued','Processing','Awaiting Review','Approved','Completed'];
+const OKT=['video/mp4','video/quicktime','video/webm'],MAXB=1.5e9;
+const W={open:false,lib:false,agent:null,tab:'Overview',pv:null,pvUrl:'',ren:null,del:null,auth:null,msg:'',chat:[]};
+const files=[];let acts=[],db=null;
+try{acts=JSON.parse(localStorage.getItem('ecoActs')||'[]')}catch(e){}
+const q=s=>esc(s).replace(/"/g,'&quot;');
+const sz=b=>b>1e9?(b/1e9).toFixed(2)+' GB':(b/1e6).toFixed(1)+' MB';
+const dur=s=>!s?'--:--':Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+const dt=t=>new Date(t).toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+const fid=id=>files.find(f=>f.id===id);
+function addAct(who,text,ag){acts.unshift({t:Date.now(),who,text,ag:ag||who});acts.length=Math.min(acts.length,80);try{localStorage.setItem('ecoActs',JSON.stringify(acts))}catch(e){}log(who,'working',text);render()}
+try{const o=indexedDB.open('ecoMedia',1);o.onupgradeneeded=()=>o.result.createObjectStore('f',{keyPath:'id'});
+ o.onsuccess=()=>{db=o.result;const g=db.transaction('f').objectStore('f').getAll();g.onsuccess=()=>{g.result.forEach(f=>{if(f.job&&f.job.status==='Processing'){f.job.status='Failed';f.job.note='Interrupted when the page closed.'}files.push(f)});files.sort((a,b)=>b.added-a.added);render()}}}catch(e){}
+const store=(f,del)=>new Promise(r=>{if(!db)return r();try{const s=db.transaction('f','readwrite').objectStore('f'),x=del?s.delete(f.id):s.put(f);x.onsuccess=x.onerror=()=>r()}catch(e){r()}});
+function probe(file){return new Promise((res,rej)=>{const u=URL.createObjectURL(file),v=document.createElement('video');v.muted=true;v.playsInline=true;v.preload='metadata';
+ const done=(ok,d)=>{URL.revokeObjectURL(u);ok?res(d):rej()};
+ v.onerror=()=>done(0);setTimeout(()=>done(0),8000);
+ v.onloadedmetadata=()=>{v.currentTime=Math.min(1,(v.duration||2)/2)};
+ v.onseeked=()=>{const c=document.createElement('canvas');c.width=160;c.height=Math.round(160*v.videoHeight/v.videoWidth)||90;c.getContext('2d').drawImage(v,0,0,c.width,c.height);done(1,{dur:v.duration,thumb:c.toDataURL('image/jpeg',.7)})};
+ v.src=u})}
+async function ingest(list,agent){
+  for(const file of list){
+    const type=file.type||(/\.mov$/i.test(file.name)?'video/quicktime':'');
+    if(!OKT.includes(type)){W.msg=file.name+': only MP4, MOV and WebM files are supported.';render();continue}
+    if(file.size>MAXB){W.msg=file.name+' is larger than 1.5 GB, the limit for this prototype.';render();continue}
+    const f={id:crypto.randomUUID(),name:file.name,size:file.size,type,added:Date.now(),agent:agent||null,shared:[],blob:file,dur:0,thumb:'',job:null};
+    files.unshift(f);W.msg='Saving '+file.name+' in this browser…';render();
+    try{const m=await probe(file);f.dur=m.dur;f.thumb=m.thumb}catch(e){f.err='This browser could not read a preview. The file is still saved.'}
+    await store(f);W.msg='';addAct('you','uploaded '+file.name+' (not sent to AI)',agent||'you')}
+}
+function startJob(f,agent){
+  if(!['video/mp4','video/webm'].includes(f.type)){W.msg='Real AI analysis currently accepts MP4 or WebM only. MOV can be stored locally, but this endpoint cannot analyze it yet.';render();return}
+  if(f.size>16*1024*1024){W.msg='This clip is larger than the AI model limit of 16 MB. It remains in your local library and was not sent.';render();return}
+  if(!f.dur||f.dur>60){W.msg='This AI analysis endpoint currently accepts clips up to 60 seconds. Longer-video section processing is not connected yet.';render();return}
+  f.job={status:'Queued',sec:0,n:1,agent,note:'Waiting to send the owner-authorized clip to Cloudflare AI.'};store(f);addAct(agent,'queued owner-authorized analysis of '+f.name,agent);run(f);
+}
+async function run(f){
+  const j=f.job;if(!j)return;j.status='Processing';j.note='Sending the approved clip to the authenticated Cloudflare AI analysis endpoint…';store(f);render();
+  try{
+    const response=await fetch('/api/video-editor/analyze',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':f.type,'X-Clip-Duration':String(f.dur),'X-Clip-Title':encodeURIComponent(f.name)},body:f.blob});
+    const data=await response.json().catch(()=>({}));
+    if(!response.ok)throw new Error(data.error||('Analysis request failed ('+response.status+').'));
+    if(!data.analysis||typeof data.analysis.description!=='string')throw new Error('The analysis service returned no usable result.');
+    j.analysis=data.analysis;j.status='Awaiting Review';j.sec=1;j.n=1;j.note='Real Cloudflare AI analysis returned. Review the description before accepting it.';
+    addAct('Production Manager','AI analysis is ready for your review: '+f.name,j.agent);
+  }catch(error){j.status='Failed';j.note=error.message||'The analysis request failed. Check owner sign-in and try again.';addAct(j.agent,'analysis failed for '+f.name+': '+j.note,j.agent)}
+  await store(f);render();
+}
+function actOn(k,b,f){
+ if(k==='x')return closeWs();
+ if(k==='tab'){W.tab=b.dataset.v;return}
+ if(k==='pv'){W.pv=f.id;W.pvUrl=URL.createObjectURL(f.blob);return}
+ if(k==='pvx'){URL.revokeObjectURL(W.pvUrl);W.pv=null;return}
+ if(k==='ren'){W.ren=f.id;return}
+ if(k==='rok'){f.name=$('rn').value.trim()||f.name;W.ren=null;store(f);return}
+ if(k==='del'){W.del=f.id;return}
+ if(k==='dok'){files.splice(files.indexOf(f),1);W.del=null;store(f,1);addAct('you','deleted '+f.name+' and its metadata','you');return}
+ if(k==='an'){W.auth=f.id;return}
+ if(k==='go'){W.auth=null;f.job&&0;startJob(f,W.lib?'lumen':W.agent);return}
+ if(k==='cx'){W.del=W.auth=W.ren=null;return}
+ if(k==='ap'){f.job.status='Approved';f.job.note='You accepted the AI-generated analysis. No video render or publishing job was started.';store(f);addAct('you','approved AI analysis for '+f.name,f.job.agent);f.job.status='Completed';store(f);addAct('Production Manager','analysis review completed for '+f.name,f.job.agent);return}
+ if(k==='rj'){f.job=null;store(f);addAct('you','rejected results for '+f.name,'you');return}
+ if(k==='rt'){f.job.status='Queued';addAct(f.job.agent,'retrying analysis of '+f.name,f.job.agent);run(f);return}
+ 
+}
+const btn=(k,t,f)=>'<button class="b" data-k="'+k+'" data-id="'+f.id+'">'+t+'</button>';
+function card(f){
+ const j=f.job,opt=s=>'<option value="">Unassigned</option>'+agents.map(a=>'<option'+(a.name===s?' selected':'')+'>'+a.name+'</option>').join('');
+ return '<div class="card fc"><div class="th">'+(f.thumb?'<img alt="" src="'+f.thumb+'">':'<span>no preview</span>')+'</div><div class="fm">'+
+ (W.ren===f.id?'<input id="rn" value="'+q(f.name)+'"> '+btn('rok','Save',f):'<strong>'+esc(f.name)+'</strong>')+
+ '<div class="dim">'+sz(f.size)+' \u00b7 '+dur(f.dur)+' \u00b7 '+dt(f.added)+'</div>'+(f.err?'<div class="dim">'+f.err+'</div>':'')+
+ '<div class="dim">Status: '+(j?j.status:'Uploaded \u00b7 not sent to AI')+'</div><div class="row">'+btn('pv','Preview',f)+btn('ren','Rename',f)+(j?'':btn('an','Analyze with AI',f))+btn('del','Delete',f)+'</div>'+
+ '<div class="row dim">Assigned <select data-k="as" data-id="'+f.id+'">'+opt(f.agent)+'</select> Share <select data-k="sh" data-id="'+f.id+'"><option value="">with\u2026</option>'+agents.filter(a=>a.name!==f.agent&&!f.shared.includes(a.name)).map(a=>'<option>'+a.name+'</option>').join('')+'</select></div>'+
+ (f.shared.length?'<div class="dim">Shared with: '+f.shared.join(', ')+'</div>':'')+'</div></div>'}
+function jobRow(f){const j=f.job,i=ST.indexOf(j.status),bad=j.status==='Failed';
+ return '<div class="card"><strong>'+esc(f.name)+'</strong> <span class="dim">('+j.agent+')</span><div class="chips">'+ST.map((s,k)=>'<span class="'+(!bad&&k<=i?'on':bad&&k<=1?'on':'')+'">'+s+'</span>').join('')+(bad?'<span class="bad">Failed</span>':'')+'</div><div class="bar"><i style="width:'+Math.round(j.sec/j.n*100)+'%"></i></div><div class="dim">'+j.sec+' of '+j.n+' analysis request(s) complete. The connected AI endpoint currently supports one clip up to 60 seconds.'+(j.note?' \u00b7 '+j.note:'')+'</div><div class="row">'+
+ (j.status==='Awaiting Review'?'<span class="dim">Production Manager asks: approve these results?</span>'+btn('ap','Approve',f)+btn('rj','Reject',f):'')+(bad?btn('rt','Retry',f):'')+'</div></div>'}
+async function sendManagerMessage(){
+ const input=$('managerInput'),message=input?.value.trim();
+ if(!message)return;
+ if(message.length>1500){W.msg='Please keep each message under 1,500 characters.';render();return}
+ W.chat.push({role:'user',content:message});
+ W.chat=W.chat.slice(-8);
+ W.msg='The Production Manager is thinking…';render();
+ try{
+  const outbound=[];let total=0;for(let i=W.chat.length-1;i>=0;i--){const item=W.chat[i];if(total+item.content.length>6000)continue;outbound.unshift(item);total+=item.content.length}const response=await fetch('/api/chat',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:outbound})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||('Chat request failed ('+response.status+').'));
+  if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('The Production Manager returned an empty response.');
+  W.chat.push({role:'assistant',content:data.reply.trim()});
+  W.chat=W.chat.slice(-8);
+  addAct('Production Manager','replied in the factory workspace');
+  if(data.proposed_job)addAct('Production Manager','submitted a video job proposal for owner approval');
+  W.msg=data.proposed_job?'A video job proposal was submitted. It has not started; review it in Video Jobs.':'';
+ }catch(error){W.chat.pop();W.msg=error.message||'The Production Manager could not be reached. Please try again.'}
+ render();
+}
+function render(){
+ if(!W.open)return;const ws=$('ws'),old=ws.querySelector('.wb'),st=old?old.scrollTop:0;
+ const a=agents.find(x=>x.name===W.agent),r=ROLES[W.agent]||['Agent',''];
+ const vis=W.lib?files:files.filter(f=>f.agent===W.agent||f.shared.includes(W.agent)),jobs=vis.filter(f=>f.job);
+ const tabs=W.lib?['Media']:['Overview','Media','Current Work','Results','Activity'];if(!tabs.includes(W.tab))W.tab=tabs[0];
+ let h='<div class="wh">'+(W.lib?'<div class="av" style="background:#4fd8e8">M</div><div class="grow"><strong>Media library</strong><div class="dim">All media you can access \u00b7 stored only in this browser</div></div>':'<div class="av" style="background:'+a.color+'">'+a.name[0].toUpperCase()+'</div><div class="grow"><strong>'+a.name+'</strong> \u00b7 '+r[0]+'<div class="dim">'+a.state+': '+esc(a.task)+'</div></div>')+'<button class="b" data-k="x">Close</button></div>';
+ h+='<div class="tabs">'+tabs.map(t=>'<button data-k="tab" data-v="'+t+'" class="'+(t===W.tab?'on':'')+'">'+t+'</button>').join('')+'</div><div class="wb">';
+ if(W.msg)h+='<div class="card">'+esc(W.msg)+'</div>';
+ if(W.tab==='Overview')h+='<div class="card">'+r[1]+'</div><div class="card"><strong>Factory status</strong><div class="dim">'+vis.length+' video'+(vis.length===1?'':'s')+' available · '+jobs.filter(f=>f.job.status!=='Completed').length+' media task(s) still open</div></div><div class="card"><strong>Chat with Production Manager</strong><div id="managerChat" aria-live="polite">'+(W.chat.length?W.chat.map(m=>'<div class="card"><strong>'+ (m.role==='user'?'You':'Production Manager') +'</strong><div>'+esc(m.content)+'</div></div>').join(''):'<div class="dim">Your connected factory AI is ready. Ask it to plan work, organize a project, or help with your next video.</div>')+'</div><textarea id="managerInput" rows="3" placeholder="Message the Production Manager…"></textarea><div class="row"><button class="b" data-k="manager-send">Send message</button></div><div class="dim">Connected to the existing factory AI endpoint. Video jobs remain pending until you approve them.</div></div>';
+ if(W.tab==='Media'){h+='<label class="drop" for="fi">Tap to choose videos, or drop them here<br><span class="dim">MP4, MOV, WebM \u00b7 saved in this browser only (local prototype, not cloud storage)</span></label>'+(vis.length?vis.map(card).join(''):'<div class="dim">No media yet. Uploading never sends anything to AI.</div>')}
+ if(W.tab==='Current Work')h+=jobs.filter(f=>f.job.status!=='Completed').map(jobRow).join('')||'<div class="dim">No tasks in progress. Use Analyze with AI on a video in Media.</div>';
+ if(W.tab==='Results')h+=jobs.filter(f=>f.job.status==='Completed').map(f=>'<div class="card fc"><div class="th">'+(f.thumb?'<img alt="" src="'+f.thumb+'">':'')+'</div><div class="fm"><strong>'+esc(f.name)+'</strong><div class="dim">'+(f.job.analysis?esc(f.job.analysis.description):'No AI analysis result is available.')+' <span class="dim">Model: '+esc(f.job.analysis?.model||'Cloudflare AI')+'</span></div></div></div>').join('')||'<div class="dim">No completed work yet.</div>';
+ if(W.tab==='Activity'){const l=acts.filter(x=>W.lib||x.ag===W.agent||x.who===W.agent);h+=l.map(x=>'<div class="card"><span class="dim">'+new Date(x.t).toLocaleTimeString([],{hour:'2-digit',minute:'2-digit'})+'</span> '+esc(x.who)+': '+esc(x.text)+'</div>').join('')||'<div class="dim">No activity yet.</div>'}
+ h+='</div>';
+ const m=c=>'<div class="modal"><div>'+c+'</div></div>',pf=fid(W.pv),df=fid(W.del),af=fid(W.auth);
+ if(pf)h+=m('<video controls playsinline src="'+W.pvUrl+'"></video><div class="row"><span class="dim grow">'+esc(pf.name)+'</span>'+btn('pvx','Close',pf)+'</div>');
+ if(df)h+=m('<strong>Delete '+esc(df.name)+'?</strong><p class="dim">This removes the stored file and its details. It cannot be undone.</p><div class="row">'+btn('dok','Delete permanently',df)+btn('cx','Cancel',df)+'</div>');
+ if(af)h+=m('<strong>Allow AI analysis?</strong><p>'+esc(af.name)+' ('+sz(af.size)+') will be sent to an external AI service for analysis, only after you approve here.</p><p class="dim">If you authorize this, the clip will be sent to Cloudflare Workers AI for video and soundtrack analysis. Current live limits: MP4 or WebM, up to 16 MB and 60 seconds. MOV and longer clips are not supported by this analysis endpoint yet.</p><div class="row">'+btn('go','Authorize analysis',af)+btn('cx','Cancel',af)+'</div>');
+ ws.innerHTML=h;const nb=ws.querySelector('.wb');if(nb)nb.scrollTop=st}
+function openWs(name){W.open=true;W.lib=false;W.agent=name;W.tab='Overview';W.msg='';$('ws').classList.add('on');render()}
+function closeWs(){if(W.pvUrl)URL.revokeObjectURL(W.pvUrl);W.pv=null;W.open=false;$('ws').classList.remove('on');$('ws').innerHTML=''}
+$('lib').onclick=()=>{W.open=true;W.lib=true;W.agent=null;W.tab='Media';W.msg='';$('ws').classList.add('on');render()};
+$('ws').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.tagName==='SELECT')return;if(b.dataset.k==='manager-send'){sendManagerMessage();return}W.msg='';actOn(b.dataset.k,b,fid(b.dataset.id));render()});
+$('ws').addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const f=fid(s.dataset.id);if(!f)return;
+ if(s.dataset.k==='as'){f.agent=s.value||null;addAct('you','assigned '+f.name+' to '+(s.value||'nobody'),s.value||'you')}
+ if(s.dataset.k==='sh'&&s.value){f.shared.push(s.value);addAct('you','shared '+f.name+' with '+s.value,s.value)}
+ store(f);render()});
+$('ws').addEventListener('dragover',e=>e.preventDefault());
+$('ws').addEventListener('drop',e=>{e.preventDefault();ingest([...e.dataTransfer.files],W.lib?null:W.agent)});
+$('fi').addEventListener('change',e=>{ingest([...e.target.files],W.lib?null:W.agent);e.target.value=''});
+$('info').addEventListener('click',e=>{const a=e.target.closest('[data-ag]');if(a){e.preventDefault();openWs(a.dataset.ag)}});
+addEventListener('keydown',e=>{if(e.key==='Escape'&&W.open)closeWs()});
+
+/* public hooks for other systems */
+window.eco={rooms,agents,log,
+  addAgent(o){const r=byId(o.room);if(!r||r.state!=='active')return false;placeAgent(o,r);o.state=o.state||'idle';o.task=o.task||'';agents.push(o);return true},
+  setRoom(id,state){const r=byId(id);if(!r)return;r.state=state;if(state==='active'&&!r.cache)buildRoom(r)},
+  setAgent(name,patch){const a=agents.find(x=>x.name===name);if(a)Object.assign(a,patch)}
+};
+log('Production Manager','idle','connected to the existing factory AI service');
+requestAnimationFrame(frame);
+</script>
+</body>
+</html>
