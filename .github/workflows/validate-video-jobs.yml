@@ -4,7 +4,7 @@ on:
   pull_request:
     branches: [main]
   push:
-    branches: [main, feature/kaggle-approved-job-queue, feature/factory-task-engine]
+    branches: [main, feature/kaggle-approved-job-queue, feature/factory-task-engine, feature/phase-1-autonomous-creative]
 
 jobs:
   syntax:
