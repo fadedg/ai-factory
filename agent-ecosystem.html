@@ -348,7 +348,7 @@ async function sendManagerMessage(){
  W.chat=W.chat.slice(-8);
  W.msg='The Production Manager is thinking…';render();
  try{
-  const response=await fetch('/api/chat',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:W.chat})});
+  const outbound=[];let total=0;for(let i=W.chat.length-1;i>=0;i--){const item=W.chat[i];if(total+item.content.length>6000)continue;outbound.unshift(item);total+=item.content.length}const response=await fetch('/api/chat',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:outbound})});
   const data=await response.json().catch(()=>({}));
   if(!response.ok)throw new Error(data.error||('Chat request failed ('+response.status+').'));
   if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('The Production Manager returned an empty response.');
