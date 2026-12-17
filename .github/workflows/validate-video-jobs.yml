@@ -34,4 +34,4 @@ jobs:
           python-version: "3.11"
 
       - name: Check Kaggle runner and Shorts assembler Python syntax
-        run: python -m py_compile kaggle/kaggle_worker.py kaggle/assemble_short.py
+        run: python -m py_compile kaggle/kaggle_worker.py kaggle/assemble_short.py kaggle/shorts_worker.py
