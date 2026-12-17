@@ -28,7 +28,17 @@ async function handleVideoAnalysis(request, env, url) {
     if (!limit.success) return json({ error: "The Video Editor Agent is taking a short break. Please try again in about a minute." }, 429);
   }
   let form;
-  try { form = await request.formData(); } catch { return json({ error: "I couldn't read the uploaded clip." }, 400); }
+  try {
+    form = await request.formData();
+  } catch (error) {
+    console.error("Video Editor multipart upload parsing failed:", {
+      name: error?.name || "Error",
+      message: String(error?.message || error).slice(0, 300),
+      contentType: request.headers.get("content-type") || "missing",
+      contentLength: request.headers.get("content-length") || "unknown"
+    });
+    return json({ error: "I couldn't read the uploaded clip. The upload parser failed; check the Worker logs for details." }, 400);
+  }
   const file = form.get("video");
   if (!(file instanceof File) || !file.size) return json({ error: "Choose a video clip to analyze." }, 400);
   if (!["video/mp4", "video/webm"].includes(file.type)) return json({ error: "For this first analysis version, choose an MP4 or WebM clip." }, 415);
