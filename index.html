@@ -357,7 +357,8 @@ async function sendManagerMessage(){
   W.chat=W.chat.slice(-8);
   addAct('Production Manager','replied in the factory workspace');
   if(data.proposed_job)addAct('Production Manager','submitted a video job proposal for owner approval');
-  W.msg=data.proposed_job?'A video job proposal was submitted. It has not started; review it in Video Jobs.':'';
+  if(data.proposed_task)addAct('Production Manager','submitted a '+data.proposed_task.department+' specialist task for owner approval');
+  W.msg=data.proposed_job?'A video job proposal was submitted. It has not started; review it in Video Jobs.':data.proposed_task?'A specialist task proposal was created. It has not run; review it in Task Control.':'';
  }catch(error){W.chat.pop();W.msg=error.message||'The Production Manager could not be reached. Please try again.'}
  render();
 }
