@@ -14,7 +14,7 @@ class BundleSafetyTests(unittest.TestCase):
         self.assertEqual(renderer.safe_member_name("clips/01-shot.mp4"), "clips/01-shot.mp4")
 
     def test_rejects_traversal_and_absolute_paths(self):
-        for name in ("../escape.mp4", "/tmp/escape.mp4", "clips/../../escape.mp4", r"clips\escape.mp4"):
+        for name in ("../escape.mp4", "/tmp/escape.mp4", "clips/../../escape.mp4", r"clips\\escape.mp4"):
             with self.subTest(name=name):
                 with self.assertRaises(ValueError):
                     renderer.safe_member_name(name)
@@ -63,7 +63,8 @@ class BundleSafetyTests(unittest.TestCase):
             plan_path.write_text(json.dumps(package), encoding="utf-8")
             loaded, scenes, music = renderer.load_and_validate_plan(plan_path, root)
             self.assertEqual(loaded["episode"]["format"], "9:16")
-            self.assertEqual(scenes[0]["_duration"], 3)\n            self.assertIsNone(music)
+            self.assertEqual(scenes[0]["_duration"], 3)
+            self.assertIsNone(music)
 
     def test_rejects_unapproved_package(self):
         with tempfile.TemporaryDirectory() as temp:
@@ -78,6 +79,54 @@ class BundleSafetyTests(unittest.TestCase):
             }), encoding="utf-8")
             with self.assertRaises(ValueError):
                 renderer.load_and_validate_plan(plan_path, root)
+
+
+class MediaRenderTests(unittest.TestCase):
+    def test_caption_file_is_scene_synchronized(self):
+        with tempfile.TemporaryDirectory() as temp:
+            path = Path(temp) / "captions.srt"
+            count = renderer.make_captions([{
+                "narration": "An ordinary person discovers a strange ability.",
+                "on_screen_text": "Five seconds ahead",
+                "_duration": 4.0
+            }], path)
+            self.assertGreater(count, 0)
+            text = path.read_text(encoding="utf-8")
+            self.assertIn("-->", text)
+            self.assertIn("Five seconds ahead", text)
+
+    @unittest.skipUnless(renderer.shutil.which("ffmpeg") and renderer.shutil.which("ffprobe"),
+                         "FFmpeg/FFprobe are not installed")
+    def test_full_render_preserves_video_and_audio(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            source = root / "source.mp4"
+            renderer.run([
+                renderer.shutil.which("ffmpeg"), "-hide_banner", "-y",
+                "-f", "lavfi", "-i", "color=c=blue:s=160x240:r=30",
+                "-f", "lavfi", "-i", "sine=frequency=440:sample_rate=48000",
+                "-t", "2", "-c:v", "libx264", "-pix_fmt", "yuv420p",
+                "-c:a", "aac", "-shortest", str(source)
+            ])
+            scene = {
+                "clip_id": "clip-1", "trim_start_seconds": 0,
+                "trim_end_seconds": 2, "transition": "cut",
+                "narration": "", "on_screen_text": "Test caption",
+                "_source": source, "_duration": 2.0
+            }
+            output = root / "rendered.mp4"
+            report = renderer.render(
+                {"episode": {"format": "9:16", "title": "Test"}},
+                [scene], None, output, root,
+                renderer.shutil.which("ffmpeg"), renderer.shutil.which("ffprobe"),
+                "en-US-AriaNeural", False, True
+            )
+            self.assertTrue(output.is_file())
+            self.assertEqual(report["status"], "rendered_with_audio")
+            media = renderer.probe(output, renderer.shutil.which("ffprobe"))
+            self.assertTrue(media["has_video"])
+            self.assertTrue(media["has_audio"])
+            self.assertGreater(media["duration"], 1.5)
 
 
 if __name__ == "__main__":
