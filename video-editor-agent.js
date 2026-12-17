@@ -99,7 +99,8 @@ async function exportApprovedBundle(){
  if(!approved||planDirty||!plan||!included.length)throw Error("Approve a current editing plan with at least one included scene first.");
  const selected=[...new Set(included.map(item=>item.clip_id))].map(id=>clipById.get(id));
  if(selected.some(item=>!item||!(item.blob instanceof Blob)))throw Error("One of the selected source video files is missing. Refresh the local clip library.");
- const musicFile=$("#editorBackgroundMusic").files?.[0]||null;\n const totalBytes=selected.reduce((sum,item)=>sum+(item.blob.size||0),0)+(musicFile?.size||0);
+ const musicFile=$("#editorBackgroundMusic").files?.[0]||null;
+ const totalBytes=selected.reduce((sum,item)=>sum+(item.blob.size||0),0)+(musicFile?.size||0);
  if(totalBytes>60*1024*1024)throw Error("These clips total more than 60 MB. iPhone browsers need extra memory to assemble a ZIP, so export the edit instructions separately or select fewer/smaller clips.");
  bundleButton.disabled=true;bundleButton.textContent="Preparing local ZIP…";message.textContent="Packaging your selected clips and approved edit instructions locally. Keep this page open.";
  try{
@@ -112,7 +113,9 @@ async function exportApprovedBundle(){
    usedNames.add(name);paths.set(source.id,name);
    entries.push({name,bytes:new Uint8Array(await source.blob.arrayBuffer())});
   }
-  let musicPath=null;\n  if(musicFile){const ext=((musicFile.name.match(/\\.([a-zA-Z0-9]{1,8})$/)||[])[1]||"mp3").toLowerCase();musicPath="audio/background-music."+ext;entries.push({name:musicPath,bytes:new Uint8Array(await musicFile.arrayBuffer())});}\n  const payload=buildApprovedPayload(paths,musicPath);
+  let musicPath=null;
+  if(musicFile){const ext=((musicFile.name.match(/\\.([a-zA-Z0-9]{1,8})$/)||[])[1]||"mp3").toLowerCase();musicPath="audio/background-music."+ext;entries.push({name:musicPath,bytes:new Uint8Array(await musicFile.arrayBuffer())});}
+  const payload=buildApprovedPayload(paths,musicPath);
   entries.unshift({name:"edit-package.json",bytes:new TextEncoder().encode(JSON.stringify(payload,null,2))});
   entries.push({name:"README.txt",bytes:new TextEncoder().encode("AI Factory approved edit bundle\n\nThis ZIP contains original imported source clips and edit-package.json.\nIt is not a rendered video. No media was uploaded during export.\nA compatible renderer must use each scene.bundle_path to locate its source clip.\nThe edit plan records owner approval, but does not authorize publishing.\n")});
   const blob=await createStoredZip(entries);
