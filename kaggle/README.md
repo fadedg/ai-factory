@@ -54,8 +54,8 @@ Kaggle must be active; a free Kaggle notebook is not a permanent always-on worke
 ## Important production limitations
 
 - The current Wan 2.1 runner produces very short landscape test clips (the existing tested setup is a 9-frame clip), not a finished vertical 30–60 second Short.
-- Shorts production still needs vertical 9:16 generation, multi-scene orchestration, reliable scene generation, narration/voice, music and sound mixing, editing, subtitles, final MP4 export, and quality checks. This is the immediate production priority; 8–10 minute episodes are deferred until Shorts work reliably.
-- MP4 transfer and in-site playback are not included. The generated MP4 remains in the Kaggle session for download. **Do not create an R2 bucket or add payment details for this project.**
+- A new multi-scene Shorts worker now connects approved scripts to 3–5 Wan scenes, free online English narration, script-timed captions, vertical FFmpeg assembly, and a completion report. This code has passed syntax checks but still needs a real Kaggle end-to-end run; visual and audio quality are not yet verified. 8–10 minute episodes remain deferred.
+- Without an existing private R2 binding, the MP4 remains in the Kaggle session for download; the website can show the completion report and output path but cannot play the file inline. **Do not create an R2 bucket or add payment details for this project.**
 - YouTube publishing and channel-account integration are not implemented.
 - Bot 001 is currently the only active robot. Other department agents are later work.
 
