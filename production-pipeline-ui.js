@@ -2,7 +2,6 @@
    separate approval-gated scene jobs. It never approves, starts, or publishes jobs. */
 (() => {
   "use strict";
-  const attached = new WeakSet();
 
   function scenePrompt(scene, episodeTitle, index) {
     const heading = "Original What If? short: " + episodeTitle + ". Scene " + (scene.scene_number || index + 1) + ". ";
@@ -14,8 +13,7 @@
   }
 
   function attach(developmentId, pack, title, card) {
-    if (!card || attached.has(card) || !Array.isArray(pack.scenes) || !pack.scenes.length) return;
-    attached.add(card);
+    if (!card || card.querySelector(".production-pipeline") || !Array.isArray(pack.scenes) || !pack.scenes.length) return;
 
     const section = document.createElement("section");
     section.className = "production-pipeline";
