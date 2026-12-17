@@ -76,3 +76,52 @@ The current Wrangler preview configuration references the existing D1 database I
 - Confirm the Kaggle runner still uses the existing model files and fixed Wan 2.1 settings.
 - Confirm diagnostics remain proposals only and no notebook code is automatically changed.
 - Check that the Project Progress page accurately distinguishes live, review, blocked, and planned work.
+
+
+## New: vertical Shorts post-production assembler
+
+The repository now includes `kaggle/assemble_short.py`. This is a real editing stage, not a video generator. It takes scene clips already generated in the Kaggle session and:
+
+- normalizes every clip to vertical 9:16 (720×1280 or 1080×1920);
+- joins the scenes in manifest order;
+- adds a narration audio track;
+- optionally mixes a background music file at a quieter level;
+- optionally burns supplied SRT captions into the video;
+- exports an H.264/AAC MP4 suitable for review as a Short.
+
+It uses FFmpeg already available in the Kaggle environment; it does not require a paid API or upload the result anywhere.
+
+### Input manifest
+
+Create a folder for one episode, put the scene clips, narration, and optional SRT/music files in it, then create `manifest.json`:
+
+```json
+{
+  "width": 720,
+  "height": 1280,
+  "fps": 30,
+  "scenes": [
+    { "file": "scene_01.mp4" },
+    { "file": "scene_02.mp4" },
+    { "file": "scene_03.mp4" }
+  ],
+  "narration_audio": "narration.wav",
+  "captions_srt": "captions.srt",
+  "music_audio": "music.mp3",
+  "output": "finished_short.mp4"
+}
+```
+
+Only `scenes` and `narration_audio` are required. Omit `captions_srt` or `music_audio` when those assets are not available. The script does not fabricate narration or captions: the audio and SRT must be supplied as real files.
+
+Run in Kaggle:
+
+```bash
+python /kaggle/working/ai-factory/kaggle/assemble_short.py --manifest /kaggle/working/shorts/episode-001/manifest.json
+```
+
+The output is saved next to the manifest unless `output` specifies another relative path. Review the finished file before using it.
+
+### Current boundary
+
+This assembler completes the editing/export part once scene clips, narration, and optional captions exist. The live system still does not automatically create all those assets or orchestrate a multi-scene episode from an approved script. The existing Wan worker remains a manual, one-job-at-a-time runner and generates short landscape test clips. The next engineering step is to connect approved episode scene packages to multi-scene Kaggle generation, then add a free narration/caption path and return the finished MP4 to the owner-only review screen. Publishing remains separate and requires a future explicit owner approval.
