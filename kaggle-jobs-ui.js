@@ -30,7 +30,7 @@
   page.id = "videoJobs";
   page.innerHTML = `
     <h1>Video Production Control</h1>
-    <p class="sub">Bot 001 can prepare complete multi-scene Shorts. Your signed-in approval releases a production job to the Kaggle Shorts runner.</p>
+    <p class="sub">The existing Video Jobs area is where finished MP4s are reviewed. Wan 2.1 jobs and TAAFT clip-edit jobs require your approval before Kaggle can render them.</p>
     <div class="jobs-card" id="ownerAuthCard">
       <h2 style="font-size:15px;margin:0 0 7px">Owner sign-in</h2>
       <p class="job-meta">Sign in to review private jobs and approve or reject generation requests. Your password is sent only to this site's Worker and is not saved in browser storage.</p>
@@ -65,7 +65,7 @@
     </div>
     <div class="jobs-card">
       <h2 style="font-size:14px;margin:0 0 7px">Current safety boundary</h2>
-      <p class="job-meta">The runner accepts only fixed Wan 2.1 settings and never executes code or shell commands supplied by Bot 001. Bot 001's frame diagnosis is a proposal only. Code changes require a separate owner approval and review.</p>
+      <p class="job-meta">Wan 2.1 generation uses fixed allow-listed settings. TAAFT clip generation remains manual in the provider website; the Kaggle TAAFT worker only assembles clips you imported and approved. Both render queues require owner approval. The runners never execute arbitrary code or shell commands supplied by an AI agent.</p>
     </div>
   `;
   document.querySelector("main").append(page);
