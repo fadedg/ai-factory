@@ -29,6 +29,21 @@ def ffmpeg_path():
     return path
 
 
+def probe_duration(path, ffmpeg):
+    ffprobe = shutil.which("ffprobe")
+    if not ffprobe:
+        raise RuntimeError("ffprobe is required alongside ffmpeg.")
+    result = subprocess.run(
+        [ffprobe, "-v", "error", "-show_entries", "format=duration",
+         "-of", "default=noprint_wrappers=1:nokey=1", str(path)],
+        check=True, capture_output=True, text=True
+    )
+    duration = float(result.stdout.strip())
+    if duration <= 0:
+        raise ValueError(f"Could not determine clip duration: {path}")
+    return duration
+
+
 def escape_filter_path(path):
     # ffmpeg filter argument escaping (colon, quote, backslash, comma, brackets).
     value = str(path.resolve()).replace("\\", "\\\\")
@@ -77,7 +92,14 @@ def main():
             segment = temp_dir / f"scene_{index:02d}.mp4"
             # Fill a vertical frame without stretching. Center crop is predictable;
             # scene prompts should keep important subjects near the center.
+            source_duration = probe_duration(source, ffmpeg)
+            target_duration = float(scene.get("duration_seconds", 0) or 0)
+            timing_filter = (
+                f"setpts={target_duration / source_duration:.6f}*PTS,"
+                if target_duration > 0 else ""
+            )
             video_filter = (
+                timing_filter +
                 f"scale={width}:{height}:force_original_aspect_ratio=increase,"
                 f"crop={width}:{height},fps={fps},setsar=1,format=yuv420p"
             )
