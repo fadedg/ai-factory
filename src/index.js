@@ -4,7 +4,7 @@ import { handleVideoEditor } from "./video-editor.js";
 import { createPendingVideoJob, handleKaggleJobs } from "./kaggle-jobs.js";
 import { handleDiagnostics } from "./diagnostics.js";
 import { collectYoutubeResearch, ensureCreativeTables, handleCreative } from "./creative.js";
-import { handleFactoryTasks } from "./factory-tasks.js";
+import { createPendingFactoryTask, handleFactoryTasks } from "./factory-tasks.js";
 
 const SYSTEM_PROMPT = `You are Production Manager, the AI Manager of the user's personal AI Factory.
 
@@ -422,6 +422,32 @@ export default {
           /\b(?:can|could|would)\s+you\s+(?:please\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage) ||
           /\b(?:i want|i'd like|i need)\s+(?:you to\s+)?(?:create|make|generate|produce|render)\s+(?:me\s+)?(?:a\s+)?(?:video|clip|animation)\b/i.test(lastUserMessage);
         let proposedJob = null;
+        let proposedTask = null;
+        const explicitSpecialistRequest = !explicitVideoRequest && (
+          /\b(?:research|investigate|analy[sz]e)\b[\s\S]{0,100}\b(?:youtube|videos?|channels?|topic|market|trend|competitors?)\b/i.test(lastUserMessage) ? "youtube_research" :
+          /\b(?:write|draft|create|develop)\b[\s\S]{0,100}\b(?:script|narration|story script|episode script)\b/i.test(lastUserMessage) ? "script_draft" :
+          /\b(?:plan|map out|organize)\b[\s\S]{0,100}\b(?:project|workflow|milestones|production)\b/i.test(lastUserMessage) ? "project_plan" :
+          /\b(?:review|check|audit|quality[- ]check)\b[\s\S]{0,100}\b(?:this|the|my|our|script|draft|brief|material|text)\b/i.test(lastUserMessage) ? "quality_review" :
+          null
+        );
+        if (explicitSpecialistRequest && env.DB && await isOwnerAuthenticated(request, env)) {
+          try {
+            const context = safeMessages.slice(0, -1).slice(-4)
+              .map(message => message.role.toUpperCase() + ": " + message.content).join("\n\n").slice(0, 5000);
+            const created = await createPendingFactoryTask(
+              env.DB, explicitSpecialistRequest, lastUserMessage, context,
+              explicitSpecialistRequest === "youtube_research" ? "Manager request · YouTube research" :
+              explicitSpecialistRequest === "script_draft" ? "Manager request · Script draft" :
+              explicitSpecialistRequest === "project_plan" ? "Manager request · Project plan" :
+              "Manager request · Quality review"
+            );
+            proposedTask = { task_id: created.id, task_type: created.task_type, department: created.department, status: created.status };
+            finalReply += "\n\nI've sent this to the " + created.department + " specialist as a task proposal. It is waiting for your approval and has NOT run. Open Task Control to review it.";
+          } catch (taskError) {
+            console.error("Production Manager could not create a specialist task proposal:", taskError);
+            finalReply += "\n\nI couldn't create the specialist task proposal, so no specialist work was started.";
+          }
+        }
         if (explicitVideoRequest && env.DB) {
           try {
             const created = await createPendingVideoJob(env.DB, lastUserMessage);
@@ -432,7 +458,7 @@ export default {
             finalReply += "\n\nI couldn't submit the video request to the approval queue, so nothing was started.";
           }
         }
-        return json({ reply: finalReply, proposed_job: proposedJob });
+        return json({ reply: finalReply, proposed_job: proposedJob, proposed_task: proposedTask });
       } catch (error) {
         console.error("Production Manager inference failed:", error);
         return json({ error: "Production Manager couldn't reach its AI model just now. Please try again shortly." }, 503);
