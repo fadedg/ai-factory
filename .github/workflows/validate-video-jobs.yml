@@ -34,4 +34,6 @@ jobs:
           python-version: "3.11"
 
       - name: Check Kaggle runner Python syntax
-        run: python -m py_compile kaggle/kaggle_worker.py kaggle/taaft_ffmpeg_renderer.py
+        run: |
+          python -m py_compile kaggle/kaggle_worker.py kaggle/taaft_ffmpeg_renderer.py kaggle/test_taaft_ffmpeg_renderer.py
+          python -m unittest discover -s kaggle -p 'test_*.py' -v
