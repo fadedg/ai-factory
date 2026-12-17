@@ -14,6 +14,28 @@ function sameOrigin(request, url) {
   return request.headers.get("Origin") === url.origin;
 }
 
+
+
+const IDEA_STOP_WORDS = new Set(["about","after","again","against","also","because","before","being","between","could","every","first","from","have","into","just","like","more","most","other","over","same","should","some","than","that","their","them","then","there","these","they","this","those","through","under","very","what","when","where","which","while","with","would","your","story","stories","whatif","what-if","video","youtube","short","shorts"]);
+function ideaTokens(value) {
+  return new Set(String(value || "").toLocaleLowerCase().normalize("NFKD").replace(/[^a-z0-9]+/g, " ").trim().split(/\s+/).filter(word => word.length > 3 && !IDEA_STOP_WORDS.has(word)));
+}
+export function isDuplicateIdea(candidate, previousIdeas) {
+  const title = String(candidate.title || "").toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+  const combined = ideaTokens(String(candidate.title || "") + " " + String(candidate.concept || ""));
+  if (combined.size < 5) return false;
+  for (const previous of previousIdeas || []) {
+    const previousTitle = String(previous.title || "").toLocaleLowerCase().replace(/[^a-z0-9]+/g, " ").trim();
+    if (title && title === previousTitle) return true;
+    const previousTokens = ideaTokens(String(previous.title || "") + " " + String(previous.concept || ""));
+    if (previousTokens.size < 5) continue;
+    let shared = 0;
+    for (const token of combined) if (previousTokens.has(token)) shared++;
+    if (shared / Math.min(combined.size, previousTokens.size) >= 0.78) return true;
+  }
+  return false;
+}
+
 function extractText(result) {
   return result?.response ?? result?.choices?.[0]?.message?.content ??
     result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
@@ -146,6 +168,8 @@ async function recentResearch(db) {
 }
 
 async function createIdeas(env, direction, research) {
+  const previousResult = await env.DB.prepare("SELECT title, concept FROM creative_ideas ORDER BY created_at DESC LIMIT 40").all();
+  const previousIdeas = previousResult.results || [];
   const researchContext = research.sources.map(source => ({
     video_id: source.video_id, title: source.title, channel: source.channel_title,
     published_at: source.published_at, views: source.view_count,
@@ -158,10 +182,10 @@ async function createIdeas(env, direction, research) {
     : "No verified YouTube research is available. Generate original concepts from general storytelling principles only. Clearly do not claim the ideas are research-backed. Return an empty source_ids array.";
   const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
     messages: [
-      { role: "system", content: "You are Bot 001, a creative strategist for an original What If? YouTube Shorts channel. Return ONLY valid JSON with one key ideas: exactly 3 objects with title, hook, concept, format, why_promising, originality_angle, and source_ids (array of video ID strings). Keep ideas specific, visually filmable with a small creator's free tools, and suitable for a 30–60 second YouTube Short that can be produced quickly. Avoid copyrighted characters and franchise lore. Do not fabricate research facts." },
-      { role: "user", content: researchInstruction + "\nChannel direction: " + direction.slice(0, 700) + "\nResearch data: " + JSON.stringify(researchContext) }
+      { role: "system", content: "You are Bot 001, a creative strategist for an original What If? YouTube Shorts channel. Return ONLY valid JSON with one key ideas: exactly 5 distinct candidate objects with title, hook, concept, format, why_promising, originality_angle, and source_ids (array of video ID strings). Keep ideas specific, visually filmable with a small creator's free tools, and suitable for a 30–60 second YouTube Short that can be produced quickly. Avoid copyrighted characters and franchise lore. Do not fabricate research facts. Avoid repeating or lightly rewording any premise, central twist, title, or distinctive scenario in the supplied recent idea history." },
+      { role: "user", content: researchInstruction + "\nChannel direction: " + direction.slice(0, 700) + "\nRecent idea history to avoid repeating: " + JSON.stringify(previousIdeas.map(item => ({ title: String(item.title || "").slice(0, 120), concept: String(item.concept || "").slice(0, 260) }))) + "\nResearch data: " + JSON.stringify(researchContext) }
     ],
-    max_completion_tokens: 1800,
+    max_completion_tokens: 2600,
     temperature: 0.8,
     chat_template_kwargs: { enable_thinking: false }
   });
@@ -173,7 +197,7 @@ async function createIdeas(env, direction, research) {
   if (!Array.isArray(parsed.ideas)) throw new Error("Bot 001's response did not include an ideas list.");
   const validIds = new Set(research.sources.map(source => source.video_id));
   const ideas = parsed.ideas.filter(item => item && ["title","hook","concept","format","why_promising","originality_angle"].every(key => typeof item[key] === "string"))
-    .slice(0, 3).map(item => ({
+    .slice(0, 5).map(item => ({
       title: item.title.trim().slice(0, 120),
       hook: item.hook.trim().slice(0, 400),
       concept: item.concept.trim().slice(0, 1800),
@@ -182,18 +206,20 @@ async function createIdeas(env, direction, research) {
       originality_angle: item.originality_angle.trim().slice(0, 700),
       source_ids: Array.isArray(item.source_ids) ? item.source_ids.filter(id => typeof id === "string" && validIds.has(id)).slice(0, 8) : []
     }));
-  if (ideas.length !== 3 || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than three complete ideas.");
+  if (ideas.length !== 5 || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than five complete idea candidates.");
+  const freshIdeas = ideas.filter(idea => !isDuplicateIdea(idea, previousIdeas)).slice(0, 3);
+  if (freshIdeas.length !== 3) throw new Error("Bot 001 could not produce three sufficiently original ideas after checking recent history. No ideas were saved; please try again.");
   await ensureCreativeTables(env.DB);
-  const statements = ideas.map(idea => env.DB.prepare(`
+  const statements = freshIdeas.map(idea => env.DB.prepare(`
     INSERT INTO creative_ideas (id, title, hook, concept, format, why_promising, originality_angle, research_status, research_summary, source_ids, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')
   `).bind(crypto.randomUUID(), idea.title, idea.hook, idea.concept, idea.format, idea.why_promising, idea.originality_angle,
     research.status, research.note, JSON.stringify(idea.source_ids)));
   statements.push(env.DB.prepare(
     "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
-  ).bind(crypto.randomUUID(), "creative_ideas", "Bot 001 generated 3 original video ideas" + (research.status === "researched" ? " using YouTube research." : " without YouTube research."), JSON.stringify({ research_status: research.status, source_count: research.sources.length, titles: ideas.map(item => item.title) })));
+  ).bind(crypto.randomUUID(), "creative_ideas", "Bot 001 generated 3 original video ideas after checking recent history" + (research.status === "researched" ? " using YouTube research." : " without YouTube research."), JSON.stringify({ research_status: research.status, source_count: research.sources.length, titles: freshIdeas.map(item => item.title) })));
   await env.DB.batch(statements);
-  return ideas.map(idea => ({ ...idea, research_status: research.status, sources: research.sources.filter(source => idea.source_ids.includes(source.video_id)) }));
+  return freshIdeas.map(idea => ({ ...idea, research_status: research.status, sources: research.sources.filter(source => idea.source_ids.includes(source.video_id)) }));
 }
 
 async function developIdea(env, idea, sources) {
