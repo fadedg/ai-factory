@@ -15,6 +15,33 @@ function parseJson(raw) {
 }
 const clean = (value, max) => typeof value === "string" ? value.trim().slice(0, max) : "";
 
+async function readBodyLimited(request, maxBytes) {
+  if (!request.body) return new Uint8Array();
+  const reader = request.body.getReader();
+  const chunks = [];
+  let total = 0;
+  try {
+    while (true) {
+      const { done, value } = await reader.read();
+      if (done) break;
+      total += value.byteLength;
+      if (total > maxBytes) {
+        await reader.cancel("Upload exceeds the analysis size limit.");
+        throw new RangeError("Upload exceeds the analysis size limit.");
+      }
+      chunks.push(value);
+    }
+  } finally {
+    reader.releaseLock();
+  }
+  const bytes = new Uint8Array(total);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return bytes;
+}
 
 async function handleVideoAnalysis(request, env, url) {
   if (request.method !== "POST") return json({ error: "Use POST to analyze a clip." }, 405);
@@ -23,7 +50,10 @@ async function handleVideoAnalysis(request, env, url) {
   const contentType = (request.headers.get("content-type") || "").split(";")[0].trim().toLowerCase();
   if (!["video/mp4", "video/webm"].includes(contentType)) return json({ error: "Send an MP4 or WebM video clip." }, 415);
   const declaredLength = Number(request.headers.get("content-length"));
-  if (Number.isFinite(declaredLength) && declaredLength > 16 * 1024 * 1024) return json({ error: "This clip is larger than the AI model's 16 MB limit." }, 413);
+  const maxBytes = 16 * 1024 * 1024;
+  if (Number.isFinite(declaredLength) && declaredLength > maxBytes) return json({ error: "This clip is larger than the AI model's 16 MB limit." }, 413);
+  const duration = Number(request.headers.get("x-clip-duration"));
+  if (!Number.isFinite(duration) || duration <= 0 || duration > 60) return json({ error: "This first analysis version supports clips up to 60 seconds." }, 413);
   if (!env.AI) return json({ error: "The factory AI model is not connected." }, 503);
   if (env.CHAT_LIMITER) {
     const ip = request.headers.get("CF-Connecting-IP") || "unknown";
@@ -32,8 +62,9 @@ async function handleVideoAnalysis(request, env, url) {
   }
   let bytes;
   try {
-    bytes = new Uint8Array(await request.arrayBuffer());
+    bytes = await readBodyLimited(request, maxBytes);
   } catch (error) {
+    if (error instanceof RangeError) return json({ error: "This clip is larger than the AI model's 16 MB limit." }, 413);
     console.error("Video Editor raw video upload read failed:", {
       name: error?.name || "Error",
       message: String(error?.message || error).slice(0, 300),
@@ -43,9 +74,6 @@ async function handleVideoAnalysis(request, env, url) {
     return json({ error: "The uploaded video could not be read by the Worker. Please retry the upload." }, 400);
   }
   if (!bytes.length) return json({ error: "Choose a video clip to analyze." }, 400);
-  if (bytes.length > 16 * 1024 * 1024) return json({ error: "This clip is larger than the AI model's 16 MB limit." }, 413);
-  const duration = Number(request.headers.get("x-clip-duration"));
-  if (!Number.isFinite(duration) || duration <= 0 || duration > 60) return json({ error: "This first analysis version supports clips up to 60 seconds." }, 413);
   const decodeHeader = (value, max) => {
     try { return clean(decodeURIComponent(value || ""), max); } catch { return ""; }
   };
