@@ -30,7 +30,7 @@
   page.id = "videoJobs";
   page.innerHTML = `
     <h1>Video Production Control</h1>
-    <p class="sub">Bot 001 can propose a Wan 2.1 video job. Only your signed-in approval can release it to the Kaggle runner.</p>
+    <p class="sub">Bot 001 can prepare complete multi-scene Shorts. Your signed-in approval releases a production job to the Kaggle Shorts runner.</p>
     <div class="jobs-card" id="ownerAuthCard">
       <h2 style="font-size:15px;margin:0 0 7px">Owner sign-in</h2>
       <p class="job-meta">Sign in to review private jobs and approve or reject generation requests. Your password is sent only to this site's Worker and is not saved in browser storage.</p>
@@ -52,7 +52,7 @@
         </div>
         <div class="jobs-card">
           <h2 style="font-size:14px;margin:0 0 7px">Kaggle connection</h2>
-          <p class="job-meta">The notebook runner checks the queue when you run its cell. Kaggle must be active; it is not an always-on server. Jobs stay approved until a runner claims them.</p>
+          <p class="job-meta">Run the Shorts worker cell in your existing Kaggle notebook. It checks only approved Shorts jobs, generates scenes, narration and captions, then edits the vertical MP4. Kaggle is not always-on; keep the notebook session active while it works.</p>
           <div class="job-actions"><button type="button" id="refreshJobsButton">Refresh jobs</button><button type="button" class="secondary" id="ownerLogoutButton">Sign out</button></div>
           <p id="jobRefreshStatus" class="job-meta" aria-live="polite"></p>
         </div>
@@ -273,7 +273,7 @@
         const heading = document.createElement("div");
         heading.style.cssText = "display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap";
         const title = document.createElement("strong");
-        title.textContent = "Wan 2.1 video · " + job.id.slice(0, 8);
+        title.textContent = (job.job_type === "short_production" ? "YouTube Short · " : "Wan 2.1 clip · ") + job.id.slice(0, 8);
         const badge = document.createElement("span");
         badge.className = "job-status";
         badge.textContent = String(job.status).replaceAll("_", " ").toUpperCase();
@@ -284,7 +284,9 @@
         const meta = document.createElement("p");
         meta.className = "job-meta";
         const p = job.parameters || {};
-        meta.textContent = (p.width || 832) + "×" + (p.height || 480) + " · " + (p.frames || 9) + " frames · " + (p.fps || 8) + " FPS · " + (p.steps || 20) + " steps · Requested " + (job.created_at || "");
+        meta.textContent = job.job_type === "short_production"
+          ? "Vertical " + (p.output_width || 720) + "×" + (p.output_height || 1280) + " · " + ((p.scenes || []).length) + " scenes · " + (p.target_duration_seconds || 45) + "s target · Requested " + (job.created_at || "")
+          : (p.width || 832) + "×" + (p.height || 480) + " · " + (p.frames || 9) + " frames · " + (p.fps || 8) + " FPS · " + (p.steps || 20) + " steps · Requested " + (job.created_at || "");
         card.append(heading, prompt, meta);
         if (job.result_summary) {
           const summary = document.createElement("p");
@@ -303,7 +305,7 @@
         } else if (job.output_path) {
           const output = document.createElement("p");
           output.className = "job-meta";
-          output.textContent = "MP4 is currently in Kaggle: " + job.output_path + (job.video_size ? " · " + job.video_size + " bytes" : "");
+          output.textContent = "MP4 is ready in Kaggle: " + job.output_path + (job.video_size ? " · " + job.video_size + " bytes" : "") + " · Open the Kaggle notebook Files panel to download it.";
           card.append(output);
         }
         if (job.error) {
