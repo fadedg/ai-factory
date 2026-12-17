@@ -125,3 +125,69 @@ The output is saved next to the manifest unless `output` specifies another relat
 ### Current boundary
 
 This assembler completes the editing/export part once scene clips, narration, and optional captions exist. The live system still does not automatically create all those assets or orchestrate a multi-scene episode from an approved script. The existing Wan worker remains a manual, one-job-at-a-time runner and generates short landscape test clips. The next engineering step is to connect approved episode scene packages to multi-scene Kaggle generation, then add a free narration/caption path and return the finished MP4 to the owner-only review screen. Publishing remains separate and requires a future explicit owner approval.
+
+
+## Multi-scene Shorts production (new)
+
+The repository now has a separate, allow-listed production path for complete Shorts. It is intentionally separate from the legacy one-clip Wan queue.
+
+### What the connected path does
+
+1. Bot 001 develops an idea into a 3–5 scene package and a narration script.
+2. You approve the script package in Video Studio.
+3. Bot 001 prepares a `short_production` request.
+4. You separately approve that production job in Video Jobs.
+5. The Kaggle Shorts worker claims only approved `short_production` jobs.
+6. Kaggle generates each scene with the existing local Wan 2.1 checkpoint.
+7. It creates English narration using the free `gTTS` Python package (internet access is required), makes timed SRT captions from the script, and runs the FFmpeg assembler.
+8. The worker checks that the final MP4 exists, is a vertical 720×1280 file, and has a plausible duration. It reports success or failure to the factory queue.
+
+No job can publish to YouTube. The owner must review and publish manually.
+
+### One-time Kaggle setup
+
+Use the same Kaggle notebook where the Wan 2.1 model files and working `sd-cli` already exist. In a new cell, run:
+
+```bash
+!git clone https://github.com/fadedg/ai-factory.git /kaggle/working/ai-factory
+!pip -q install gTTS
+!apt-get -qq update && apt-get -qq install -y ffmpeg
+```
+
+If the repository folder already exists, update it instead of cloning again:
+
+```bash
+!git -C /kaggle/working/ai-factory pull
+!pip -q install gTTS
+!apt-get -qq install -y ffmpeg
+```
+
+Confirm the Kaggle Secret `KAGGLE_BRIDGE_TOKEN` is configured. Do not paste the token into notebook code or chat.
+
+### Run a production job
+
+After approving a Short in Video Jobs, run this cell:
+
+```bash
+!python /kaggle/working/ai-factory/kaggle/shorts_worker.py
+```
+
+It processes one approved Short per run. Keep the Kaggle notebook session active until it finishes. Run the cell again to check for another approved Shorts job. Do not run the legacy `kaggle_worker.py` cell to process Shorts; that worker is reserved for the original single-clip Wan jobs.
+
+The completed file is saved under:
+
+```text
+/kaggle/working/shorts/<job-id>/finished_short.mp4
+```
+
+Download it from the Kaggle notebook's Files panel. The factory job queue receives the final status and output path. Private in-site video playback requires an R2 bucket binding, which this workflow does not create or require; if R2 is not configured, the MP4 remains in Kaggle. Do not add payment details or create a bucket just for this step.
+
+### Important quality and reliability limits
+
+- The existing Wan checkpoint is a landscape 832×480 model and emits a very short 17-frame clip per scene. The assembler center-crops to vertical, so scenes must keep the subject centered; this is a prototype pipeline and may lose detail or crop important objects.
+- Each generated clip is slowed to the planned scene duration. Slow motion can look repetitive; review the MP4 before posting.
+- gTTS uses an online Google text-to-speech endpoint. It is free to call without an API key but needs internet access and is not guaranteed to be available. The worker reports a failure rather than silently substituting a missing voice track.
+- Captions are timed from the approved narration text, not transcribed from the final audio. Check synchronization and spelling.
+- Background music and sound effects are not automatically added. Only add audio you own or are licensed to use.
+- Kaggle free notebooks are not always-on. The owner starts the worker cell; the factory cannot wake a stopped Kaggle session.
+- The current visual check validates file existence, duration, and export path. It is not yet a human-level story, visual continuity, copyright, or audio-quality review.
