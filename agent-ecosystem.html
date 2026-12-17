@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Agent Ecosystem</title>
+<title>AI Factory · Production Manager</title>
 <meta name="claude:search" content="A top-down 2D pixel-art map of an AI agent factory. Rooms glow in different colors, small agents wander between them through corridors, and sealed rooms can be clicked to unseal. A status ticker streams what each agent is doing. Resembles a Gather Town or Stardew-style colony view.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
@@ -50,7 +50,7 @@ select,#ws input[type=text],#ws input:not([type]){background:#0a0f1c;color:var(-
 <body>
 <main>
   <div id="ticker"><b>--:--</b>booting ecosystem</div>
-  <div class="card" role="note">The factory map and workspaces are interactive. Agent profiles are department placeholders until real agent endpoints are connected. Media is stored in this browser only; only an explicit Analyze authorization sends a supported clip to Cloudflare AI.</div>
+  <div class="card" role="note">Your connected AI is the Production Manager. It can discuss plans and propose work through the existing factory AI service. Other departments are not shown as connected bots. Media stays in this browser unless you explicitly authorize AI analysis.</div>
   <div id="stage"><canvas id="map" aria-label="Map of agent rooms. Click a room to inspect it; click a sealed room to unseal it."></canvas></div>
   <div id="info">Click a room to inspect it. Click a sealed room to unseal it.</div>
   <div class="row" style="margin:10px 0"><button class="b" id="lib">Media library</button><span class="dim">Tap an agent on the map to open its workspace.</span></div>
@@ -91,14 +91,7 @@ const rooms=[
  {id:'s3',name:'South vault',c:2,r:3,kind:'hub',state:'sealed'}
 ];
 const agents=[
- {name:'atlas',room:'core',color:'#ffd27a',state:'idle',task:'awaiting a real task assignment'},
- {name:'ember',room:'forge',color:'#ff8a4a',state:'idle',task:'awaiting connection and assignment'},
- {name:'lumen',room:'lab',color:'#9dff8a',state:'idle',task:'awaiting connection and assignment'},
- {name:'wren',room:'arc',color:'#d9a8ff',state:'idle',task:'awaiting connection and assignment'},
- {name:'pip',room:'lake',color:'#7fe3ff',state:'idle',task:'awaiting connection and assignment'},
- {name:'juno',room:'gard',color:'#c8ff9a',state:'idle',task:'awaiting connection and assignment'},
- {name:'vesper',room:'crypt',color:'#ff8aa0',state:'idle',task:'awaiting connection and assignment'},
- {name:'nova',room:'lib',color:'#8a93a8',state:'dormant',task:'not connected; no task assigned'}
+ {name:'Production Manager',room:'core',color:'#ffd27a',state:'idle',task:'connected to the factory AI service'}
 ];
 /* ============================ ENGINE ============================ */
 const $=id=>document.getElementById(id);
@@ -269,10 +262,10 @@ function unseal(r){
 function placeAgent(a,r){a.x=r.x+R/2;a.y=r.y+R/2+16;a.path=[];a.wait=1;a.phase=Math.random()*6}
 
 /* ===== Workspaces + media library. LOCAL-ONLY PROTOTYPE: files live in this browser (IndexedDB), not in the cloud. ===== */
-const ROLES={atlas:['AI Manager','Coordinates assignments, reports progress, and asks you before anything consequential.'],ember:['Video Editor','Cuts and assembles approved footage into finished videos.'],lumen:['Analysis Agent','Examines scenes and visual content.'],wren:['Script Agent','Writes from approved transcripts and scene notes.'],pip:['Audio Agent','Reviews sound and narration.'],juno:['Archivist','Organizes and indexes stored media.'],vesper:['Reviewer','Checks results before they move on.'],nova:['Standby Agent','Dormant. No task assigned.']};
+const ROLES={'Production Manager':['Production Manager','Your connected factory AI. Chat with it to plan projects, organize work, and propose video-generation jobs for your approval.']};
 const ST=['Uploaded','Queued','Processing','Awaiting Review','Approved','Completed'];
 const OKT=['video/mp4','video/quicktime','video/webm'],MAXB=1.5e9;
-const W={open:false,lib:false,agent:null,tab:'Overview',pv:null,pvUrl:'',ren:null,del:null,auth:null,msg:''};
+const W={open:false,lib:false,agent:null,tab:'Overview',pv:null,pvUrl:'',ren:null,del:null,auth:null,msg:'',chat:[]};
 const files=[];let acts=[],db=null;
 try{acts=JSON.parse(localStorage.getItem('ecoActs')||'[]')}catch(e){}
 const q=s=>esc(s).replace(/"/g,'&quot;');
@@ -314,7 +307,7 @@ async function run(f){
     if(!response.ok)throw new Error(data.error||('Analysis request failed ('+response.status+').'));
     if(!data.analysis||typeof data.analysis.description!=='string')throw new Error('The analysis service returned no usable result.');
     j.analysis=data.analysis;j.status='Awaiting Review';j.sec=1;j.n=1;j.note='Real Cloudflare AI analysis returned. Review the description before accepting it.';
-    addAct('atlas','AI analysis is ready for your review: '+f.name,j.agent);
+    addAct('Production Manager','AI analysis is ready for your review: '+f.name,j.agent);
   }catch(error){j.status='Failed';j.note=error.message||'The analysis request failed. Check owner sign-in and try again.';addAct(j.agent,'analysis failed for '+f.name+': '+j.note,j.agent)}
   await store(f);render();
 }
@@ -330,10 +323,10 @@ function actOn(k,b,f){
  if(k==='an'){W.auth=f.id;return}
  if(k==='go'){W.auth=null;f.job&&0;startJob(f,W.lib?'lumen':W.agent);return}
  if(k==='cx'){W.del=W.auth=W.ren=null;return}
- if(k==='ap'){f.job.status='Approved';f.job.note='You accepted the AI-generated analysis. No video render or publishing job was started.';store(f);addAct('you','approved AI analysis for '+f.name,f.job.agent);f.job.status='Completed';store(f);addAct('atlas','analysis review completed for '+f.name,f.job.agent);return}
+ if(k==='ap'){f.job.status='Approved';f.job.note='You accepted the AI-generated analysis. No video render or publishing job was started.';store(f);addAct('you','approved AI analysis for '+f.name,f.job.agent);f.job.status='Completed';store(f);addAct('Production Manager','analysis review completed for '+f.name,f.job.agent);return}
  if(k==='rj'){f.job=null;store(f);addAct('you','rejected results for '+f.name,'you');return}
  if(k==='rt'){f.job.status='Queued';addAct(f.job.agent,'retrying analysis of '+f.name,f.job.agent);run(f);return}
- if(k==='send'){const v=$('msg').value.trim();if(v)addAct('you \u2192 '+W.agent,v,W.agent)}
+ 
 }
 const btn=(k,t,f)=>'<button class="b" data-k="'+k+'" data-id="'+f.id+'">'+t+'</button>';
 function card(f){
@@ -347,6 +340,26 @@ function card(f){
 function jobRow(f){const j=f.job,i=ST.indexOf(j.status),bad=j.status==='Failed';
  return '<div class="card"><strong>'+esc(f.name)+'</strong> <span class="dim">('+j.agent+')</span><div class="chips">'+ST.map((s,k)=>'<span class="'+(!bad&&k<=i?'on':bad&&k<=1?'on':'')+'">'+s+'</span>').join('')+(bad?'<span class="bad">Failed</span>':'')+'</div><div class="bar"><i style="width:'+Math.round(j.sec/j.n*100)+'%"></i></div><div class="dim">'+j.sec+' of '+j.n+' analysis request(s) complete. The connected AI endpoint currently supports one clip up to 60 seconds.'+(j.note?' \u00b7 '+j.note:'')+'</div><div class="row">'+
  (j.status==='Awaiting Review'?'<span class="dim">atlas asks: approve these results?</span>'+btn('ap','Approve',f)+btn('rj','Reject',f):'')+(bad?btn('rt','Retry',f):'')+'</div></div>'}
+async function sendManagerMessage(){
+ const input=$('managerInput'),message=input?.value.trim();
+ if(!message)return;
+ if(message.length>1500){W.msg='Please keep each message under 1,500 characters.';render();return}
+ W.chat.push({role:'user',content:message});
+ W.chat=W.chat.slice(-8);
+ W.msg='The Production Manager is thinking…';render();
+ try{
+  const response=await fetch('/api/chat',{method:'POST',credentials:'same-origin',cache:'no-store',headers:{'Content-Type':'application/json'},body:JSON.stringify({messages:W.chat})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw new Error(data.error||('Chat request failed ('+response.status+').'));
+  if(typeof data.reply!=='string'||!data.reply.trim())throw new Error('The Production Manager returned an empty response.');
+  W.chat.push({role:'assistant',content:data.reply.trim()});
+  W.chat=W.chat.slice(-8);
+  addAct('Production Manager','replied in the factory workspace');
+  if(data.proposed_job)addAct('Production Manager','submitted a video job proposal for owner approval');
+  W.msg=data.proposed_job?'A video job proposal was submitted. It has not started; review it in Video Jobs.':'';
+ }catch(error){W.chat.pop();W.msg=error.message||'The Production Manager could not be reached. Please try again.'}
+ render();
+}
 function render(){
  if(!W.open)return;const ws=$('ws'),old=ws.querySelector('.wb'),st=old?old.scrollTop:0;
  const a=agents.find(x=>x.name===W.agent),r=ROLES[W.agent]||['Agent',''];
@@ -355,7 +368,7 @@ function render(){
  let h='<div class="wh">'+(W.lib?'<div class="av" style="background:#4fd8e8">M</div><div class="grow"><strong>Media library</strong><div class="dim">All media you can access \u00b7 stored only in this browser</div></div>':'<div class="av" style="background:'+a.color+'">'+a.name[0].toUpperCase()+'</div><div class="grow"><strong>'+a.name+'</strong> \u00b7 '+r[0]+'<div class="dim">'+a.state+': '+esc(a.task)+'</div></div>')+'<button class="b" data-k="x">Close</button></div>';
  h+='<div class="tabs">'+tabs.map(t=>'<button data-k="tab" data-v="'+t+'" class="'+(t===W.tab?'on':'')+'">'+t+'</button>').join('')+'</div><div class="wb">';
  if(W.msg)h+='<div class="card">'+esc(W.msg)+'</div>';
- if(W.tab==='Overview')h+='<div class="card">'+r[1]+'</div><div class="card"><strong>Projects and tasks</strong><div class="dim">'+vis.length+' video'+(vis.length===1?'':'s')+' available to this agent \u00b7 '+jobs.filter(f=>f.job.status!=='Completed').length+' task(s) in progress</div></div><div class="card"><strong>Message '+W.agent+'</strong><div class="row"><input id="msg" placeholder="Write a message"><button class="b" data-k="send">Send</button></div><div class="dim">Messages are saved to this browser&#39;s Activity log. Agent-to-agent messaging and live agent replies are not connected yet.</div></div>';
+ if(W.tab==='Overview')h+='<div class="card">'+r[1]+'</div><div class="card"><strong>Factory status</strong><div class="dim">'+vis.length+' video'+(vis.length===1?'':'s')+' available · '+jobs.filter(f=>f.job.status!=='Completed').length+' media task(s) still open</div></div><div class="card"><strong>Chat with Production Manager</strong><div id="managerChat" aria-live="polite">'+(W.chat.length?W.chat.map(m=>'<div class="card"><strong>'+ (m.role==='user'?'You':'Production Manager') +'</strong><div>'+esc(m.content)+'</div></div>').join(''):'<div class="dim">Your connected factory AI is ready. Ask it to plan work, organize a project, or help with your next video.</div>')+'</div><textarea id="managerInput" rows="3" placeholder="Message the Production Manager…"></textarea><div class="row"><button class="b" data-k="manager-send">Send message</button></div><div class="dim">Connected to the existing factory AI endpoint. Video jobs remain pending until you approve them.</div></div>';
  if(W.tab==='Media'){h+='<label class="drop" for="fi">Tap to choose videos, or drop them here<br><span class="dim">MP4, MOV, WebM \u00b7 saved in this browser only (local prototype, not cloud storage)</span></label>'+(vis.length?vis.map(card).join(''):'<div class="dim">No media yet. Uploading never sends anything to AI.</div>')}
  if(W.tab==='Current Work')h+=jobs.filter(f=>f.job.status!=='Completed').map(jobRow).join('')||'<div class="dim">No tasks in progress. Use Analyze with AI on a video in Media.</div>';
  if(W.tab==='Results')h+=jobs.filter(f=>f.job.status==='Completed').map(f=>'<div class="card fc"><div class="th">'+(f.thumb?'<img alt="" src="'+f.thumb+'">':'')+'</div><div class="fm"><strong>'+esc(f.name)+'</strong><div class="dim">'+(f.job.analysis?esc(f.job.analysis.description):'No AI analysis result is available.')+' <span class="dim">Model: '+esc(f.job.analysis?.model||'Cloudflare AI')+'</span></div></div></div>').join('')||'<div class="dim">No completed work yet.</div>';
@@ -369,7 +382,7 @@ function render(){
 function openWs(name){W.open=true;W.lib=false;W.agent=name;W.tab='Overview';W.msg='';$('ws').classList.add('on');render()}
 function closeWs(){if(W.pvUrl)URL.revokeObjectURL(W.pvUrl);W.pv=null;W.open=false;$('ws').classList.remove('on');$('ws').innerHTML=''}
 $('lib').onclick=()=>{W.open=true;W.lib=true;W.agent=null;W.tab='Media';W.msg='';$('ws').classList.add('on');render()};
-$('ws').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.tagName==='SELECT')return;W.msg='';actOn(b.dataset.k,b,fid(b.dataset.id));render()});
+$('ws').addEventListener('click',e=>{const b=e.target.closest('[data-k]');if(!b||b.tagName==='SELECT')return;if(b.dataset.k==='manager-send'){sendManagerMessage();return}W.msg='';actOn(b.dataset.k,b,fid(b.dataset.id));render()});
 $('ws').addEventListener('change',e=>{const s=e.target;if(s.tagName!=='SELECT')return;const f=fid(s.dataset.id);if(!f)return;
  if(s.dataset.k==='as'){f.agent=s.value||null;addAct('you','assigned '+f.name+' to '+(s.value||'nobody'),s.value||'you')}
  if(s.dataset.k==='sh'&&s.value){f.shared.push(s.value);addAct('you','shared '+f.name+' with '+s.value,s.value)}
@@ -386,7 +399,7 @@ window.eco={rooms,agents,log,
   setRoom(id,state){const r=byId(id);if(!r)return;r.state=state;if(state==='active'&&!r.cache)buildRoom(r)},
   setAgent(name,patch){const a=agents.find(x=>x.name===name);if(a)Object.assign(a,patch)}
 };
-log('factory','idle','workspace ready · department agents are visual placeholders until connected');
+log('Production Manager','idle','connected to the existing factory AI service');
 requestAnimationFrame(frame);
 </script>
 </body>
