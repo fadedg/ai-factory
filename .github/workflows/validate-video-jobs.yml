@@ -2,7 +2,7 @@ name: Validate AI Factory Worker and Kaggle runner
 
 on:
   pull_request:
-    branches: [main]
+    branches: [main, feature/obsidian-memory-world-ui]
   push:
     branches: [feature/kaggle-approved-job-queue]
 
@@ -21,7 +21,7 @@ jobs:
       - name: Check Worker JavaScript syntax
         run: |
           set -e
-          for file in src/*.js kaggle-jobs-ui.js factory-world-ui.js; do
+          for file in src/*.js kaggle-jobs-ui.js factory-world-ui.js taaft-manual-ui.js; do
             echo "Checking $file"
             node --input-type=module --check < "$file"
           done
