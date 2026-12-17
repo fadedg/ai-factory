@@ -32,7 +32,7 @@ jobs:
             node --check "$file"
           done
           echo "Extracting and checking agent ecosystem script"
-          node -e 'const fs=require("fs"); const html=fs.readFileSync("agent-ecosystem.html","utf8"); const match=html.match(/<script>([\\s\\S]*?)<\\/script>/); if(!match) throw new Error("No ecosystem script found"); fs.writeFileSync("/tmp/agent-ecosystem.mjs",match[1]);'
+          node -e 'const fs=require("fs"); const html=fs.readFileSync("agent-ecosystem.html","utf8"); const a=html.indexOf("<script>"), b=html.indexOf("</script>",a); if(a<0||b<a) throw new Error("No ecosystem script found"); fs.writeFileSync("/tmp/agent-ecosystem.mjs",html.slice(a+8,b));'
           node --check /tmp/agent-ecosystem.mjs
 
       - name: Test authenticated video analysis routes
