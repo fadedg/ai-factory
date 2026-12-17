@@ -2,7 +2,8 @@
 <html lang="en">
 <head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="color-scheme" content="dark"><title>AI Factory · Task Control</title>
+<meta name="color-scheme" content="dark"><title>AI Factory · Task Workshop</title>
+<link rel="stylesheet" href="/taaft-manual-ui.css"><link rel="stylesheet" href="/video-editor-agent.css">
 <style>
 :root{color-scheme:dark;--bg:#07080b;--panel:#0d1220;--line:#1c2740;--txt:#d5def2;--muted:#8390aa;--cyan:#4fd8e8;--green:#76d7a2;--red:#ff7b89}
 *{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--txt);font:14px/1.5 ui-monospace,SFMono-Regular,Menlo,monospace}
@@ -14,14 +15,15 @@ button.primary{border-color:#287b88;color:var(--cyan)}button.danger{color:var(--
 input,select,textarea{width:100%;background:#080d18;color:var(--txt);border:1px solid var(--line);border-radius:6px;padding:10px;font:inherit;margin:5px 0 12px}
 textarea{min-height:100px;resize:vertical}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px}
 .cap{border:1px solid var(--line);padding:10px;border-radius:6px}.status{font-size:12px;color:var(--green)}.status.warn{color:#e7bd72}
-.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.taskhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#080d18;border:1px solid var(--line);border-radius:6px;padding:12px;margin-top:10px}
+.actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}#taaftStudioView[hidden],#taskWorkshopView[hidden]{display:none}.taskhead{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}.result{white-space:pre-wrap;overflow-wrap:anywhere;background:#080d18;border:1px solid var(--line);border-radius:6px;padding:12px;margin-top:10px}
 #app[hidden],#login[hidden]{display:none}#message{min-height:22px;color:var(--muted)}
 </style></head>
 <body><main>
-<div class="top"><div><h1>AI Factory · Task Control</h1><div class="muted">Owner-controlled specialist workbench</div></div><div class="actions"><a class="btn" href="/taaft-studio.html">TAAFT Studio</a><a class="btn" href="/">← Factory</a><button id="logout" hidden>Sign out</button></div></div>
+<div class="top"><div><h1>AI Factory · Task Workshop</h1><div class="muted">Owner-controlled specialist workbench</div></div><div class="actions"><button class="primary" id="openTaaftStudio" hidden type="button">TAAFT Video</button><a class="btn" href="/">← Factory</a><button id="logout" hidden>Sign out</button></div></div>
 <div id="message" role="status"></div>
 <section id="login" class="panel"><h2>Owner sign-in</h2><p>Sign in to create, approve, and review specialist tasks.</p><form id="loginForm"><label for="password">Owner password</label><input id="password" type="password" autocomplete="current-password" required><button class="primary" type="submit">Sign in</button></form></section>
 <div id="app" hidden>
+<section id="taskWorkshopView">
 <section class="panel"><h2>Connected capabilities</h2><div id="caps" class="grid"></div></section>
 <section class="panel"><h2>Create a specialist task</h2><p>Every task waits for your approval before the connected AI worker runs it. The Short package specialist creates a complete script and scene-by-scene TAAFT prompts; TAAFT clip generation and final rendering are separate steps.</p>
 <form id="taskForm">
@@ -39,12 +41,18 @@ textarea{min-height:100px;resize:vertical}.grid{display:grid;grid-template-colum
 <button class="primary" type="submit">Create task for approval</button>
 </form></section>
 <section><div class="top"><h2>Task queue and results</h2><button id="refresh">Refresh</button></div><div id="tasks"></div></section>
+</section>
+<section id="taaftStudioView" hidden>
+  <div class="top"><div><h1>TAAFT Video Studio</h1><div class="muted">Manual clip generation · Local import · AI editing proposal</div></div><button id="backToTaskWorkshop" type="button">← Back to Task Workshop</button></div>
+  <div class="panel"><p>Stay in the same Task Workshop while preparing TAAFT prompts, importing your downloaded clips, reviewing the Video Editor Agent's proposed timeline, and exporting the approved render bundle. TAAFT generation remains manual and under your control.</p></div>
+  <div id="videoStudio"></div>
+</section>
 </div></main>
 <script>
 const $=id=>document.getElementById(id);
 const message=(s)=>{$("message").textContent=s||""};
 async function api(path,options={}){const response=await fetch(path,{credentials:"same-origin",...options,headers:{"Content-Type":"application/json",...(options.headers||{})}});let data={};try{data=await response.json()}catch{}if(!response.ok)throw new Error(data.error||"Request failed ("+response.status+")");return data}
-async function session(){try{const r=await api("/api/auth/session",{headers:{}});$("login").hidden=r.authenticated;$("app").hidden=!r.authenticated;$("logout").hidden=!r.authenticated;if(r.authenticated){await Promise.all([loadCaps(),loadTasks()]);}}catch(e){message(e.message)}}
+async function session(){try{const r=await api("/api/auth/session",{headers:{}});$("login").hidden=r.authenticated;$("app").hidden=!r.authenticated;$("logout").hidden=!r.authenticated;$("openTaaftStudio").hidden=!r.authenticated;if(!r.authenticated){$("taskWorkshopView").hidden=false;$("taaftStudioView").hidden=true;}if(r.authenticated){await Promise.all([loadCaps(),loadTasks()]);}}catch(e){message(e.message)}}
 $("loginForm").addEventListener("submit",async e=>{e.preventDefault();message("Signing in…");try{await api("/api/auth/login",{method:"POST",body:JSON.stringify({password:$("password").value})});$("password").value="";message("Signed in.");await session()}catch(e){message(e.message)}});
 $("logout").addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST",body:"{}"});message("Signed out.");await session()}catch(e){message(e.message)}});
 async function loadCaps(){const data=await api("/api/factory/capabilities",{headers:{}});$("caps").innerHTML="";for(const c of data.capabilities){const el=document.createElement("div");el.className="cap";const title=document.createElement("strong");title.textContent=c.name;const dept=document.createElement("div");dept.className="muted";dept.textContent=c.department;const state=document.createElement("div");state.className="status "+(c.status==="connected"?"":"warn");state.textContent=c.status.replaceAll("_"," ");const note=document.createElement("div");note.className="muted";note.textContent=c.approval;el.append(title,dept,state,note);$("caps").append(el)}}
@@ -80,5 +88,9 @@ if(t.status==="awaiting_approval"){actions.append(button("Approve and run","prim
 const events=button("View activity","",async()=>{try{const d=await api("/api/factory/tasks/"+t.id+"/events",{headers:{}});const out=document.createElement("div");out.className="result";out.textContent=d.events.map(x=>x.created_at+" · "+x.event_type+" · "+x.message).join("\\n");el.append(out)}catch(e){message(e.message)}});actions.append(events);el.append(actions);$("tasks").append(el)}}
 $("taskForm").addEventListener("submit",async e=>{e.preventDefault();const payload={task_type:$("type").value,title:$("title").value,prompt:$("prompt").value,context:$("context").value};try{message("Creating approval request…");await api("/api/factory/tasks",{method:"POST",body:JSON.stringify(payload)});$("prompt").value="";$("context").value="";$("title").value="";message("Task created. It will not run until you approve it.");await loadTasks()}catch(e){message(e.message)}});
 $("refresh").addEventListener("click",async()=>{try{await Promise.all([loadCaps(),loadTasks()]);message("Updated.")}catch(e){message(e.message)}});
+$("openTaaftStudio").addEventListener("click",()=>{$("taskWorkshopView").hidden=true;$("taaftStudioView").hidden=false;window.scrollTo(0,0);});
+$("backToTaskWorkshop").addEventListener("click",()=>{$("taaftStudioView").hidden=true;$("taskWorkshopView").hidden=false;window.scrollTo(0,0);});
 session();
-</script></body></html>
+</script>
+<script src="/taaft-manual-ui.js"></script><script src="/video-editor-agent.js"></script>
+</body></html>
