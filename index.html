@@ -365,7 +365,7 @@ async function sendManagerMessage(){
 async function loadCreativeIdeas(){
  if(W.agent!=='Production Manager')return;
  W.creativeBusy=true;render();
- try{const response=await fetch('/api/creative/ideas',{credentials:'same-origin',cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not load creative ideas.');W.creativeIdeas=data.ideas||[];W.msg='';}
+ try{const response=await fetch('/api/creative/ideas',{credentials:'same-origin',cache:'no-store'});const data=await response.json().catch(()=>({}));if(!response.ok)throw new Error(data.error||'Could not load creative ideas.');W.creativeIdeas=data.ideas||[];W.creativeMemories=data.memories||[];W.msg='';}
  catch(error){W.msg=error.message||'Creative ideas could not be loaded.'}
  W.creativeBusy=false;render();
  await loadProductionApprovals();
@@ -449,6 +449,14 @@ function productionApprovalPanel(){
  }
  return out+'</div>';
 }
+function creativeMemoryCard(m){
+ const snap=m.snapshot||{},idea=snap.idea||{},p=snap.development||{};
+ let out='<details class="card"><summary><strong>'+esc(idea.title||'Archived idea')+'</strong> <span class="dim">· Saved '+esc(m.archived_at||'')+'</span></summary>';
+ out+='<p><strong>Original concept</strong><br>'+esc(idea.concept||'')+'</p>';
+ out+='<p><strong>Complete narration</strong></p><div style="white-space:pre-wrap">'+esc(p.narration_script||'')+'</div>';
+ if(p.scenes?.length)out+='<p><strong>TAAFT-ready scene prompts</strong></p>'+p.scenes.map(x=>'<div class="card"><strong>Scene '+esc(x.scene_number)+'</strong><p><strong>Visual prompt with speech tags</strong><br>'+esc(x.visual_prompt||'')+'</p><p><strong>Narration excerpt</strong><br>'+esc(x.narration_excerpt||'')+'</p></div>').join('');
+ return out+'</details>';
+}
 function creativePackageCard(d){
  const p=d.development||{};let out='<div class="card"><strong>Shorts development package · '+esc(d.idea_title)+'</strong><div class="dim">30–60 second vertical Short · Status: '+esc(d.status)+'</div>';
  out+='<p><strong>Logline</strong><br>'+esc(p.logline||'')+'</p><p><strong>Audience promise</strong><br>'+esc(p.audience_promise||'')+'</p>';
@@ -479,6 +487,7 @@ function render(){
  if(W.development)h+=creativePackageCard(W.development);
  if(!W.creativeIdeas.length&&!W.creativeBusy)h+='<div class="card dim">No ideas loaded yet. Tap Refresh ideas. Owner sign-in is required.</div>';
  h+=W.creativeIdeas.map(i=>'<div class="card"><strong>'+esc(i.title)+'</strong><p>'+esc(i.hook)+'</p><div class="dim">'+esc(i.format)+' · '+esc(i.status)+' · '+esc(i.created_at)+'</div><p>'+esc(i.concept)+'</p><p><strong>Why promising:</strong> '+esc(i.why_promising||'')+'</p><p><strong>Originality:</strong> '+esc(i.originality_angle||'')+'</p><button class="b" data-k="idea-develop" data-id="'+esc(i.id)+'">Develop into Shorts package</button></div>').join('');
+   h+='<div class="card"><strong>Factory Memory · '+(W.creativeMemories||[]).length+' saved idea(s)</strong><div class="dim">Completed narration and TAAFT scene prompts are kept here for reference and to help prevent repeated concepts.</div></div>'+(W.creativeMemories||[]).map(creativeMemoryCard).join('');
 h+=productionApprovalPanel();
 }
 if(W.tab==='Media'){h+='<label class="drop" for="fi">Tap to choose videos, or drop them here<br><span class="dim">MP4, MOV, WebM \u00b7 saved in this browser only (local prototype, not cloud storage)</span></label>'+(vis.length?vis.map(card).join(''):'<div class="dim">No media yet. Uploading never sends anything to AI.</div>')}
