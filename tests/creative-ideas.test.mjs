@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { isDuplicateIdea, validateTaaftPackage } from "../src/creative.js";
+import { chooseIdeaSlate, isDuplicateIdea, validateTaaftPackage } from "../src/creative.js";
 
 test("rejects an exact title duplicate", () => {
   assert.equal(isDuplicateIdea(
@@ -65,4 +65,28 @@ test("rejects a TAAFT scene with a changed negative prompt", () => {
   const pack = validTaaftPackage();
   pack.scenes[0].negative_prompt = "low quality, blurry";
   assert.match(validateTaaftPackage(pack), /exact required negative prompt/);
+});
+
+
+test("selects a mixed slate with two What If ideas and one original comedy idea", () => {
+  const selected = chooseIdeaSlate([
+    { title: "What If Gravity Paused", format: "WHAT IF", concept: "Gravity pauses for one minute every day and everyone must adapt." },
+    { title: "The Elevator Applause", format: "ORIGINAL COMEDY", concept: "A man enters an elevator where every floor expects a different performance." },
+    { title: "What If Sleep Was Optional", format: "WHAT IF", concept: "Nobody needs sleep, but dreams begin happening while people are awake." },
+    { title: "What If Shadows Had Jobs", format: "WHAT IF", concept: "Shadows start leaving their owners to work night shifts." },
+    { title: "The Polite Vacuum", format: "ORIGINAL COMEDY", concept: "A vacuum cleaner refuses to clean unless the room asks politely." }
+  ]);
+  assert.deepEqual(selected.map(item => item.format), ["WHAT IF", "WHAT IF", "ORIGINAL COMEDY"]);
+});
+
+test("does not select duplicate ideas into the mixed slate", () => {
+  const selected = chooseIdeaSlate([
+    { title: "What If Gravity Paused", format: "WHAT IF", concept: "Gravity pauses for one minute every day and everyone must adapt." },
+    { title: "Gravity Pauses Again", format: "WHAT IF", concept: "Gravity stops for one minute every day and everyone has to adapt." },
+    { title: "Elevator Applause", format: "ORIGINAL COMEDY", concept: "An elevator demands a performance at every floor." }
+  ], [
+    { title: "What If Gravity Paused", concept: "Gravity pauses for one minute every day and everyone must adapt." }
+  ]);
+  assert.equal(selected.length, 1);
+  assert.equal(selected[0].format, "ORIGINAL COMEDY");
 });
