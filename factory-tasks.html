@@ -62,36 +62,35 @@ $("loginForm").addEventListener("submit",async e=>{e.preventDefault();message("S
 $("logout").addEventListener("click",async()=>{try{await api("/api/auth/logout",{method:"POST",body:"{}"});message("Signed out.");await session()}catch(e){message(e.message)}});
 async function loadCaps(){const data=await api("/api/factory/capabilities",{headers:{}});$("caps").innerHTML="";for(const c of data.capabilities){const el=document.createElement("div");el.className="cap";const title=document.createElement("strong");title.textContent=c.name;const dept=document.createElement("div");dept.className="muted";dept.textContent=c.department;const state=document.createElement("div");state.className="status "+(c.status==="connected"?"":"warn");state.textContent=c.status.replaceAll("_"," ");const note=document.createElement("div");note.className="muted";note.textContent=c.approval;el.append(title,dept,state,note);$("caps").append(el)}}
 function button(label,cls,fn){const b=document.createElement("button");b.textContent=label;b.className=cls||"";b.addEventListener("click",fn);return b}
+let approvedPackagesRequest=0;
 async function loadApprovedProductionPackages(){
- const list=$("approvedProductionPackageList");
- if(!list)return;
- list.replaceChildren();
- const loading=document.createElement("p");loading.className="muted";loading.textContent="Loading approved packages…";list.append(loading);
+ const list=$("approvedProductionPackageList");if(!list)return;
+ const requestId=++approvedPackagesRequest;
+ list.replaceChildren();const loading=document.createElement("p");loading.className="muted";loading.textContent="Loading approved packages…";list.append(loading);
  try{
-  const data=await api("/api/jobs",{headers:{}});
-  const jobs=(data.jobs||[]).filter(job=>job.job_type==="short_production"&&["approved","running","completed","failed"].includes(job.status));
-  list.replaceChildren();
-  if(!jobs.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No approved Production Manager packages are waiting here yet. Approve a Short production request in Ideas & Proposals, then refresh this section.";list.append(empty);return;}
-  for(const job of jobs){
-   const p=job.parameters||{};
+  const data=await api("/api/creative/approved-packages",{headers:{},cache:"no-store"});
+  if(requestId!==approvedPackagesRequest)return;
+  const packages=data.packages||[];list.replaceChildren();
+  if(!packages.length){const empty=document.createElement("p");empty.className="muted";empty.textContent="No approved Production Manager packages yet. Approve a story under Ideas & Proposals and it will appear here automatically.";list.append(empty);return;}
+  for(const p of packages){
    const card=document.createElement("article");card.className="task";
    const title=document.createElement("strong");title.textContent=p.title||"Approved Short production";card.append(title);
-   const meta=document.createElement("div");meta.className="muted";meta.textContent=(job.status||"").replaceAll("_"," ")+" · "+((p.scenes||[]).length)+" scenes · "+(p.target_duration_seconds||45)+" seconds";card.append(meta);
+   const meta=document.createElement("div");meta.className="muted";meta.textContent="Approved · "+((p.scenes||[]).length)+" scenes · "+(p.target_duration_seconds||45)+" seconds";card.append(meta);
    if(p.description){const description=document.createElement("p");description.textContent=p.description;card.append(description);}
-   if(p.narration_script){const heading=document.createElement("h3");heading.textContent="Full narration";card.append(heading);const narration=document.createElement("pre");narration.className="result";narration.textContent=p.narration_script;card.append(narration);const copyNarration=button("Copy full narration","",async()=>{try{await navigator.clipboard.writeText(p.narration_script);message("Narration copied.")}catch{message("Clipboard unavailable. Select and copy the narration text.")}});card.append(copyNarration);}
+   if(p.narration_script){const heading=document.createElement("h3");heading.textContent="Full narration";card.append(heading);const narration=document.createElement("pre");narration.className="result";narration.textContent=p.narration_script;card.append(narration);card.append(button("Copy full narration","",async()=>{try{await navigator.clipboard.writeText(p.narration_script);message("Narration copied.")}catch{message("Clipboard unavailable. Select and copy the narration text.")}}));}
    (p.scenes||[]).forEach((scene,index)=>{
     const block=document.createElement("div");block.className="result";
     const sceneTitle=document.createElement("strong");sceneTitle.textContent="Scene "+(scene.scene_number||index+1)+" · "+(scene.title||"");block.append(sceneTitle);
     if(scene.narration_excerpt){const narration=document.createElement("p");narration.textContent="Narration: "+scene.narration_excerpt;block.append(narration);}
     const promptText=[scene.visual_prompt,scene.motion_notes?"Camera and motion: "+scene.motion_notes:"",scene.sound_design?"Sound direction: "+scene.sound_design:""].filter(Boolean).join("\n");
     const prompt=document.createElement("pre");prompt.style.whiteSpace="pre-wrap";prompt.style.overflowWrap="anywhere";prompt.textContent=promptText;block.append(prompt);
-    const copy=button("Copy Scene "+(scene.scene_number||index+1)+" TAAFT prompt","",async()=>{try{await navigator.clipboard.writeText(promptText);message("Scene "+(scene.scene_number||index+1)+" prompt copied. Paste it into TAAFT.")}catch{message("Clipboard unavailable. Select and copy the prompt text.")}});block.append(copy);
+    block.append(button("Copy Scene "+(scene.scene_number||index+1)+" TAAFT prompt","",async()=>{try{await navigator.clipboard.writeText(promptText);message("Scene "+(scene.scene_number||index+1)+" prompt copied. Paste it into TAAFT.")}catch{message("Clipboard unavailable. Select and copy the prompt text.")}}));
     card.append(block);
    });
-   const open=button("Open TAAFT Video Generator","primary",()=>window.open("https://theresanaiforthat.com/@taaft/video-generator/?ref=header","_blank","noopener,noreferrer"));card.append(open);
+   card.append(button("Open TAAFT Video Generator","primary",()=>window.open("https://theresanaiforthat.com/@taaft/video-generator/?ref=header","_blank","noopener,noreferrer")));
    list.append(card);
   }
- }catch(error){list.replaceChildren();const failed=document.createElement("p");failed.className="muted";failed.textContent=error.message||"Could not load approved packages.";list.append(failed);}
+ }catch(error){if(requestId!==approvedPackagesRequest)return;list.replaceChildren();const failed=document.createElement("p");failed.className="muted";failed.textContent=error.message||"Could not load approved packages.";list.append(failed);}
 }
 async function loadTasks(){const data=await api("/api/factory/tasks",{headers:{}});$("tasks").innerHTML="";if(!data.tasks.length){$("tasks").textContent="No tasks yet.";return}for(const t of data.tasks){const el=document.createElement("article");el.className="task";const head=document.createElement("div");head.className="taskhead";const title=document.createElement("strong");title.textContent=t.title;const status=document.createElement("span");status.className="status "+(t.status==="failed"?"warn":"");status.textContent=t.status.replaceAll("_"," ");head.append(title,status);const meta=document.createElement("div");meta.className="muted";meta.textContent=t.department+" · "+t.task_type+" · "+t.created_at;const prompt=document.createElement("p");prompt.textContent=t.input.prompt;el.append(head,meta,prompt);
 if(t.result){

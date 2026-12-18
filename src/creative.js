@@ -395,6 +395,42 @@ export async function handleCreative(request, env) {
     }
   }
 
+  if (url.pathname === "/api/creative/approved-packages" && request.method === "GET") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+    try {
+      const result = await env.DB.prepare(`
+        SELECT d.id, d.development, d.status, d.created_at, d.updated_at,
+               i.title AS idea_title
+        FROM idea_developments d
+        JOIN creative_ideas i ON i.id = d.idea_id
+        WHERE d.status = 'approved'
+        ORDER BY d.updated_at DESC, d.created_at DESC
+        LIMIT 100
+      `).all();
+      const packages = (result.results || []).map(item => {
+        const pack = JSON.parse(item.development);
+        return {
+          id: item.id, status: item.status, created_at: item.created_at, updated_at: item.updated_at,
+          title: String((pack.title_options || [item.idea_title])[0] || item.idea_title),
+          description: String(pack.youtube_description || ""),
+          target_duration_seconds: Number(pack.target_duration_seconds) || 45,
+          narration_script: String(pack.narration_script || ""),
+          scenes: (Array.isArray(pack.scenes) ? pack.scenes : []).map((scene, index) => ({
+            scene_number: index + 1, title: String(scene.heading || scene.title || ("Scene " + (index + 1))),
+            duration_seconds: Number(scene.duration_seconds) || 8,
+            narration_excerpt: String(scene.narration_excerpt || ""),
+            visual_prompt: String(scene.visual_prompt || ""),
+            motion_notes: String(scene.motion_notes || ""), sound_design: String(scene.sound_design || "")
+          }))
+        };
+      });
+      return json({ ok: true, packages });
+    } catch (error) {
+      console.error("Approved creative packages could not be loaded:", error);
+      return json({ error: "Approved Production Manager packages could not be loaded." }, 503);
+    }
+  }
+
   const developmentMatch = url.pathname.match(/^\/api\/creative\/developments\/([a-f0-9-]+)$/i);
   if (developmentMatch && request.method === "GET") {
     if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
