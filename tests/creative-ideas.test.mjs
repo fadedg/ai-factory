@@ -36,10 +36,10 @@ function validTaaftPackage() {
     narration_script: "I am too tired to move. The sofa looks very far away.",
     scenes: Array.from({ length: 10 }, (_, i) => ({
       shot_type: "centered full body",
-      duration_seconds: 2,
-      spoken_line: "I am too tired to move.",
-      narration_excerpt: "I am too tired to move.",
-      visual_prompt: lockedPrefix + " centered full body, " + lockedCharacter + ", the boy slowly walks toward the sofa. Warm beige walls, navy-blue sofa, wooden side table, cream floor lamp, framed abstract art, floor-length curtain, dusty-blue rug with white diamond patterns and orange stripes, small floor clutter. The cartoon boy (S1) says: <d>[English]I am too tired to move.</d>",
+      duration_seconds: 3.5,
+      spoken_line: i === 0 ? "I am too tired to move. The sofa looks very far away." : "",
+      narration_excerpt: i === 0 ? "I am too tired to move. The sofa looks very far away." : "",
+      visual_prompt: lockedPrefix + " centered full body, " + lockedCharacter + ", the boy slowly walks toward the sofa. Warm beige walls, navy-blue sofa, wooden side table, cream floor lamp, framed abstract art, floor-length curtain, dusty-blue rug with white diamond patterns and orange stripes, small floor clutter." + (i === 0 ? " The cartoon boy (S1) says: <d>[English]I am too tired to move. The sofa looks very far away.</d>" : ""),
       negative_prompt: lockedNegative
     }))
   };
