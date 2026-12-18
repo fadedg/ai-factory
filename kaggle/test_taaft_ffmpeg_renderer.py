@@ -70,6 +70,57 @@ class BundleSafetyTests(unittest.TestCase):
             self.assertEqual(scenes[0]["_sfx"], root / "audio/effect.wav")
             self.assertIsNone(music)
 
+    def test_validates_automated_shorts_package_and_180_second_limit(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "clips").mkdir()
+            (root / "clips/shot.mp4").write_bytes(b"fake")
+            package = {
+                "schema": "ai-factory-edit-package",
+                "schema_version": 1,
+                "status": "automated_edit_plan_pending_owner_final_video_review",
+                "episode": {"format": "9:16", "target_duration_seconds": 60},
+                "scenes": [{
+                    "clip_id": "clip-1",
+                    "trim_start_seconds": 0,
+                    "trim_end_seconds": 45,
+                    "bundle_path": "clips/shot.mp4"
+                }]
+            }
+            plan_path = root / "edit-package.json"
+            plan_path.write_text(json.dumps(package), encoding="utf-8")
+            loaded, scenes, music = renderer.load_and_validate_plan(plan_path, root)
+            self.assertEqual(loaded["status"], "automated_edit_plan_pending_owner_final_video_review")
+            self.assertEqual(sum(scene["_duration"] for scene in scenes), 45)
+            self.assertIsNone(music)
+
+            package["scenes"][0]["trim_end_seconds"] = 181
+            plan_path.write_text(json.dumps(package), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "exceeds 180 seconds"):
+                renderer.load_and_validate_plan(plan_path, root)
+
+    def test_automated_shorts_package_requires_vertical_format(self):
+        with tempfile.TemporaryDirectory() as temp:
+            root = Path(temp)
+            (root / "clips").mkdir()
+            (root / "clips/shot.mp4").write_bytes(b"fake")
+            package = {
+                "schema": "ai-factory-edit-package",
+                "schema_version": 1,
+                "status": "automated_edit_plan_pending_owner_final_video_review",
+                "episode": {"format": "16:9", "target_duration_seconds": 60},
+                "scenes": [{
+                    "clip_id": "clip-1",
+                    "trim_start_seconds": 0,
+                    "trim_end_seconds": 5,
+                    "bundle_path": "clips/shot.mp4"
+                }]
+            }
+            plan_path = root / "edit-package.json"
+            plan_path.write_text(json.dumps(package), encoding="utf-8")
+            with self.assertRaisesRegex(ValueError, "vertical 9:16"):
+                renderer.load_and_validate_plan(plan_path, root)
+
     def test_rejects_unapproved_package(self):
         with tempfile.TemporaryDirectory() as temp:
             root = Path(temp)
