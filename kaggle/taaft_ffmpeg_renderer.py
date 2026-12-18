@@ -45,9 +45,15 @@ def extract_bundle(archive,destination):
 def load_and_validate_plan(plan_path,root):
     package=json.loads(plan_path.read_text(encoding="utf-8"))
     if package.get("schema")!="ai-factory-edit-package" or package.get("schema_version")!=1: raise ValueError("Unsupported edit-package format.")
-    if package.get("status")!="owner_approved_edit_proposal_not_rendered": raise ValueError("Package is not owner-approved.")
+    status=package.get("status")
+    allowed_statuses={"owner_approved_edit_proposal_not_rendered","automated_edit_plan_pending_owner_final_video_review"}
+    if status not in allowed_statuses: raise ValueError("Package is not ready for rendering.")
     fmt=(package.get("episode") or {}).get("format")
     if fmt not in ("9:16","16:9"): raise ValueError("Episode format must be 9:16 or 16:9.")
+    if status=="automated_edit_plan_pending_owner_final_video_review" and fmt!="9:16": raise ValueError("Automated YouTube Shorts packages must use vertical 9:16 format.")
+    episode=package.get("episode") or {}
+    target=episode.get("target_duration_seconds")
+    if status=="automated_edit_plan_pending_owner_final_video_review" and (isinstance(target,bool) or not isinstance(target,(int,float)) or target<15 or target>180): raise ValueError("Automated YouTube Shorts packages must target 15 to 180 seconds.")
     scenes=package.get("scenes")
     if not isinstance(scenes,list) or not 1<=len(scenes)<=MAX_SCENES: raise ValueError("Edit plan must contain 1 to 12 scenes.")
     checked=[]; seen=set()
@@ -69,6 +75,8 @@ def load_and_validate_plan(plan_path,root):
             sfx=root.joinpath(*PurePosixPath(sfx_path).parts)
             if not sfx.is_file() or sfx.suffix.lower() not in AUDIO_EXTENSIONS: raise ValueError(f"Scene {i} sound effect is missing or unsupported.")
         checked.append({**s,"_source":src,"_duration":float(end-start),"_sfx":sfx})
+    planned_total=sum(item["_duration"] for item in checked)
+    if status=="automated_edit_plan_pending_owner_final_video_review" and planned_total>180: raise ValueError("Automated YouTube Shorts edit exceeds 180 seconds.")
     rendering=package.get("rendering") or {}
     music_path=rendering.get("background_music_bundle_path")
     music=None
@@ -162,6 +170,9 @@ def render(package,scenes,music,output,work,ffmpeg,ffprobe,voice,make_voice,burn
     run([ffmpeg,"-hide_banner","-y","-i",str(final_video),"-i",str(audio_final),"-map","0:v:0","-map","1:a:0","-c:v","copy","-c:a","aac","-b:a","192k","-shortest","-movflags","+faststart",str(output)])
     details=probe(output,ffprobe)
     if not details["has_video"] or not details["has_audio"] or details["duration"]<=0: raise RuntimeError("Final quality check failed: output is missing video/audio or has no duration.")
+    if package.get("status")=="automated_edit_plan_pending_owner_final_video_review":
+        if details["duration"]>180.5: raise RuntimeError("Final quality check failed: YouTube Short exceeds 180 seconds.")
+        if details["width"]!=1080 or details["height"]!=1920: raise RuntimeError("Final quality check failed: YouTube Short must render at 1080x1920 vertical resolution.")
     expected=sum(s["_duration"] for s in scenes)
     if abs(details["duration"]-expected)>max(1.5,expected*0.03): warnings.append(f"Final duration ({details['duration']:.2f}s) differs from planned duration ({expected:.2f}s).")
     qc={"ffprobe_media_stream_check":"passed","duration_check":"passed_with_warning_if_listed"}
