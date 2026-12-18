@@ -181,3 +181,22 @@ test("editing planner returns a bounded proposal for supplied clips", async () =
   assert.equal(data.plan.scenes[0].trim_end_seconds, 5);
   assert.equal(data.plan.scenes[0].source_title, "Test clip");
 });
+
+
+test("YouTube Shorts planner rejects durations over 180 seconds before calling AI", async () => {
+  const cookie = await ownerCookie();
+  let called = false;
+  const env = mockEnv(async () => { called = true; return {}; });
+  const response = await handleVideoEditor(request("/api/video-editor/plan", {
+    cookie,
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({
+      brief: "Create an original short story.",
+      format: "landscape",
+      target_seconds: 181,
+      clips: [{ id: "clip-1", title: "Test", duration_seconds: 8, description: "A person enters a room." }]
+    })
+  }), env);
+  assert.equal(response.status, 400);
+  assert.equal(called, false);
+});

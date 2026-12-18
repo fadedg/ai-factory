@@ -1,18 +1,18 @@
-/* Agent 02: multimodal clip analysis, AI-assisted editing proposal, and owner-controlled timeline. */
+/* Agent 02: automated YouTube Shorts editing with owner final-video review. */
 (() => {
 "use strict";
 const DB="ai-factory-taaft-clips", STORE="clips", studio=document.getElementById("videoStudio");
 if(!studio||document.getElementById("videoEditorAgent"))return;
 const panel=document.createElement("section");panel.id="videoEditorAgent";panel.className="editor-agent-panel";
 panel.innerHTML=`<div class="editor-agent-status">AGENT 02 · AI VIDEO EDITOR</div><h2>Video Editor Agent</h2>
-<p class="editor-agent-lead">The agent can inspect each imported clip’s actual video frames and soundtrack, build an understanding of the footage, then prepare an editable story-focused proposal.</p>
+<p class="editor-agent-lead">Automatically analyze imported footage, build a vertical YouTube Short, prepare narration and captions, and package the finished edit for Kaggle. You review the rendered video at the end.</p>
 <div class="editor-agent-notice"><strong>Privacy and limits:</strong> Clips stay in this device’s library unless you tap <em>Analyze video + sound</em>. That action sends the selected clip to Cloudflare Workers AI for processing. This first version accepts MP4/WebM clips up to 16 MB and 60 seconds. AI observations can be wrong, so review the generated description. No clips are uploaded during ordinary browsing, and analysis does not render or publish.</div>
 <div class="editor-brief-grid">
 <label class="editor-field editor-field-wide">Episode story and goal<textarea id="editorEpisodeBrief" rows="3" maxlength="700" placeholder="Example: An ordinary person discovers they can see five seconds into the future. Build suspense, show the first consequences, and end on a strong twist."></textarea></label>
-<label class="editor-field">Video format<select id="editorFormat"><option value="vertical">Vertical · 9:16</option><option value="landscape">Landscape · 16:9</option></select></label>
-<label class="editor-field">Target length<select id="editorTarget"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60" selected>60 seconds</option><option value="90">90 seconds</option><option value="180">3 minutes</option><option value="300">5 minutes</option><option value="600">10 minutes</option></select></label>
+<label class="editor-field">Video format<select id="editorFormat"><option value="vertical">Vertical · 9:16</option></select></label>
+<label class="editor-field">Target length<select id="editorTarget"><option value="30">30 seconds</option><option value="45">45 seconds</option><option value="60" selected>60 seconds</option><option value="90">90 seconds</option><option value="180">3 minutes</option></select></label>
 </div>
-<div class="editor-agent-toolbar"><div><strong id="editorClipCount">Checking clips…</strong><span id="editorPlanState">No AI plan yet</span></div><button class="editor-agent-button primary" id="editorBuildPlan" type="button" disabled>Generate AI editing plan</button></div>
+<div class="editor-agent-toolbar"><div><strong id="editorClipCount">Checking clips…</strong><span id="editorPlanState">No AI plan yet</span></div><button class="editor-agent-button primary" id="editorAutoEdit" type="button" disabled>Auto-edit my YouTube Short</button><button class="editor-agent-button" id="editorBuildPlan" type="button" disabled>Build plan manually</button></div>
 <div id="editorClipList" class="editor-clip-list" aria-live="polite"><div class="editor-agent-empty">Checking local clip library…</div></div>
 <section class="editor-timeline"><div class="editor-timeline-head"><h3 id="editorPlanTitle">AI editing proposal</h3><span id="editorTimelineCount">Not created</span></div>
 <p id="editorCreativeDirection" class="editor-creative-direction"></p>
@@ -31,7 +31,7 @@ function formatBytes(n){return n<1048576?Math.max(1,Math.round(n/1024))+" KB":(n
 function seconds(n){return Number.isFinite(n)?Math.floor(n/60)+":"+String(Math.floor(n%60)).padStart(2,"0"):"Loading duration…";}
 function resetApproval(){approved=false;exportButton.disabled=true;bundleButton.disabled=true;submitRenderButton.disabled=true;approve.disabled=!timeline.length||planDirty;approve.textContent="Approve editing plan";if(planDirty){state.textContent="Clip notes changed · regenerate plan";note.textContent="The footage descriptions or episode brief changed. Generate a fresh AI plan before approval.";}else{state.textContent=timeline.length?"AI proposal · awaiting your review":"No AI plan yet";note.textContent="Approval records your decision only. No upload or rendering will start.";}}
 function markDirty(){if(!plan)return;planDirty=true;resetApproval();message.textContent="Your story brief or clip descriptions changed. Generate a fresh AI editing plan to use the updated information.";}
-function renderClips(){objectUrls.forEach(URL.revokeObjectURL);objectUrls=[];clipEl.replaceChildren();count.textContent=clips.length+(clips.length===1?" clip available":" clips available");build.disabled=!clips.length;if(!clips.length){const e=document.createElement("div");e.className="editor-agent-empty";e.textContent="No imported clips yet. Generate videos in TAAFT, download them, and import them in the panel above.";clipEl.append(e);return;}
+function renderClips(){objectUrls.forEach(URL.revokeObjectURL);objectUrls=[];clipEl.replaceChildren();count.textContent=clips.length+(clips.length===1?" clip available":" clips available");build.disabled=!clips.length;$("#editorAutoEdit").disabled=!clips.length;if(!clips.length){const e=document.createElement("div");e.className="editor-agent-empty";e.textContent="No imported clips yet. Generate videos in TAAFT, download them, and import them in the panel above.";clipEl.append(e);return;}
 clips.forEach(c=>{const card=document.createElement("article");card.className="editor-clip-card";const name=document.createElement("strong");name.textContent=c.title||c.fileName||"Untitled clip";const meta=document.createElement("span");meta.textContent=formatBytes(c.size||0)+" · "+new Date(c.createdAt).toLocaleString();const video=document.createElement("video");video.controls=true;video.preload="metadata";video.playsInline=true;const src=URL.createObjectURL(c.blob);objectUrls.push(src);video.src=src;const duration=document.createElement("span");duration.className="editor-clip-duration";duration.textContent=seconds(durations.get(c.id));video.addEventListener("loadedmetadata",()=>{durations.set(c.id,video.duration);duration.textContent="Duration · "+seconds(video.duration);},{once:true});video.addEventListener("error",()=>{duration.textContent="Preview unavailable";},{once:true});
 const analyzeButton=document.createElement("button");analyzeButton.type="button";analyzeButton.className="editor-agent-button";analyzeButton.textContent=analyzed.has(c.id)?"Analyze again":"Analyze video + sound";analyzeButton.disabled=true;const analysisStatus=document.createElement("p");analysisStatus.className="editor-agent-message";analysisStatus.textContent=analyzed.has(c.id)?"AI analysis available. Review or correct the description below.":"The AI has not analyzed this clip yet.";const label=document.createElement("label");label.className="editor-field editor-clip-description";label.textContent="AI-generated understanding (you can correct it)";const input=document.createElement("textarea");input.rows=4;input.maxLength=1400;input.placeholder="Tap Analyze video + sound. The AI will inspect the actual clip and fill this in.";input.value=descriptions.get(c.id)||"";input.addEventListener("input",()=>{descriptions.set(c.id,input.value);markDirty();});const updateAnalyzeButton=()=>{const d=durations.get(c.id),type=c.type||c.blob?.type||"";const supportedType=["video/mp4","video/webm"].includes(type);const okay=supportedType&&(c.size||c.blob?.size||0)<=16*1024*1024&&Number.isFinite(d)&&d>0&&d<=60;analyzeButton.disabled=!okay;if(!supportedType)analysisStatus.textContent="This first version needs an MP4 or WebM clip.";else if((c.size||c.blob?.size||0)>16*1024*1024)analysisStatus.textContent="This clip is over the 16 MB analysis limit.";else if(Number.isFinite(d)&&d>60)analysisStatus.textContent="This clip is over the 60-second analysis limit.";};video.addEventListener("loadedmetadata",updateAnalyzeButton,{once:true});analyzeButton.addEventListener("click",async()=>{const d=durations.get(c.id);if(!Number.isFinite(d)||d>60||(c.size||c.blob?.size||0)>16*1024*1024)return;analyzeButton.disabled=true;analyzeButton.textContent="Analyzing video + sound…";analysisStatus.textContent="Sending this clip to Cloudflare Workers AI for multimodal analysis. Keep this page open.";try{const uploadType=c.type||c.blob?.type||"video/mp4";const response=await fetch("/api/video-editor/analyze",{method:"POST",credentials:"same-origin",headers:{"Content-Type":uploadType,"X-Clip-Duration":String(d),"X-Clip-Title":encodeURIComponent(c.title||c.fileName||"Imported clip"),"X-Episode-Brief":encodeURIComponent($("#editorEpisodeBrief").value.trim())},body:c.blob});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||"Video analysis failed ("+response.status+").");if(!data.analysis||typeof data.analysis.description!=="string")throw Error("The AI returned an incomplete clip analysis.");await saveClipAnalysis(c.id,data.analysis);descriptions.set(c.id,data.analysis.description);analyzed.add(c.id);input.value=data.analysis.description;analyzeButton.textContent="Analyze again";analysisStatus.textContent="AI analyzed the video and soundtrack. Review the description and correct anything inaccurate.";markDirty();}catch(error){analysisStatus.textContent=error.message||"Could not analyze this clip.";analyzeButton.textContent="Try analysis again";}finally{updateAnalyzeButton();if(analyzed.has(c.id))analyzeButton.textContent="Analyze again";}});label.append(input);card.append(name,meta,duration,video,analyzeButton,analysisStatus,label);clipEl.append(card);updateAnalyzeButton();});}
 function addList(parent,title,items){if(!Array.isArray(items)||!items.length)return;const block=document.createElement("div");block.className="editor-extra-block";const h=document.createElement("strong");h.textContent=title;const ul=document.createElement("ul");items.forEach(t=>{const li=document.createElement("li");li.textContent=t;ul.append(li);});block.append(h,ul);parent.append(block);}
@@ -86,9 +86,69 @@ function renderTimeline(){
  });
  resetApproval();
 }
-async function generatePlan(){if(!clips.length)return;const brief=$("#editorEpisodeBrief").value.trim();if(!brief){message.textContent="Describe the story and goal first.";$("#editorEpisodeBrief").focus();return;}const missing=clips.filter(c=>!analyzed.has(c.id));if(missing.length){message.textContent="Tap Analyze video + sound on each clip before generating the editing plan. The AI needs to inspect the actual footage first.";return;}const unavailable=clips.filter(c=>!Number.isFinite(durations.get(c.id))||durations.get(c.id)<=0);if(unavailable.length){message.textContent="Wait for each clip's duration to load, then try again.";return;}
-build.disabled=true;build.textContent="Planning your edit…";message.textContent="The Video Editor Agent is building an editing proposal from your story and AI-analyzed footage.";try{const response=await fetch("/api/video-editor/plan",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({brief,format:$("#editorFormat").value,target_seconds:Number($("#editorTarget").value),clips:clips.map(c=>({id:c.id,title:c.title||c.fileName||"Imported clip",duration_seconds:durations.get(c.id),description:descriptions.get(c.id)}))})});const data=await response.json().catch(()=>({}));if(!response.ok)throw Error(data.error||"The AI editing request failed ("+response.status+").");if(!data.plan||!Array.isArray(data.plan.scenes))throw Error("The AI returned an incomplete editing plan.");plan=data.plan;timeline=plan.scenes.map(scene=>({...scene,include:true}));planDirty=false;approved=false;$("#editorPlanTitle").textContent=plan.episode_title;$("#editorCreativeDirection").textContent=plan.creative_direction;const extras=$("#editorPlanExtras");extras.replaceChildren();addList(extras,"Audience-retention beats",plan.retention_beats);addList(extras,"Quality-control checks",plan.quality_checks);addList(extras,"Monetization safeguards",plan.monetization_safeguards);renderTimeline();message.textContent="AI editing proposal created. Review every scene, narration cue, trim, and safeguard before approving.";state.textContent="AI proposal · awaiting owner review";}catch(error){message.textContent=error.message||"Could not create the editing plan."; }finally{build.disabled=!clips.length;build.textContent="Generate AI editing plan";}}
-build.addEventListener("click",generatePlan);
+async function generatePlan(automatic=false){
+ if(!clips.length)return false;
+ const brief=$("#editorEpisodeBrief").value.trim();
+ if(!brief){message.textContent="Describe the story and goal first.";$("#editorEpisodeBrief").focus();return false;}
+ const missing=clips.filter(c=>!analyzed.has(c.id));
+ if(missing.length){message.textContent="Analyze every imported clip before creating the edit.";return false;}
+ const unavailable=clips.filter(c=>!Number.isFinite(durations.get(c.id))||durations.get(c.id)<=0);
+ if(unavailable.length){message.textContent="Wait for each clip's duration to load, then try again.";return false;}
+ const target=Math.min(180,Math.max(15,Number($("#editorTarget").value)||60));
+ build.disabled=true;$("#editorAutoEdit").disabled=true;build.textContent="Planning your Short…";
+ message.textContent="The Video Editor Agent is creating a vertical, original, monetization-conscious YouTube Short.";
+ try{
+  const response=await fetch("/api/video-editor/plan",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({brief,format:"vertical",target_seconds:target,clips:clips.map(c=>({id:c.id,title:c.title||c.fileName||"Imported clip",duration_seconds:durations.get(c.id),description:descriptions.get(c.id)}))})});
+  const data=await response.json().catch(()=>({}));
+  if(!response.ok)throw Error(data.error||"The AI editing request failed ("+response.status+").");
+  if(!data.plan||!Array.isArray(data.plan.scenes))throw Error("The AI returned an incomplete editing plan.");
+  plan=data.plan;timeline=plan.scenes.map(scene=>({...scene,include:true}));planDirty=false;approved=!!automatic;
+  $("#editorPlanTitle").textContent=plan.episode_title;$("#editorCreativeDirection").textContent=plan.creative_direction;
+  const extras=$("#editorPlanExtras");extras.replaceChildren();
+  addList(extras,"Audience-retention beats",plan.retention_beats);
+  addList(extras,"Quality-control checks",plan.quality_checks);
+  addList(extras,"Monetization safeguards",plan.monetization_safeguards);
+  renderTimeline();
+  if(automatic){
+   approved=true;exportButton.disabled=false;bundleButton.disabled=false;submitRenderButton.disabled=false;
+   approve.disabled=true;approve.textContent="Automated edit ready";
+   state.textContent="Automated Short edit · ready for final video review";
+   note.textContent="The agent selected and arranged the footage automatically. No timeline approval is required; review the rendered MP4 before publishing.";
+   message.textContent="Automatic edit complete. Your vertical Short package is ready. Download the clips + edit plan ZIP, then run the existing Kaggle renderer.";
+  }else{
+   message.textContent="AI editing proposal created. Review every scene before approving.";
+   state.textContent="AI proposal · awaiting owner review";
+  }
+  return true;
+ }catch(error){message.textContent=error.message||"Could not create the editing plan.";return false;}
+ finally{build.disabled=!clips.length;$("#editorAutoEdit").disabled=!clips.length;build.textContent="Build plan manually";}
+}
+async function autoEditShort(){
+ const brief=$("#editorEpisodeBrief").value.trim();
+ if(!brief){message.textContent="Add the approved Production Manager story brief first.";$("#editorEpisodeBrief").focus();return;}
+ if(!clips.length||clips.length>12){message.textContent="Import between 1 and 12 clips for one Short.";return;}
+ const unsupported=clips.find(c=>!["video/mp4","video/webm"].includes(c.type||c.blob?.type||"")||(c.size||c.blob?.size||0)>16*1024*1024||!Number.isFinite(durations.get(c.id))||durations.get(c.id)<=0||durations.get(c.id)>60);
+ if(unsupported){message.textContent="Each clip must be MP4/WebM, no larger than 16 MB, and no longer than 60 seconds. Wait for durations to load.";return;}
+ const autoButton=$("#editorAutoEdit");autoButton.disabled=true;build.disabled=true;
+ try{
+  for(let i=0;i<clips.length;i++){
+   const c=clips[i];
+   if(analyzed.has(c.id))continue;
+   message.textContent="Automatically analyzing clip "+(i+1)+" of "+clips.length+": "+(c.title||c.fileName||"Imported clip");
+   const response=await fetch("/api/video-editor/analyze",{method:"POST",credentials:"same-origin",headers:{"Content-Type":c.type||c.blob.type,"X-Clip-Duration":String(durations.get(c.id)),"X-Clip-Title":encodeURIComponent(c.title||c.fileName||"Imported clip"),"X-Episode-Brief":encodeURIComponent(brief)},body:c.blob});
+   const data=await response.json().catch(()=>({}));
+   if(!response.ok)throw Error(data.error||"Clip analysis failed ("+response.status+").");
+   if(!data.analysis||typeof data.analysis.description!=="string")throw Error("The AI returned an incomplete clip analysis.");
+   await saveClipAnalysis(c.id,data.analysis);descriptions.set(c.id,data.analysis.description);analyzed.add(c.id);
+  }
+  renderClips();
+  const completed=await generatePlan(true);
+  if(!completed)throw Error("The automatic edit could not be completed. Review the message above and try again.");
+ }catch(error){message.textContent=error.message||"Automatic editing failed. Your imported clips remain saved locally.";}
+ finally{autoButton.disabled=!clips.length;build.disabled=!clips.length;}
+}
+$("#editorAutoEdit").addEventListener("click",autoEditShort);
+build.addEventListener("click",()=>generatePlan(false));
 $("#editorEpisodeBrief").addEventListener("input",markDirty);
 $("#editorFormat").addEventListener("change",markDirty);
 $("#editorTarget").addEventListener("change",markDirty);
@@ -110,7 +170,7 @@ function buildApprovedPayload(bundlePaths=null,musicPath=null,sfxPaths=null){
   if(sfxPaths&&sfxPaths.has(item.clip_id))scene.sound_effect_bundle_path=sfxPaths.get(item.clip_id);
   cursor+=duration;return scene;
  });
- return {schema:"ai-factory-edit-package",schema_version:1,created_at:new Date().toISOString(),status:"owner_approved_edit_proposal_not_rendered",episode:{title:plan.episode_title,creative_direction:plan.creative_direction,format:$("#editorFormat").value==="vertical"?"9:16":"16:9",target_duration_seconds:plan.target_duration_seconds,planned_footage_seconds:Number(cursor.toFixed(2))},rendering:{status:"owner_approved_edit_proposal_not_rendered",video_files_included:!!bundlePaths,background_music_bundle_path:musicPath||null,background_music_owner_supplied:!!musicPath,source_files_remain_in_owner_browser:true,visual_footage_analysis:"cloudflare_clef_omni_video_and_audio_analysis",notes:"The Kaggle renderer preserves source audio, can generate narration from the approved scene script, mixes owner-supplied scene sound effects and background music, creates SRT captions and can burn captions into the MP4. Optional background music is owner-supplied; use only audio you created or are licensed to use. Rendering is a separate manual step and approval does not publish."},scenes,retention_beats:plan.retention_beats||[],quality_checks:plan.quality_checks||[],monetization_safeguards:plan.monetization_safeguards||[]};
+ return {schema:"ai-factory-edit-package",schema_version:1,created_at:new Date().toISOString(),status:"automated_edit_plan_pending_owner_final_video_review",episode:{title:plan.episode_title,creative_direction:plan.creative_direction,format:$("#editorFormat").value==="vertical"?"9:16":"16:9",target_duration_seconds:plan.target_duration_seconds,planned_footage_seconds:Number(cursor.toFixed(2))},rendering:{status:"automated_edit_plan_pending_owner_final_video_review",video_files_included:!!bundlePaths,background_music_bundle_path:musicPath||null,background_music_owner_supplied:!!musicPath,source_files_remain_in_owner_browser:true,visual_footage_analysis:"cloudflare_clef_omni_video_and_audio_analysis",approval_mode:"automatic_editing_owner_reviews_final_video",notes:"The Kaggle renderer preserves source audio, can generate narration from the approved scene script, mixes owner-supplied scene sound effects and background music, creates SRT captions and can burn captions into the MP4. Optional background music is owner-supplied; use only audio you created or are licensed to use. Rendering is a separate manual step and approval does not publish."},scenes,retention_beats:plan.retention_beats||[],quality_checks:plan.quality_checks||[],monetization_safeguards:plan.monetization_safeguards||[]};
 }
 function downloadBlob(blob,fileName){
  const url=URL.createObjectURL(blob),a=document.createElement("a");a.href=url;a.download=fileName;a.style.display="none";document.body.append(a);a.click();a.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);
