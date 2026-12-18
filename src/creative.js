@@ -330,11 +330,11 @@ async function developIdea(env, idea, sources) {
     "MOTION AND SOUND: motion_notes may describe only a slow push-in and puppet-like movement/slow head turn. sound_design is separate editing guidance; do not claim generated audio exists.",
     "Return ONLY valid JSON, no markdown, with exactly these keys: logline, audience_promise, target_duration_seconds (number), title_options (array of 3 strings), thumbnail_concept, youtube_description, outline (array of 3–5 objects with heading and purpose), narration_script (complete spoken narration), scenes (array of 10–20 objects with scene_number, shot_type, duration_seconds, narration_excerpt, spoken_line, visual_prompt, negative_prompt, caption_text, phone_screen_text, motion_notes, sound_design), production_notes (array of strings), originality_check (string). No extra keys. Ensure narration_script is distributed across spoken_line/narration_excerpt in scene order exactly once, without invented or omitted dialogue.",
     "Never use real people, brands, logos, or protected characters. Do not claim clips were generated, edited, rendered, or published."
-  ].join("\\n");
+  ].join("\n");
   const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
     messages: [
       { role: "system", content: systemPrompt },
-      { role: "user", content: "Develop this selected idea into a complete production-ready TAAFT Shorts package. Idea: " + JSON.stringify(idea) + "\\nResearch references are context only; do not copy them: " + JSON.stringify(research) }
+      { role: "user", content: "Develop this selected idea into a complete production-ready TAAFT Shorts package. Idea: " + JSON.stringify(idea) + "\nResearch references are context only; do not copy them: " + JSON.stringify(research) }
     ],
     max_completion_tokens: 6500,
     temperature: 0.4,
@@ -352,7 +352,7 @@ async function developIdea(env, idea, sources) {
   }
   const normalizedScenes = pack.scenes.filter(x => x && Number.isInteger(Number(x.scene_number)) && typeof x.visual_prompt === "string").slice(0, 20).map(x => ({
     scene_number: Number(x.scene_number), shot_type: String(x.shot_type || "").trim(), duration_seconds: Math.max(1, Math.min(3.5, Number(x.duration_seconds) || 2)),
-    narration_excerpt: String(x.narration_excerpt || "").trim().slice(0, 1000), spoken_line: String(x.spoken_line || x.narration_excerpt || "").trim().slice(0, 1000),
+    narration_excerpt: String(x.narration_excerpt || x.spoken_line || "").trim().slice(0, 1000), spoken_line: String(x.spoken_line || x.narration_excerpt || "").trim().slice(0, 1000),
     visual_prompt: x.visual_prompt.trim().slice(0, 3500), negative_prompt: String(x.negative_prompt || "").trim().slice(0, 1000),
     caption_text: String(x.caption_text || "").slice(0, 80), phone_screen_text: String(x.phone_screen_text || "").slice(0, 180),
     motion_notes: String(x.motion_notes || "").slice(0, 800), sound_design: String(x.sound_design || "").slice(0, 500)
