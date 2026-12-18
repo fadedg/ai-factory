@@ -94,7 +94,12 @@ class BundleSafetyTests(unittest.TestCase):
             self.assertEqual(sum(scene["_duration"] for scene in scenes), 45)
             self.assertIsNone(music)
 
-            package["scenes"][0]["trim_end_seconds"] = 181
+            package["scenes"].append({
+                "clip_id": "clip-2",
+                "trim_start_seconds": 0,
+                "trim_end_seconds": 136,
+                "bundle_path": "clips/shot.mp4"
+            })
             plan_path.write_text(json.dumps(package), encoding="utf-8")
             with self.assertRaisesRegex(ValueError, "exceeds 180 seconds"):
                 renderer.load_and_validate_plan(plan_path, root)
