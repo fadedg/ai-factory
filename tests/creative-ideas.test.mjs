@@ -51,7 +51,7 @@ test("accepts a TAAFT package with locked 3D style, varied original world, and e
 
 test("rejects a TAAFT scene when spoken code is missing", () => {
   const pack = validTaaftPackage();
-  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(" The cartoon boy (S1) says: <d>[English]I am too tired to move. The sofa looks very far away.</d>", "");
+  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(" The dinosaur (S1) says: <d>[English]" + pack.scenes[0].spoken_line + "</d>", "");
   assert.match(validateTaaftPackage(pack), /embed its exact spoken line/);
 });
 
