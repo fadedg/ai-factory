@@ -49,8 +49,8 @@ export function isDuplicateIdea(candidate, previousIdeas) {
 
 export function chooseIdeaSlate(ideas, previousIdeas = []) {
   const fresh = (ideas || []).filter(idea => idea && !isDuplicateIdea(idea, previousIdeas));
-  const whatIf = fresh.filter(idea => /^what\\s*if\\??$/i.test(String(idea.format || "").trim()));
-  const other = fresh.filter(idea => /^original\\s+comedy$/i.test(String(idea.format || "").trim()));
+  const whatIf = fresh.filter(idea => /^what\s*if\\??$/i.test(String(idea.format || "").trim()));
+  const other = fresh.filter(idea => /^original\s+comedy$/i.test(String(idea.format || "").trim()));
   return [...whatIf.slice(0, 2), ...other.slice(0, 1)];
 }
 
