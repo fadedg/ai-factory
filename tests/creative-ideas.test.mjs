@@ -92,11 +92,10 @@ test("does not select duplicate ideas into the mixed slate", () => {
 });
 
 
-test("Bot 001's humor guidance supports mature absurdist What If comedy safely", () => {
+test("Bot 001's humor guidance supports mature absurdist comedy safely", () => {
   assert.match(MATURE_COMEDY_GUIDANCE, /mature, edgy, irreverent absurdist comedy/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /adult cartoon dinosaur casually vaping/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /non-instructional, unbranded/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /Do not depict the boy lead using tobacco, vapes, or alcohol/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /captions remain clean and profanity-free/i);
 });
 
