@@ -202,13 +202,13 @@ async function createIdeas(env, direction, research) {
   const systemPrompt = [
     "You are Bot 001, the creative director and head writer for an original vertical comedy Shorts channel.",
     "TASK: generate exactly FIVE distinct, original short-video IDEA CANDIDATES. This is an idea-pitch task only. Do NOT write an episode, narration script, shot list, scene list, production package, or video prompts.",
-    "Creative direction: deadpan, absurdist comedy about one tired guy in a small relatable situation, escalating visual gags, and a surprising payoff. Ideas should be funny, clear, immediately understandable, and suitable for 30–60 second vertical Shorts.",
+    "IDEA SLATE: generate a deliberate mix, not one repetitive premise. Return exactly 3 WHAT IF? hypothetical concepts and 2 ORIGINAL COMEDY concepts in the five candidates. WHAT IF? concepts should explore surprising alternate realities, impossible changes to everyday life, strange rules of the universe, social consequences, technology gone absurd, or unexpected cause-and-effect. ORIGINAL COMEDY concepts should use distinct short-form formats such as absurd everyday situations, escalating visual misunderstandings, ironic mini-stories, unexpected reversals, or character-driven visual gags. Do not force every concept into a tired-guy/apartment premise; the locked character and apartment are the visual production identity, not limits on the range of story premises. Keep concepts funny, clear, original, and suitable for 30–60 second vertical Shorts.",
     "LOCKED VISUAL IDENTITY for every concept: stylized 3D animated cartoon, high-end game-cutscene quality, toy-like CGI, clay/vinyl materials, chunky exaggerated proportions, soft cinematic lighting. Never photorealistic, live action, real animals/fur, documentary, 2D, anime, or realistic proportions.",
     "LOCKED lead: the same cartoon boy with oversized head, droopy half-closed eyelids, small glossy black pupils, rosy cheeks, small ball nose, warm brown matte skin, sculpted dark-brown spiky clay hair, forest-green chunky knit sweater, dark navy jeans, white-grey sneakers with red accents, wristwatch, stubby body, and deadpan tired expression. Never change his appearance or outfit.",
     "LOCKED setting: cozy mid-century apartment living room at night, warm beige walls, navy sofa, wooden side table, cream floor lamp, abstract framed art, floor-length curtain, dusty-blue rug with white diamonds and orange stripes, small floor clutter. Warm lamp glow, moody slightly desaturated palette, shallow depth of field. Adapt every idea to this one apartment.",
     "Standard prop when useful: dark modern smartphone edited to show 3:47 and 2% red battery; bright white-blue circular flashlight spotlight with visible cone. Phone text is added separately in editing.",
     "Return ONLY one valid JSON object with exactly this top-level property: ideas. ideas must be an array of exactly 5 objects. Every object must contain these fields: title, hook, concept, format, why_promising, originality_angle, source_ids. The first six fields must be strings; source_ids must be an array of supplied video IDs, or [] when no verified research is available.",
-    "Keep title under 12 words; hook one punchy sentence; concept 2–4 concise sentences describing the premise and comedic escalation, not a full script; format a short format label; why_promising 1–2 sentences; originality_angle 1–2 sentences. Keep each candidate concise.",
+    "Keep title under 12 words; hook one punchy sentence; concept 2–4 concise sentences describing the premise and comedic escalation, not a full script; format MUST be exactly WHAT IF or ORIGINAL COMEDY; return exactly 3 WHAT IF candidates and 2 ORIGINAL COMEDY candidates; why_promising 1–2 sentences; originality_angle 1–2 sentences. Keep each candidate concise.",
     "Make the five concepts substantially different from one another and from the recent idea history. No real people, brands, logos, copyrighted characters, franchise lore, or copied creator concepts. Do not provide actionable drug-use instructions. Do not claim any footage or production already exists.",
     "JSON RULES: use double quotes for all keys and string values, escape internal quotes, no trailing commas, no comments, no markdown fences, and no text before or after the JSON. Do not output any keys other than ideas."
   ].join("\n");
@@ -253,8 +253,11 @@ async function createIdeas(env, direction, research) {
       source_ids: Array.isArray(item.source_ids) ? item.source_ids.filter(id => typeof id === "string" && validIds.has(id)).slice(0, 8) : []
     }));
   if (ideas.length !== 5 || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than five complete idea candidates.");
-  const freshIdeas = ideas.filter(idea => !isDuplicateIdea(idea, previousIdeas)).slice(0, 3);
-  if (freshIdeas.length !== 3) throw new Error("Bot 001 could not produce three sufficiently original ideas after checking recent history. No ideas were saved; please try again.");
+  const freshCandidates = ideas.filter(idea => !isDuplicateIdea(idea, previousIdeas));
+  const whatIfIdeas = freshCandidates.filter(idea => idea.format.toUpperCase() === "WHAT IF");
+  const originalComedyIdeas = freshCandidates.filter(idea => idea.format.toUpperCase() === "ORIGINAL COMEDY");
+  const freshIdeas = [...whatIfIdeas.slice(0, 2), ...originalComedyIdeas.slice(0, 1)];
+  if (freshIdeas.length !== 3) throw new Error("Bot 001 could not produce the required mix of two original What If? ideas and one other original comedy idea after checking recent history. No ideas were saved; please try again.");
   await ensureCreativeTables(env.DB);
   const statements = freshIdeas.map(idea => env.DB.prepare(`
     INSERT INTO creative_ideas (id, title, hook, concept, format, why_promising, originality_angle, research_status, research_summary, source_ids, status)
@@ -343,7 +346,7 @@ async function developIdea(env, idea, sources) {
     "NEGATIVE PROMPT: every scene's negative_prompt MUST be exactly: \"" + LOCKED_NEGATIVE_PROMPT + "\".",
     "CAPTIONS: captions are added separately in editing, never inside visual_prompt. caption_text must be 1–3 words, ALL CAPS, clean/no profanity, bold white with black outline, with exactly one emphasized word wrapped in asterisks to mark yellow. Phone-screen text is also added separately in editing; never describe readable screen text inside visual_prompt. Use phone_screen_text separately and preserve 3:47 and 2% red battery when phone appears.",
     "MOTION AND SOUND: motion_notes may describe only a slow push-in and puppet-like movement/slow head turn. sound_design is separate editing guidance; do not claim generated audio exists.",
-    "Return ONLY valid JSON, no markdown, with exactly these keys: logline, audience_promise, target_duration_seconds (number), title_options (array of 3 strings), thumbnail_concept, youtube_description, outline (array of 3–5 objects with heading and purpose), narration_script (complete spoken narration), scenes (array of 10–20 objects with scene_number, shot_type, duration_seconds, narration_excerpt, spoken_line, visual_prompt, negative_prompt, caption_text, phone_screen_text, motion_notes, sound_design), production_notes (array of strings), originality_check (string). No extra keys. Ensure narration_script is distributed across spoken_line/narration_excerpt in scene order exactly once, without invented or omitted dialogue.",
+    "Return ONLY valid JSON, no markdown, with exactly these keys: logline, audience_promise, target_duration_seconds (number), title_options (array of 3 strings), thumbnail_concept, youtube_description, outline (array of 3–5 objects with heading and purpose), narration_script (complete spoken narration), scenes (array of EXACTLY 12 objects with scene_number, shot_type, duration_seconds, narration_excerpt, spoken_line, visual_prompt, negative_prompt, caption_text, phone_screen_text, motion_notes, sound_design), production_notes (array of strings), originality_check (string). No extra keys. Use concise scene prompts to fit all 12 shots in the response. Each shot should be 3.0–3.5 seconds, giving a 36–42 second Short. Ensure narration_script is distributed across spoken_line/narration_excerpt in scene order exactly once, without invented or omitted dialogue.",
     "Never use real people, brands, logos, or protected characters. Do not claim clips were generated, edited, rendered, or published."
   ].join("\n");
   const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
@@ -365,16 +368,60 @@ async function developIdea(env, idea, sources) {
       !Array.isArray(pack.title_options) || !Array.isArray(pack.production_notes)) {
     throw new Error("Bot 001's episode package is missing required sections.");
   }
-  const normalizedScenes = pack.scenes.filter(x => x && Number.isInteger(Number(x.scene_number)) && typeof x.visual_prompt === "string").slice(0, 20).map(x => ({
+  const normalizeScenes = scenes => scenes.filter(x => x && Number.isInteger(Number(x.scene_number)) && typeof x.visual_prompt === "string").slice(0, 20).map(x => ({
     scene_number: Number(x.scene_number), shot_type: String(x.shot_type || "").trim(), duration_seconds: Math.max(1, Math.min(3.5, Number(x.duration_seconds) || 2)),
     narration_excerpt: String(x.narration_excerpt || x.spoken_line || "").trim().slice(0, 1000), spoken_line: String(x.spoken_line || x.narration_excerpt || "").trim().slice(0, 1000),
     visual_prompt: x.visual_prompt.trim().slice(0, 3500), negative_prompt: String(x.negative_prompt || "").trim().slice(0, 1000),
     caption_text: String(x.caption_text || "").slice(0, 80), phone_screen_text: String(x.phone_screen_text || "").slice(0, 180),
     motion_notes: String(x.motion_notes || "").slice(0, 800), sound_design: String(x.sound_design || "").slice(0, 500)
   }));
-  const normalized = { ...pack, scenes: normalizedScenes };
-  const packageIssue = validateTaaftPackage(normalized);
-  if (packageIssue) throw new Error("Bot 001's package failed the locked TAAFT format check: " + packageIssue + " No package was saved; retry idea development.");
+  const normalizeDurations = scenes => {
+    if (!scenes.length) return scenes;
+    const duration = Math.min(3.5, 40 / scenes.length);
+    return scenes.map(scene => ({ ...scene, duration_seconds: Number(duration.toFixed(2)) }));
+  };
+  let normalizedScenes = normalizeDurations(normalizeScenes(pack.scenes));
+  let normalized = { ...pack, scenes: normalizedScenes };
+  let packageIssue = validateTaaftPackage(normalized);
+  if (packageIssue) {
+    const repairPrompt = [
+      "Repair the TAAFT scene list for this selected original comedy idea. Return ONLY JSON with one key: scenes. Return EXACTLY 12 scenes. Do not rewrite the story or narration.",
+      "Every scene must use these exact shot_type values only: " + JSON.stringify(ALLOWED_SHOT_TYPES) + ".",
+      "Every visual_prompt must start exactly with: " + JSON.stringify(LOCKED_VISUAL_PREFIX) + " then the shot_type, comma, " + JSON.stringify(LOCKED_CHARACTER_DESCRIPTION) + ", then one concise action sentence and exact visible apartment details.",
+      "Every negative_prompt must exactly equal: " + JSON.stringify(LOCKED_NEGATIVE_PROMPT) + ".",
+      "Each scene must be 3.0–3.5 seconds. Use 12 concise, distinct shots; total duration must be 30–60 seconds.",
+      "Distribute the complete narration_script below across narration_excerpt and spoken_line in order, exactly once. Those two fields must match exactly. Every spoken line must appear exactly once in visual_prompt as a speaker label followed by <d>[English]exact words</d>. Silent shots have empty lines and no d-tag.",
+      "Captions are 1–3 clean ALL-CAPS words, with exactly one word marked in asterisks for yellow. Never include readable text in visual_prompt; use phone_screen_text separately. Use only slow push-ins and puppet-like movement.",
+      "Idea: " + JSON.stringify(idea),
+      "Narration script: " + JSON.stringify(pack.narration_script),
+      "Previous scene output to repair, not blindly copy: " + JSON.stringify(pack.scenes)
+    ].join("\n");
+    const repairResult = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        { role: "system", content: "You are Bot 001's TAAFT scene-format repair writer. Follow every schema and locked-style requirement exactly. Output valid compact JSON only." },
+        { role: "user", content: repairPrompt }
+      ],
+      max_completion_tokens: 6500,
+      temperature: 0.2,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+    const repairRaw = extractText(repairResult);
+    const repairStart = typeof repairRaw === "string" ? repairRaw.indexOf("{") : -1;
+    const repairEnd = typeof repairRaw === "string" ? repairRaw.lastIndexOf("}") : -1;
+    if (repairStart >= 0 && repairEnd > repairStart) {
+      try {
+        const repaired = JSON.parse(repairRaw.slice(repairStart, repairEnd + 1));
+        if (Array.isArray(repaired.scenes)) {
+          normalizedScenes = normalizeDurations(normalizeScenes(repaired.scenes));
+          normalized = { ...pack, scenes: normalizedScenes };
+          packageIssue = validateTaaftPackage(normalized);
+        }
+      } catch (repairError) {
+        console.error("TAAFT scene repair returned invalid JSON:", repairError);
+      }
+    }
+  }
+  if (packageIssue) throw new Error("Bot 001's package failed the locked TAAFT format check after an automatic repair attempt: " + packageIssue + " No package was saved; retry idea development.");
   return {
     logline: pack.logline.slice(0, 1000),
     audience_promise: String(pack.audience_promise || "").slice(0, 1000),
