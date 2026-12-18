@@ -51,7 +51,7 @@ test("accepts a TAAFT package with locked style, exact character, and embedded s
 
 test("rejects a TAAFT scene when spoken code is missing", () => {
   const pack = validTaaftPackage();
-  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(" The cartoon boy (S1) says: <d>[English]I am too tired to move.</d>", "");
+  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(" The cartoon boy (S1) says: <d>[English]I am too tired to move. The sofa looks very far away.</d>", "");
   assert.match(validateTaaftPackage(pack), /embed its exact spoken line/);
 });
 
