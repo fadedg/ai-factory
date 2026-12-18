@@ -28,37 +28,37 @@ test("does not classify an empty or underspecified concept as a duplicate", () =
 });
 
 
-const lockedCharacter = "a cartoon boy with an oversized head (40-50% of his body height), heavy half-closed droopy eyelids like thick flesh-colored pillows, small glossy black pupils, round rosy-pink cheeks, small round ball nose, tiny flat mouth, warm brown matte skin, thick dark-brown sculpted spiky hair that looks molded like clay, forest-green chunky knit sweater, dark navy jeans, chunky white-grey sneakers with red accents, small wristwatch, stubby body, deadpan tired expression";
-const lockedNegative = "photorealistic, live action, real animal, real fur, nature documentary, 2D flat, anime, realistic proportions, thin limbs, big sparkly eyes, different outfit, different hair, deformed hands, misspelled text, watermark, logo, oversaturated neon colors, harsh daylight, blurry";
-const lockedPrefix = "stylized 3D animated cartoon, game-cutscene quality, clay-toy materials, cozy mid-century living room at night, warm lamp glow, soft cinematic lighting, shallow depth of field, vertical 9:16,";
+const lockedNegative = "photorealistic, live action, nature documentary, flat 2D, anime, realistic human proportions, plastic-looking low-detail CGI, deformed anatomy, deformed hands, misspelled text, watermark, logo, blurry, low quality";
+const lockedPrefix = "high-quality stylized 3D animated cartoon, premium game-cutscene quality, tactile clay and vinyl-toy materials, chunky exaggerated proportions, expressive original character design, soft cinematic lighting, shallow depth of field, vertical 9:16,";
 function validTaaftPackage() {
+  const narration = "The dinosaur opened a vape shop inside the volcano. The volcano immediately filed a complaint.";
   return {
-    narration_script: "I am too tired to move. The sofa looks very far away.",
+    narration_script: narration,
     scenes: Array.from({ length: 10 }, (_, i) => ({
-      shot_type: "centered full body",
+      shot_type: i % 2 === 0 ? "wide establishing shot" : "close-up",
       duration_seconds: 3.5,
-      spoken_line: i === 0 ? "I am too tired to move. The sofa looks very far away." : "",
-      narration_excerpt: i === 0 ? "I am too tired to move. The sofa looks very far away." : "",
-      visual_prompt: lockedPrefix + " centered full body, " + lockedCharacter + ", the boy slowly walks toward the sofa. Warm beige walls, navy-blue sofa, wooden side table, cream floor lamp, framed abstract art, floor-length curtain, dusty-blue rug with white diamond patterns and orange stripes, small floor clutter." + (i === 0 ? " The cartoon boy (S1) says: <d>[English]I am too tired to move. The sofa looks very far away.</d>" : ""),
+      spoken_line: i === 0 ? narration : "",
+      narration_excerpt: i === 0 ? narration : "",
+      visual_prompt: lockedPrefix + " " + (i % 2 === 0 ? "wide establishing shot" : "close-up") + ", an adult cartoon dinosaur in a tiny volcanic vape shop. The dinosaur looks at an erupting volcano. Molten rock glows behind the counter." + (i === 0 ? " The dinosaur (S1) says: <d>[English]" + narration + "</d>" : ""),
       negative_prompt: lockedNegative
     }))
   };
 }
 
-test("accepts a TAAFT package with locked style, exact character, and embedded spoken code", () => {
+test("accepts a TAAFT package with locked 3D style, varied original world, and embedded spoken code", () => {
   assert.equal(validateTaaftPackage(validTaaftPackage()), null);
 });
 
 test("rejects a TAAFT scene when spoken code is missing", () => {
   const pack = validTaaftPackage();
-  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(" The cartoon boy (S1) says: <d>[English]I am too tired to move. The sofa looks very far away.</d>", "");
+  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(" The dinosaur (S1) says: <d>[English]" + pack.scenes[0].spoken_line + "</d>", "");
   assert.match(validateTaaftPackage(pack), /embed its exact spoken line/);
 });
 
-test("rejects a TAAFT scene when the locked character description changes", () => {
+test("rejects a TAAFT scene when the locked 3D art-style prefix changes", () => {
   const pack = validTaaftPackage();
-  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(lockedCharacter, "a lanky boy in a yellow hoodie");
-  assert.match(validateTaaftPackage(pack), /exact locked visual style/);
+  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(lockedPrefix, "photorealistic live action");
+  assert.match(validateTaaftPackage(pack), /locked 3D art style/);
 });
 
 test("rejects a TAAFT scene with a changed negative prompt", () => {
@@ -92,10 +92,24 @@ test("does not select duplicate ideas into the mixed slate", () => {
 });
 
 
-test("Bot 001's humor guidance supports mature absurdist What If comedy safely", () => {
+test("Bot 001's humor guidance supports mature absurdist comedy safely", () => {
   assert.match(MATURE_COMEDY_GUIDANCE, /mature, edgy, irreverent absurdist comedy/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /adult cartoon dinosaur casually vaping/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /non-instructional, unbranded/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /Do not depict the boy lead using tobacco, vapes, or alcohol/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /captions remain clean and profanity-free/i);
+});
+
+test("TAAFT validator allows different original characters, locations, and camera angles", () => {
+  const pack = validTaaftPackage();
+  pack.scenes[0].visual_prompt = lockedPrefix + " wide establishing shot, an adult cartoon dinosaur in a volcano-side vape shop. " + "Molten lava glows through the windows. The volcanic landscape stretches behind the shop. The dinosaur (S1) says: <d>[English]The dinosaur opened a vape shop inside the volcano. The volcano immediately filed a complaint.</d>";
+  pack.scenes[1].shot_type = "top-down shot";
+  pack.scenes[1].visual_prompt = lockedPrefix + " top-down shot, a tiny alien accountant drowning in paperwork inside a spaceship. " + "A starfield fills the window.";
+  assert.equal(validateTaaftPackage(pack), null);
+});
+
+test("Bot 001's mature-comedy guidance keeps the bold adult-comedy direction", () => {
+  assert.match(MATURE_COMEDY_GUIDANCE, /mature, edgy, irreverent absurdist comedy/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /adult cartoon dinosaur casually vaping/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /non-instructional, unbranded/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /captions remain clean and profanity-free/i);
 });
