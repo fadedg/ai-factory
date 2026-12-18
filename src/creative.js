@@ -285,6 +285,10 @@ export function validateTaaftPackage(pack) {
   if (typeof pack.narration_script !== "string" || pack.narration_script.trim().length < 30) {
     return "The package is missing its complete narration script.";
   }
+  const totalDuration = pack.scenes.reduce((sum, scene) => sum + Number(scene.duration_seconds || 0), 0);
+  if (totalDuration < 30 || totalDuration > 60) {
+    return "The combined shot durations must total 30–60 seconds.";
+  }
   for (const [index, scene] of pack.scenes.entries()) {
     const shot = index + 1;
     if (!ALLOWED_SHOT_TYPES.includes(scene.shot_type)) {
@@ -301,6 +305,10 @@ export function validateTaaftPackage(pack) {
       return "Shot " + shot + " is missing the exact required negative prompt.";
     }
     const spoken = String(scene.spoken_line || scene.narration_excerpt || "").trim();
+    const excerpt = String(scene.narration_excerpt || scene.spoken_line || "").trim();
+    if (spoken !== excerpt) {
+      return "Shot " + shot + " narration_excerpt and spoken_line must match exactly.";
+    }
     const tags = [...scene.visual_prompt.matchAll(/<d>\[English\]([\s\S]*?)<\/d>/g)];
     if (spoken) {
       if (tags.length !== 1 || tags[0][1].trim() !== spoken) {
@@ -309,6 +317,13 @@ export function validateTaaftPackage(pack) {
     } else if (tags.length) {
       return "Shot " + shot + " contains a dialogue tag but has no matching spoken_line.";
     }
+  }
+  const distributedNarration = pack.scenes
+    .map(scene => String(scene.narration_excerpt || scene.spoken_line || "").trim())
+    .filter(Boolean).join(" ").replace(/\s+/g, " ").trim();
+  const completeNarration = pack.narration_script.replace(/\s+/g, " ").trim();
+  if (distributedNarration !== completeNarration) {
+    return "The complete narration_script must match all scene narration excerpts in order, exactly once.";
   }
   return null;
 }
