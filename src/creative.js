@@ -47,6 +47,13 @@ export function isDuplicateIdea(candidate, previousIdeas) {
   return false;
 }
 
+export function chooseIdeaSlate(ideas, previousIdeas = []) {
+  const fresh = (ideas || []).filter(idea => idea && !isDuplicateIdea(idea, previousIdeas));
+  const whatIf = fresh.filter(idea => /^what\\s*if\\??$/i.test(String(idea.format || "").trim()));
+  const other = fresh.filter(idea => /^original\\s+comedy$/i.test(String(idea.format || "").trim()));
+  return [...whatIf.slice(0, 2), ...other.slice(0, 1)];
+}
+
 function extractText(result) {
   return result?.response ?? result?.choices?.[0]?.message?.content ??
     result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
@@ -253,10 +260,7 @@ async function createIdeas(env, direction, research) {
       source_ids: Array.isArray(item.source_ids) ? item.source_ids.filter(id => typeof id === "string" && validIds.has(id)).slice(0, 8) : []
     }));
   if (ideas.length !== 5 || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than five complete idea candidates.");
-  const freshCandidates = ideas.filter(idea => !isDuplicateIdea(idea, previousIdeas));
-  const whatIfIdeas = freshCandidates.filter(idea => idea.format.toUpperCase() === "WHAT IF");
-  const originalComedyIdeas = freshCandidates.filter(idea => idea.format.toUpperCase() === "ORIGINAL COMEDY");
-  const freshIdeas = [...whatIfIdeas.slice(0, 2), ...originalComedyIdeas.slice(0, 1)];
+  const freshIdeas = chooseIdeaSlate(ideas, previousIdeas);
   if (freshIdeas.length !== 3) throw new Error("Bot 001 could not produce the required mix of two original What If? ideas and one other original comedy idea after checking recent history. No ideas were saved; please try again.");
   await ensureCreativeTables(env.DB);
   const statements = freshIdeas.map(idea => env.DB.prepare(`
