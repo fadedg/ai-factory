@@ -211,7 +211,7 @@ async function createIdeas(env, direction, research) {
     "Keep title under 12 words; hook one punchy sentence; concept 2–4 concise sentences describing the premise and comedic escalation, not a full script; format a short format label; why_promising 1–2 sentences; originality_angle 1–2 sentences. Keep each candidate concise.",
     "Make the five concepts substantially different from one another and from the recent idea history. No real people, brands, logos, copyrighted characters, franchise lore, or copied creator concepts. Do not provide actionable drug-use instructions. Do not claim any footage or production already exists.",
     "JSON RULES: use double quotes for all keys and string values, escape internal quotes, no trailing commas, no comments, no markdown fences, and no text before or after the JSON. Do not output any keys other than ideas."
-  ].join("\\n");
+  ].join("\n");
   const userPrompt = [
     researchInstruction,
     "Channel direction: " + direction.slice(0, 500),
@@ -220,7 +220,7 @@ async function createIdeas(env, direction, research) {
       concept: String(item.concept || "").slice(0, 180)
     }))),
     "Research data: " + JSON.stringify(researchContext)
-  ].join("\\n");
+  ].join("\n");
   const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
     messages: [
       { role: "system", content: systemPrompt },
