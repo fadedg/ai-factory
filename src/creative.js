@@ -103,6 +103,15 @@ export async function ensureCreativeTables(db) {
       updated_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
     )
   `).run();
+  await db.prepare(`
+    CREATE TABLE IF NOT EXISTS creative_memories (
+      idea_id TEXT PRIMARY KEY,
+      development_id TEXT NOT NULL,
+      snapshot TEXT NOT NULL,
+      archived_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  await db.prepare("CREATE INDEX IF NOT EXISTS idx_creative_memories_archived ON creative_memories(archived_at)").run();
   const ideaColumns = await db.prepare("PRAGMA table_info(creative_ideas)").all();
   const ideaColumnNames = new Set((ideaColumns.results || []).map(column => column.name));
   if (!ideaColumnNames.has("why_promising")) await db.prepare("ALTER TABLE creative_ideas ADD COLUMN why_promising TEXT").run();
@@ -288,12 +297,20 @@ export async function handleCreative(request, env) {
   if (url.pathname === "/api/creative/ideas" && request.method === "GET") {
     if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
     try {
-      const [ideas, developments, research] = await Promise.all([
-        env.DB.prepare("SELECT * FROM creative_ideas ORDER BY created_at DESC LIMIT 60").all(),
+      const [ideas, developments, memories, research] = await Promise.all([
+        env.DB.prepare("SELECT * FROM creative_ideas WHERE status != 'archived' ORDER BY created_at DESC LIMIT 60").all(),
         env.DB.prepare("SELECT id, idea_id, status, created_at, updated_at FROM idea_developments ORDER BY created_at DESC LIMIT 40").all(),
+        env.DB.prepare("SELECT idea_id, development_id, snapshot, archived_at FROM creative_memories ORDER BY archived_at DESC LIMIT 100").all(),
         recentResearch(env.DB)
       ]);
-      return json({ ok: true, youtube_research_configured: Boolean(env.YOUTUBE_API_KEY), ideas: (ideas.results || []).map(item => { const source_ids = JSON.parse(item.source_ids || "[]"); return { ...item, source_ids, sources: research.filter(source => source_ids.includes(source.video_id)) }; }), developments: developments.results || [], research });
+      return json({
+        ok: true,
+        youtube_research_configured: Boolean(env.YOUTUBE_API_KEY),
+        ideas: (ideas.results || []).map(item => { const source_ids = JSON.parse(item.source_ids || "[]"); return { ...item, source_ids, sources: research.filter(source => source_ids.includes(source.video_id)) }; }),
+        developments: developments.results || [],
+        memories: (memories.results || []).map(item => ({ idea_id: item.idea_id, development_id: item.development_id, archived_at: item.archived_at, snapshot: JSON.parse(item.snapshot) })),
+        research
+      });
     } catch (error) {
       console.error("Creative workspace read failed:", error);
       return json({ error: "Creative workspace could not be loaded." }, 503);
@@ -357,10 +374,19 @@ export async function handleCreative(request, env) {
       }
       const development = await developIdea(env, idea, sources);
       const id = crypto.randomUUID();
+      const memorySnapshot = {
+        idea: {
+          id: idea.id, title: idea.title, hook: idea.hook, concept: idea.concept,
+          format: idea.format, why_promising: idea.why_promising,
+          originality_angle: idea.originality_angle, created_at: idea.created_at
+        },
+        development
+      };
       await env.DB.batch([
         env.DB.prepare("INSERT INTO idea_developments (id, idea_id, development, status) VALUES (?, ?, ?, 'awaiting_review')").bind(id, idea.id, JSON.stringify(development)),
-        env.DB.prepare("UPDATE creative_ideas SET status = 'developed' WHERE id = ?").bind(idea.id),
-        env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), "idea_developed", "Bot 001 developed an idea into a YouTube Shorts package for owner review.", JSON.stringify({ idea_id: idea.id, development_id: id, scenes: development.scenes.length }))
+        env.DB.prepare("INSERT OR REPLACE INTO creative_memories (idea_id, development_id, snapshot) VALUES (?, ?, ?)").bind(idea.id, id, JSON.stringify(memorySnapshot)),
+        env.DB.prepare("UPDATE creative_ideas SET status = 'archived' WHERE id = ?").bind(idea.id),
+        env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), "idea_archived", "Bot 001 saved the original idea and completed TAAFT-ready narration and scene prompts to Factory Memory.", JSON.stringify({ idea_id: idea.id, development_id: id, scenes: development.scenes.length }))
       ]);
       return json({ ok: true, development_id: id, idea_id: idea.id, status: "awaiting_review", development });
     } catch (error) {
