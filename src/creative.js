@@ -358,7 +358,7 @@ export function validateTaaftPackage(pack) {
         !/pill[^.]*\b(?:0:\d{2}|\d+(?:\.\d+)?\\s*(?:s|sec|seconds?))\b/i.test(clip.edit_notes) ||
         !/(?:sound effect|cartoon sfx|sfx)[^.]*\b(?:0:\d{2}|\d+(?:\.\d+)?\\s*(?:s|sec|seconds?))\b/i.test(clip.edit_notes) ||
         (number === 5 && !/hard cut/i.test(clip.edit_notes))) {
-      return "Clip " + number + " is missing complete editing notes: word-by-word captions, yellow punchline-word highlight, timed pill label, timed cartoon sound effects" + (number === 5 ? ", or final-frame hard cut." : ".");
+      return "Clip " + number + " is missing the required captions, yellow punchline highlight, timed pill labels, timed cartoon sound effects" + (number === 5 ? ", or final-frame hard cut." : " in its editing notes.");
     }
     if (/(?:photorealistic|live action|flat 2d|nature documentary|real fur|real animals)/i.test(clip.prompt)) {
       return "Clip " + number + " violates the locked stylized 3D art direction.";
