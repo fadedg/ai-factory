@@ -39,7 +39,7 @@ function validTaaftPackage() {
       character_description: character,
       setting_description: setting,
       prompt: lockedRenderStyle + " " + character + " " + setting + " Quick cuts from a medium shot to an extreme close-up as the worker calmly presses the elevator button. The worker (S1) says: <d>[English]I have made a terrible professional decision.</d>",
-      edit_notes: "Word-by-word captions; highlight TERRIBLE in yellow. Add a small pill label at four seconds: OFFICE POLICY. Add a soft CLICK sound at the button press."
+      edit_notes: "Word-by-word captions; highlight TERRIBLE in yellow. Add a small pill label at four seconds: OFFICE POLICY. Add a soft CLICK sound effect at the button press."
     }))
   };
 }
@@ -87,35 +87,34 @@ test("rejects a clip missing separate editing notes", () => {
   assert.match(validateTaaftPackage(pack), /missing separate editing notes/);
 });
 
-test("selects a mixed slate with two What If ideas and one original comedy idea", () => {
-  const selected = chooseIdeaSlate([
-    { title: "What If Gravity Paused", format: "WHAT IF", concept: "Gravity pauses for one minute every day and everyone must adapt." },
-    { title: "The Elevator Applause", format: "ORIGINAL COMEDY", concept: "A man enters an elevator where every floor expects a different performance." },
-    { title: "What If Sleep Was Optional", format: "WHAT IF", concept: "Nobody needs sleep, but dreams begin happening while people are awake." },
-    { title: "What If Shadows Had Jobs", format: "WHAT IF", concept: "Shadows start leaving their owners to work night shifts." },
-    { title: "The Polite Vacuum", format: "ORIGINAL COMEDY", concept: "A vacuum cleaner refuses to clean unless the room asks politely." }
-  ]);
-  assert.deepEqual(selected.map(item => item.format), ["WHAT IF", "WHAT IF", "ORIGINAL COMEDY"]);
+test("selects five fresh comedy ideas without forcing a What If format", () => {
+  const candidates = [
+    { title: "Gravity's Lunch Break", format: "absurd rule", concept: "Gravity takes a scheduled lunch break and office workers must file incident reports." },
+    { title: "The Elevator Applause", format: "social awkwardness", concept: "A man enters an elevator where every floor expects a different performance." },
+    { title: "The Polite Vacuum", format: "object betrayal", concept: "A vacuum cleaner refuses to clean unless the room asks politely." },
+    { title: "The Reaper's Review", format: "anti-climax", concept: "The Grim Reaper receives a performance review from a nervous middle manager." },
+    { title: "The Pigeon Lawyer", format: "role reversal", concept: "A pigeon sues a city for taking away its favorite bench." }
+  ];
+  assert.equal(chooseIdeaSlate(candidates).length, 5);
+  assert.deepEqual(chooseIdeaSlate(candidates).map(item => item.format), candidates.map(item => item.format));
 });
 
-test("does not select duplicate ideas into the mixed slate", () => {
+test("removes previous concepts and keeps the remaining fresh ideas", () => {
   const selected = chooseIdeaSlate([
-    { title: "What If Gravity Paused", format: "WHAT IF", concept: "Gravity pauses for one minute every day and everyone must adapt." },
-    { title: "Gravity Pauses Again", format: "WHAT IF", concept: "Gravity stops for one minute every day and everyone has to adapt." },
-    { title: "Elevator Applause", format: "ORIGINAL COMEDY", concept: "An elevator demands a performance at every floor." }
+    { title: "The Ocean Disappears", format: "absurd hypothetical", concept: "Every ocean vanishes overnight and hidden cities appear." },
+    { title: "Elevator Applause", format: "social awkwardness", concept: "An elevator demands a performance at every floor." },
+    { title: "The Polite Vacuum", format: "object betrayal", concept: "A vacuum cleaner refuses to clean unless the room asks politely." }
   ], [
-    { title: "What If Gravity Paused", concept: "Gravity pauses for one minute every day and everyone must adapt." }
+    { title: "The Ocean Disappears", concept: "Every ocean vanishes overnight and hidden cities appear." }
   ]);
-  assert.equal(selected.length, 1);
-  assert.equal(selected[0].format, "ORIGINAL COMEDY");
+  assert.equal(selected.length, 2);
+  assert.equal(selected.some(item => item.title === "The Ocean Disappears"), false);
 });
 
-
-test("Bot 001's humor guidance supports mature absurdist comedy safely", () => {
-  assert.match(MATURE_COMEDY_GUIDANCE, /mature, edgy, irreverent absurdist comedy/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /adult cartoon dinosaur casually vaping/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /non-instructional, unbranded/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /captions remain clean and profanity-free/i);
+test("Bot 001's comedy guidance follows the locked deadpan visual-first style", () => {
+  assert.match(MATURE_COMEDY_GUIDANCE, /deadpan, visual-first comedy/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /flawed logic/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /PROFANITY is off/i);
 });
 
 test("TAAFT packages can use different original characters, locations, and camera angles across episodes", () => {
@@ -132,9 +131,3 @@ test("TAAFT packages can use different original characters, locations, and camer
   assert.equal(validateTaaftPackage(second), null);
 });
 
-test("Bot 001's mature-comedy guidance keeps the bold adult-comedy direction", () => {
-  assert.match(MATURE_COMEDY_GUIDANCE, /mature, edgy, irreverent absurdist comedy/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /adult cartoon dinosaur casually vaping/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /non-instructional, unbranded/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /captions remain clean and profanity-free/i);
-});
