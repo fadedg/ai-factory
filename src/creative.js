@@ -352,7 +352,6 @@ export function validateTaaftPackage(pack) {
     }
     const labels = [...clip.prompt.matchAll(/\((S[0-9]+)\)/g)].map(match => match[1]);
     if (labels.some(label => !["S1","S2"].includes(label))) return "Clip " + number + " may use only S1 and S2 speakers.";
-    const timedEditNotes = /\b(?:0:\d{2}|\d+(?:\.\d+)?\s*(?:s|sec|seconds?))\b/i;
     if (typeof clip.edit_notes !== "string" || !clip.edit_notes.trim() ||
         !/word[- ]by[- ]word|each word|word for word/i.test(clip.edit_notes) ||
         !/yellow/i.test(clip.edit_notes) || !/punchline|highlight/i.test(clip.edit_notes) ||
