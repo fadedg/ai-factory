@@ -76,7 +76,7 @@ test("rejects a clip with more than 25 spoken words", () => {
   const pack = validTaaftPackage();
   pack.clips[0].prompt = pack.clips[0].prompt.replace(
     "<d>[English]I have made a terrible professional decision.</d>",
-    "<d>[English]I have made a terrible professional decision and now I am going to explain every single detail of the situation to everyone in this elevator.</d>"
+    "<d>[English]I have made a terrible professional decision and now I am going to explain every single complicated detail of this completely ridiculous situation to everyone in this elevator while the doors remain closed and nobody can escape.</d>"
   );
   assert.match(validateTaaftPackage(pack), /25 spoken-word limit/);
 });
@@ -118,12 +118,18 @@ test("Bot 001's humor guidance supports mature absurdist comedy safely", () => {
   assert.match(MATURE_COMEDY_GUIDANCE, /captions remain clean and profanity-free/i);
 });
 
-test("TAAFT validator allows different original characters, locations, and camera angles", () => {
-  const pack = validTaaftPackage();
-  pack.scenes[0].visual_prompt = lockedPrefix + " wide establishing shot, an adult cartoon dinosaur in a volcano-side vape shop. " + "Molten lava glows through the windows. The volcanic landscape stretches behind the shop. The dinosaur (S1) says: <d>[English]The dinosaur opened a vape shop inside the volcano. The volcano immediately filed a complaint.</d>";
-  pack.scenes[1].shot_type = "top-down shot";
-  pack.scenes[1].visual_prompt = lockedPrefix + " top-down shot, a tiny alien accountant drowning in paperwork inside a spaceship. " + "A starfield fills the window.";
-  assert.equal(validateTaaftPackage(pack), null);
+test("TAAFT packages can use different original characters, locations, and camera angles across episodes", () => {
+  const first = validTaaftPackage();
+  const second = validTaaftPackage();
+  const alien = "A tiny alien accountant with three eyes, a long purple nose, and a wrinkled silver uniform.";
+  const spaceship = "A cramped spaceship accounting office with floating paperwork and a starfield window.";
+  for (const clip of second.clips) {
+    clip.character_description = alien;
+    clip.setting_description = spaceship;
+    clip.prompt = lockedRenderStyle + " " + alien + " " + spaceship + " Top-down camera angle as the accountant stamps a form. The alien (S1) says: <d>[English]The numbers are not from this planet.</d>";
+  }
+  assert.equal(validateTaaftPackage(first), null);
+  assert.equal(validateTaaftPackage(second), null);
 });
 
 test("Bot 001's mature-comedy guidance keeps the bold adult-comedy direction", () => {
