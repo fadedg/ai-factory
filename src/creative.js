@@ -286,6 +286,33 @@ const CLIPS_PER_EPISODE = 5;
 const MAX_SPOKEN_WORDS_PER_CLIP = 25;
 const LOCKED_RENDER_STYLE = "Stylized 3D animated comedy, soft cinematic lighting, shallow depth of field, glossy materials, warm moody color grading, vertical 9:16.";
 
+export function completeTaaftEditNotes(value, clipNumber, pack = {}, prompt = "") {
+  const notes = String(value || "").trim();
+  const sections = [];
+  const dialogue = [...String(prompt).matchAll(/<d>\\[English\\]([\\s\\S]*?)<\\/d>/g)]
+    .map(match => match[1].trim()).filter(Boolean).join(" ");
+  const punchlineSource = String(pack.punchline || dialogue || "").trim();
+  const punchlineWords = punchlineSource.replace(/[^a-z0-9' -]/gi, " ").trim().split(/\\s+/).filter(Boolean);
+  const punchlineWord = (punchlineWords.at(-1) || "FINAL BEAT").toUpperCase();
+  const labels = ["HOOK", "SETUP", "ESCALATION", "RISING PRESSURE", "PUNCHLINE"];
+  if (!/word[- ]by[- ]word|each word|word for word/i.test(notes)) {
+    sections.push("CAPTIONS: Display word-by-word captions in sync with every spoken word; keep captions readable and inside vertical safe margins.");
+  }
+  if (!/yellow/i.test(notes) || !/(?:punchline|highlight)/i.test(notes)) {
+    sections.push("PUNCHLINE HIGHLIGHT: Highlight the punchline word “" + punchlineWord + "” in yellow; keep all other caption words white.");
+  }
+  if (!/pill/i.test(notes) || !/\\b(?:0:\\d{2}|\\d+(?:\\.\\d+)?\\s*(?:s|sec|seconds?))\\b/i.test(notes)) {
+    sections.push("PILL LABEL: Show a small pill-shaped “" + labels[Math.max(0, Math.min(4, Number(clipNumber) - 1))] + "” tag from 0:00 to 0:02, then remove it cleanly.");
+  }
+  if (!/(?:sound effect|cartoon sfx|sfx)/i.test(notes) || !/\\b(?:0:\\d{2}|\\d+(?:\\.\\d+)?\\s*(?:s|sec|seconds?))\\b/i.test(notes)) {
+    sections.push("TIMED CARTOON SOUND EFFECTS: 0:01 soft pop on the opening visual; 0:06 springy boing on the reaction, mixed below dialogue.");
+  }
+  if (Number(clipNumber) === 5 && !/hard cut/i.test(notes)) {
+    sections.push("ENDING: Hard cut on the final frame immediately after the punchline.");
+  }
+  return [notes, ...sections].filter(Boolean).join("\\n");
+}
+
 export function validateTaaftPackage(pack) {
   if (!pack || !Array.isArray(pack.clips) || pack.clips.length !== CLIPS_PER_EPISODE) {
     return "The package must contain exactly five TAAFT clips.";
@@ -325,8 +352,15 @@ export function validateTaaftPackage(pack) {
     }
     const labels = [...clip.prompt.matchAll(/\((S[0-9]+)\)/g)].map(match => match[1]);
     if (labels.some(label => !["S1","S2"].includes(label))) return "Clip " + number + " may use only S1 and S2 speakers.";
-    if (typeof clip.edit_notes !== "string" || !clip.edit_notes.trim() || !/word-by-word/i.test(clip.edit_notes) || !/yellow/i.test(clip.edit_notes) || !/pill/i.test(clip.edit_notes) || !/(?:sound effect|sound|sfx)/i.test(clip.edit_notes)) {
-      return "Clip " + number + " is missing the required captions, yellow punchline highlight, pill labels, or timed cartoon sound effects in its editing notes.";
+    const timedEditNotes = /\\b(?:0:\\d{2}|\\d+(?:\\.\\d+)?\\s*(?:s|sec|seconds?))\\b/i;
+    if (typeof clip.edit_notes !== "string" || !clip.edit_notes.trim() ||
+        !/word[- ]by[- ]word|each word|word for word/i.test(clip.edit_notes) ||
+        !/yellow/i.test(clip.edit_notes) || !/punchline|highlight/i.test(clip.edit_notes) ||
+        !/pill/i.test(clip.edit_notes) || !timedEditNotes.test(clip.edit_notes) ||
+        !/(?:sound effect|cartoon sfx|sfx)/i.test(clip.edit_notes) ||
+        !timedEditNotes.test(clip.edit_notes) ||
+        (number === 5 && !/hard cut/i.test(clip.edit_notes))) {
+      return "Clip " + number + " is missing complete editing notes: word-by-word captions, yellow punchline-word highlight, timed pill label, timed cartoon sound effects" + (number === 5 ? ", or final-frame hard cut." : ".");
     }
     if (/(?:photorealistic|live action|flat 2d|nature documentary|real fur|real animals)/i.test(clip.prompt)) {
       return "Clip " + number + " violates the locked stylized 3D art direction.";
@@ -382,7 +416,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     character_description: String(clip.character_description || pack.character_description || "").trim().slice(0, 1200),
     setting_description: String(clip.setting_description || pack.setting_description || "").trim().slice(0, 1200),
     prompt: String(clip.prompt || "").trim().replace(/<\s*d\s*>\s*\[\s*English\s*\]/gi, "<d>[English]").replace(/<\s*\/\s*d\s*>/gi, "</d>").slice(0, 2200),
-    edit_notes: String(clip.edit_notes || "").trim().slice(0, 1600)
+    edit_notes: completeTaaftEditNotes(clip.edit_notes, index + 1, pack, String(clip.prompt || "").trim()).slice(0, 2600)
   }));
   const normalized = {
     ...pack,
