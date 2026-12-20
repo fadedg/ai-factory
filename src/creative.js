@@ -381,7 +381,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     duration_seconds: Number(clip.duration_seconds) || 10,
     character_description: String(clip.character_description || pack.character_description || "").trim().slice(0, 1200),
     setting_description: String(clip.setting_description || pack.setting_description || "").trim().slice(0, 1200),
-    prompt: String(clip.prompt || "").trim().replace(/<\\s*d\\s*>\\s*\\[\\s*English\\s*\\]/gi, "<d>[English]").replace(/<\\s*\\/\\s*d\\s*>/gi, "</d>").slice(0, 2200),
+    prompt: String(clip.prompt || "").trim().replace(/<\s*d\s*>\s*\[\s*English\s*\]/gi, "<d>[English]").replace(/<\s*\/\s*d\s*>/gi, "</d>").slice(0, 2200),
     edit_notes: String(clip.edit_notes || "").trim().slice(0, 1600)
   }));
   const normalized = {
