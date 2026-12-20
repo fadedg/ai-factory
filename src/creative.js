@@ -314,7 +314,9 @@ export function validateTaaftPackage(pack) {
     if (spokenWords > MAX_SPOKEN_WORDS_PER_CLIP) {
       return "Clip " + number + " exceeds the 25 spoken-word limit.";
     }
-    if (/<d>[^]*?(?:<d>|<\/d>)/.test(clip.prompt.replace(/<d>\[English\][\s\S]*?<\/d>/g, ""))) {
+    const dialogueRemainder = clip.prompt.replace(/<d>\[English\][\s\S]*?<\/d>/g, "");
+    if (/<\/?d\b/i.test(dialogueRemainder) ||
+        (clip.prompt.match(/<d>/g) || []).length !== (clip.prompt.match(/<\/d>/g) || []).length) {
       return "Clip " + number + " contains malformed dialogue tags.";
     }
     if (/<d>\[English\][\s\S]*?<\/d>/.test(clip.prompt) &&
@@ -351,7 +353,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     "VISUAL DIRECTION: visual-first joke that reads with sound off. Use quick punch-ins on faces, close-up inserts of objects/screens as visual jokes, reaction shots, and one quick gross/random cutaway when it fits. Treat relatable stakes seriously; characters deliver calmly and deadpan even during panic. The audience should see the flawed logic before the confident character does. The final line is the shortest and funniest.",
     "VARIETY: invent an original character and full character design, setting, comedy type, dialogue mode, problem scale, and ending. No recurring boy, default lead, or repeated character. Keep the SAME character and setting within this episode; repeat both descriptions word-for-word in all five clip prompts. Respect the batch context and avoid repeating its character type, setting, or comedy type: " + JSON.stringify(batchContext),
     "EPISODE ARC: clip 1 hook starts mid-story/mid-thought and states the problem immediately; clip 2 setup plus a quick gross/random cutaway when fitting; clip 3 first bad decision/escalation; clip 4 worse attempt and rising pressure; clip 5 punchline/realization, shortest dialogue, hard cut on final frame. At least three escalating beats.",
-    "DIALOGUE: every spoken line must be inside exact TAAFT tags <d>[English] spoken words here</d>. Attribute each line to visible on-screen speaker (S1) or (S2) in the sentence immediately before it. Maximum two speakers, consistent labels, no S3, no off-screen narrator or voiceover. Spoken words only inside tags; no stage directions, SFX, emojis, hashtags or other bracketed text inside. Numbers written as words, abbreviations spelled out, simple punctuation, max 25 spoken words per clip. Voice style in prose before tag.",
+    "DIALOGUE: every spoken line must be inside exact TAAFT tags <d>[English] spoken words here</d>. Type the opening and closing tags exactly as shown, with no spaces inside the tag names or between <d> and [English]. Never use alternate tag spellings, markdown, or HTML-escaped angle brackets. Attribute each line to visible on-screen speaker (S1) or (S2) in the sentence immediately before it. Maximum two speakers, consistent labels, no S3, no off-screen narrator or voiceover. Spoken words only inside tags; no stage directions, SFX, emojis, hashtags or other bracketed text inside. Numbers written as words, abbreviations spelled out, simple punctuation, max 25 spoken words per clip. Voice style in prose before tag.",
     "OUTPUT: return only compact valid JSON with exactly these top-level keys: title_options, thumbnail_concept, youtube_description, character_description, setting_description, comedy_type, dialogue_mode, punchline, clips, production_notes, originality_check. clips is exactly five objects, each with clip_number, duration_seconds (10), character_description, setting_description, prompt, edit_notes.",
     "EACH prompt is one flowing paragraph under 150 words and begins exactly: " + JSON.stringify(LOCKED_RENDER_STYLE) + " Then repeat full character design and full setting descriptions word-for-word, followed by one clear action with cinematic camera direction, quick cuts/punch-ins/inserts/reaction shots, then correctly tagged dialogue if present. Every clip prompt stands alone. Do not refer to previous clips by number. No on-screen text in the prompt.",
     "EDIT NOTES for every clip: word-by-word captions; identify the punchline word and highlight it yellow by default; pill-shaped label tags with timing; cartoon sound-effect words and timing. Clip five must specify a hard cut on the final frame. Keep edit notes separate from generation prompts.",
@@ -379,7 +381,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     duration_seconds: Number(clip.duration_seconds) || 10,
     character_description: String(clip.character_description || pack.character_description || "").trim().slice(0, 1200),
     setting_description: String(clip.setting_description || pack.setting_description || "").trim().slice(0, 1200),
-    prompt: String(clip.prompt || "").trim().slice(0, 2200),
+    prompt: String(clip.prompt || "").trim().replace(/<\\s*d\\s*>\\s*\\[\\s*English\\s*\\]/gi, "<d>[English]").replace(/<\\s*\\/\\s*d\\s*>/gi, "</d>").slice(0, 2200),
     edit_notes: String(clip.edit_notes || "").trim().slice(0, 1600)
   }));
   const normalized = {
