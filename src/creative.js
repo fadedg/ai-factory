@@ -261,7 +261,11 @@ async function createIdeas(env, direction, research) {
       source_ids: Array.isArray(item.source_ids) ? item.source_ids.filter(id => typeof id === "string" && validIds.has(id)).slice(0, 8) : []
     }));
   if (ideas.length !== 5 || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than five complete idea candidates.");
-  const freshIdeas = chooseIdeaSlate(ideas, previousIdeas);
+  const freshIdeas = [];
+  for (const idea of ideas) {
+    if (!isDuplicateIdea(idea, [...previousIdeas, ...freshIdeas])) freshIdeas.push(idea);
+    if (freshIdeas.length === 5) break;
+  }
   if (freshIdeas.length !== 5) throw new Error("Bot 001 could not produce five fresh, distinct comedy ideas after checking recent history. No incomplete batch was saved; retry the cycle.");
   await ensureCreativeTables(env.DB);
   const savedIdeas = freshIdeas.map(idea => ({ ...idea, id: crypto.randomUUID() }));
@@ -319,8 +323,14 @@ export function validateTaaftPackage(pack) {
     }
     const labels = [...clip.prompt.matchAll(/\((S[0-9]+)\)/g)].map(match => match[1]);
     if (labels.some(label => !["S1","S2"].includes(label))) return "Clip " + number + " may use only S1 and S2 speakers.";
-    if (typeof clip.edit_notes !== "string" || !clip.edit_notes.trim() || !/word-by-word/i.test(clip.edit_notes) || !/yellow/i.test(clip.edit_notes) || !/pill/i.test(clip.edit_notes) || !/(?:sound effect|sfx)/i.test(clip.edit_notes)) {
+    if (typeof clip.edit_notes !== "string" || !clip.edit_notes.trim() || !/word-by-word/i.test(clip.edit_notes) || !/yellow/i.test(clip.edit_notes) || !/pill/i.test(clip.edit_notes) || !/(?:sound effect|sound|sfx)/i.test(clip.edit_notes)) {
       return "Clip " + number + " is missing the required captions, yellow punchline highlight, pill labels, or timed cartoon sound effects in its editing notes.";
+    }
+    if (/(?:photorealistic|live action|flat 2d|nature documentary|real fur|real animals)/i.test(clip.prompt)) {
+      return "Clip " + number + " violates the locked stylized 3D art direction.";
+    }
+    if (/(?:\\bfuck\\b|\\bshit\\b|\\bbitch\\b|\\basshole\\b)/i.test(clip.prompt + " " + clip.edit_notes)) {
+      return "Clip " + number + " violates the profanity-off setting.";
     }
     if (/(?:caption|subtitle|on-screen text|readable text)/i.test(clip.prompt)) {
       return "Clip " + number + " requests text inside the video prompt; move it to edit notes.";
