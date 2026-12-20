@@ -356,8 +356,8 @@ export function validateTaaftPackage(pack) {
     if (typeof clip.edit_notes !== "string" || !clip.edit_notes.trim() ||
         !/word[- ]by[- ]word|each word|word for word/i.test(clip.edit_notes) ||
         !/yellow/i.test(clip.edit_notes) || !/punchline|highlight/i.test(clip.edit_notes) ||
-        !/pill[^.]*\\b(?:0:\\d{2}|\\d+(?:\\.\\d+)?\\s*(?:s|sec|seconds?))\\b/i.test(clip.edit_notes) ||
-        !/(?:sound effect|cartoon sfx|sfx)[^.]*\\b(?:0:\\d{2}|\\d+(?:\\.\\d+)?\\s*(?:s|sec|seconds?))\\b/i.test(clip.edit_notes) ||
+        !/pill[^.]*\b(?:0:\d{2}|\d+(?:\.\d+)?\\s*(?:s|sec|seconds?))\b/i.test(clip.edit_notes) ||
+        !/(?:sound effect|cartoon sfx|sfx)[^.]*\b(?:0:\d{2}|\d+(?:\.\d+)?\\s*(?:s|sec|seconds?))\b/i.test(clip.edit_notes) ||
         (number === 5 && !/hard cut/i.test(clip.edit_notes))) {
       return "Clip " + number + " is missing complete editing notes: word-by-word captions, yellow punchline-word highlight, timed pill label, timed cartoon sound effects" + (number === 5 ? ", or final-frame hard cut." : ".");
     }
