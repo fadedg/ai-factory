@@ -39,7 +39,7 @@ function validTaaftPackage() {
       character_description: character,
       setting_description: setting,
       prompt: lockedRenderStyle + " " + character + " " + setting + " Quick cuts from a medium shot to an extreme close-up as the worker calmly presses the elevator button. The worker (S1) says: <d>[English]I have made a terrible professional decision.</d>",
-      edit_notes: "Word-by-word captions; highlight TERRIBLE in yellow. Add a small pill label at four seconds: OFFICE POLICY. Add a soft CLICK sound effect at the button press."
+      edit_notes: "Word-by-word captions; highlight the punchline word TERRIBLE in yellow. Add a small pill label OFFICE POLICY from 0:03 to 0:05. Add a soft cartoon CLICK sound effect at 0:04." + (index === 4 ? " Hard cut on the final frame." : "")
     }))
   };
 }
