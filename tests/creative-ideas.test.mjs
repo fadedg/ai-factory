@@ -164,7 +164,7 @@ test("adds a final-frame hard cut to clip five editing notes when absent", async
   const { completeTaaftEditNotes } = await import("../src/creative.js");
   const pack = validTaaftPackage();
   pack.clips[4].edit_notes = completeTaaftEditNotes(
-    pack.clips[4].edit_notes.replace(/hard cut[^.]*\\.?/ig, ""),
+    pack.clips[4].edit_notes.replace(/hard cut[^.]*/ig, ""),
     5, { punchline: "The elevator is closed." }, pack.clips[4].prompt
   );
   assert.match(pack.clips[4].edit_notes, /hard cut on the final frame/i);
