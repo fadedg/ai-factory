@@ -219,7 +219,7 @@ async function createIdeas(env, direction, research) {
     "Make each premise visually funny with sound off, start with a clear hook, escalate through at least three beats, and end on a surprising short punchline. Avoid generic everyday inconvenience premises and stale 'what if your luck was a battery' type concepts.",
     "Return only valid JSON with one top-level property ideas, an array of exactly five objects. Each object has title, hook, concept, format, why_promising, originality_angle, source_ids. The first six are strings; source_ids is an array. format must be a concise label for the actual comedy premise, not a forced WHAT IF / ORIGINAL COMEDY category.",
     "No brands, real people, protected characters, franchise lore, copied creator concepts, profanity, slurs, hateful targeting, explicit sexual content, or graphic gore. No text outside JSON."
-join("\n");
+  ].join("\n");
   const userPrompt = [
     researchInstruction,
     "Channel direction: " + direction.slice(0, 500),
@@ -262,18 +262,19 @@ join("\n");
     }));
   if (ideas.length !== 5 || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than five complete idea candidates.");
   const freshIdeas = chooseIdeaSlate(ideas, previousIdeas);
-  if (freshIdeas.length !== 3) throw new Error("Bot 001 could not produce the required mix of two original What If? ideas and one other original comedy idea after checking recent history. No ideas were saved; please try again.");
+  if (freshIdeas.length !== 5) throw new Error("Bot 001 could not produce five fresh, distinct comedy ideas after checking recent history. No incomplete batch was saved; retry the cycle.");
   await ensureCreativeTables(env.DB);
-  const statements = freshIdeas.map(idea => env.DB.prepare(`
+  const savedIdeas = freshIdeas.map(idea => ({ ...idea, id: crypto.randomUUID() }));
+  const statements = savedIdeas.map(idea => env.DB.prepare(`
     INSERT INTO creative_ideas (id, title, hook, concept, format, why_promising, originality_angle, research_status, research_summary, source_ids, status)
     VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'new')
-  `).bind(crypto.randomUUID(), idea.title, idea.hook, idea.concept, idea.format, idea.why_promising, idea.originality_angle,
+  `).bind(idea.id, idea.title, idea.hook, idea.concept, idea.format, idea.why_promising, idea.originality_angle,
     research.status, research.note, JSON.stringify(idea.source_ids)));
   statements.push(env.DB.prepare(
     "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
-  ).bind(crypto.randomUUID(), "creative_ideas", "Bot 001 generated 3 original video ideas after checking recent history" + (research.status === "researched" ? " using YouTube research." : " without YouTube research."), JSON.stringify({ research_status: research.status, source_count: research.sources.length, titles: freshIdeas.map(item => item.title) })));
+  ).bind(crypto.randomUUID(), "creative_ideas", "Bot 001 generated five original comedy episode ideas after checking recent history" + (research.status === "researched" ? " using YouTube research." : " without YouTube research."), JSON.stringify({ research_status: research.status, source_count: research.sources.length, titles: freshIdeas.map(item => item.title) })));
   await env.DB.batch(statements);
-  return freshIdeas.map(idea => ({ ...idea, research_status: research.status, sources: research.sources.filter(source => idea.source_ids.includes(source.video_id)) }));
+  return savedIdeas.map(idea => ({ ...idea, research_status: research.status, sources: research.sources.filter(source => idea.source_ids.includes(source.video_id)) }));
 }
 
 const CLIP_LENGTH_SECONDS = 10;
@@ -345,7 +346,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     "EACH prompt is one flowing paragraph under 150 words and begins exactly: " + JSON.stringify(LOCKED_RENDER_STYLE) + " Then repeat full character design and full setting descriptions word-for-word, followed by one clear action with cinematic camera direction, quick cuts/punch-ins/inserts/reaction shots, then correctly tagged dialogue if present. Every clip prompt stands alone. Do not refer to previous clips by number. No on-screen text in the prompt.",
     "EDIT NOTES for every clip: word-by-word captions; identify the punchline word and highlight it yellow by default; pill-shaped label tags with timing; cartoon sound-effect words and timing. Clip five must specify a hard cut on the final frame. Keep edit notes separate from generation prompts.",
     "No profanity. No real people, brands, logos, copyrighted characters, franchise lore, copied creator concepts, slurs, hateful targeting, explicit sexual content, graphic gore, or cruel targeting of real people. Do not claim any video has been generated or published."
-join("\n");
+  ].join("\n");
   const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
     messages: [
       { role: "system", content: systemPrompt },
@@ -362,7 +363,7 @@ join("\n");
   let pack;
   try { pack = JSON.parse(raw.slice(start, end + 1)); }
   catch (error) { throw new Error("Bot 001 returned invalid episode JSON: " + String(error.message || "parse error").slice(0, 120)); }
-  if (!Array.isArray(pack.clips)) throw new Error("Bot 001's episode package did not include its five clip prompts.");
+  if (!Array.isArray(pack.clips) || pack.clips.length !== 5) throw new Error("Bot 001's episode package must contain exactly five clip prompts.");
   const clips = pack.clips.filter(Boolean).slice(0, 5).map((clip, index) => ({
     clip_number: index + 1,
     duration_seconds: Number(clip.duration_seconds) || 10,
