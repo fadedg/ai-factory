@@ -486,6 +486,59 @@ export async function handleCreative(request, env) {
     }
   }
 
+  if (url.pathname === "/api/creative/generate-batch" && request.method === "POST") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required. Sign in before generating episodes." }, 401);
+    if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+    if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Send a JSON request." }, 415);
+    if (env.CHAT_LIMITER) {
+      const limit = await env.CHAT_LIMITER.limit({ key: "creative-batch:" + (request.headers.get("CF-Connecting-IP") || "unknown") });
+      if (!limit.success) return json({ error: "Bot 001 is taking a short break. Try again in about a minute." }, 429);
+    }
+    const activeRun = await env.DB.prepare(
+      "SELECT id FROM autonomous_runs WHERE status = 'running' AND started_at >= datetime('now', '-20 minutes') LIMIT 1"
+    ).first();
+    if (activeRun) return json({ error: "Bot 001 is already generating an episode batch. Wait for that run to finish, then refresh the queue." }, 409);
+
+    const runId = "manual-" + crypto.randomUUID();
+    await env.DB.prepare(
+      "INSERT INTO autonomous_runs (id, status, summary) VALUES (?, 'running', ?)"
+    ).bind(runId, "Owner started Bot 001's one-button five-episode production batch.").run();
+
+    let research;
+    try {
+      research = await collectYoutubeResearch(env, "short form comedy sketches");
+    } catch (researchError) {
+      console.error("Optional YouTube research unavailable; continuing without it:", researchError);
+      const savedSources = await recentResearch(env.DB).catch(() => []);
+      research = savedSources.length
+        ? { status: "researched", query: "Previously collected: short form comedy sketches", sources: savedSources, note: "Live research refresh failed; using the latest saved research snapshot." }
+        : { status: "research_error", query: "short form comedy sketches", sources: [], note: "Research unavailable; generating original concepts without research." };
+    }
+
+    try {
+      const completed = await runCreativeProductionBatch(env, research, runId);
+      const titles = completed.map(item => item.idea.title);
+      await env.DB.batch([
+        env.DB.prepare("UPDATE autonomous_runs SET status = 'completed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
+          .bind("Generated, validated, and saved five complete TAAFT-ready episodes from one owner action. Research status: " + research.status + ".", runId),
+        env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)")
+          .bind(crypto.randomUUID(), "manual_production_batch", "Bot 001 completed the one-button five-episode batch and placed it in Ready for TAAFT.", JSON.stringify({ run_id: runId, count: completed.length, titles, research_status: research.status }))
+      ]);
+      return json({ ok: true, count: completed.length, titles, research_status: research.status });
+    } catch (error) {
+      console.error("Bot 001 one-button production batch failed:", error);
+      await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
+        .bind("The one-button batch did not finish all five episodes. Any packages completed before the error remain saved in Ready for TAAFT.", runId).run().catch(updateError => console.error("Could not mark manual batch failed:", updateError));
+      const partial = await env.DB.prepare(
+        "SELECT COUNT(*) AS count FROM activity_log WHERE activity_type = 'taaft_package_ready' AND json_extract(details, '$.run_id') = ?"
+      ).bind(runId).first().catch(() => null);
+      return json({
+        error: "Bot 001 could not finish the full batch: " + String(error.message || "Unknown error").slice(0, 220),
+        completed_count: Number(partial?.count || 0)
+      }, 503);
+    }
+  }
+
   if (url.pathname === "/api/creative/ideas/generate" && request.method === "POST") {
     if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required. Sign in from the Video Jobs section first." }, 401);
     if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
