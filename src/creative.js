@@ -593,10 +593,10 @@ export async function handleCreative(request, env) {
       development_id: development.id,
       width: 832, height: 480, frames: 17, steps: 20, fps: 8,
       output_width: 720, output_height: 1280,
-      target_duration_seconds: Math.max(30, Math.min(60, Number(pack.target_duration_seconds) || 45)),
+      target_duration_seconds: 50,
       title: String((pack.title_options || [development.idea_title])[0] || development.idea_title).slice(0, 160),
       description: String(pack.youtube_description || "").slice(0, 3000),
-      narration_script: pack.narration_script.slice(0, 18000),
+      narration_script: pack.clips.map(clip => clip.prompt).join("\\n\\n").slice(0, 18000),
       scenes: pack.scenes.slice(0, 5).map((scene, index) => ({
         scene_number: Number(scene.scene_number) || index + 1, shot_type: String(scene.shot_type || ""),
         duration_seconds: 10,
@@ -608,7 +608,7 @@ export async function handleCreative(request, env) {
     };
     await env.DB.prepare(
       "INSERT INTO kaggle_jobs (id, job_type, prompt, parameters, status, requested_by) VALUES (?, 'short_production', ?, ?, 'pending_approval', 'bot001')"
-    ).bind(id, pack.narration_script.slice(0, 1200), JSON.stringify(parameters)).run();
+    ).bind(id, pack.clips.map(clip => clip.prompt).join(" ").slice(0, 1200), JSON.stringify(parameters)).run();
     await env.DB.prepare(
       "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, 'short_production', ?, ?)"
     ).bind(crypto.randomUUID(), "Bot 001 prepared a complete multi-scene Short production job for owner approval.", JSON.stringify({ job_id: id, development_id: development.id, scene_count: parameters.scenes.length, status: "pending_approval" })).run();
