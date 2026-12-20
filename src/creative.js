@@ -289,10 +289,10 @@ const LOCKED_RENDER_STYLE = "Stylized 3D animated comedy, soft cinematic lightin
 export function completeTaaftEditNotes(value, clipNumber, pack = {}, prompt = "") {
   const notes = String(value || "").trim();
   const sections = [];
-  const dialogue = [...String(prompt).matchAll(/<d>\\[English\\]([\\s\\S]*?)<\\/d>/g)]
+  const dialogue = [...String(prompt).matchAll(/<d>\[English\]([\s\S]*?)<\/d>/g)]
     .map(match => match[1].trim()).filter(Boolean).join(" ");
   const punchlineSource = String(pack.punchline || dialogue || "").trim();
-  const punchlineWords = punchlineSource.replace(/[^a-z0-9' -]/gi, " ").trim().split(/\\s+/).filter(Boolean);
+  const punchlineWords = punchlineSource.replace(/[^a-z0-9' -]/gi, " ").trim().split(/\s+/).filter(Boolean);
   const punchlineWord = (punchlineWords.at(-1) || "FINAL BEAT").toUpperCase();
   const labels = ["HOOK", "SETUP", "ESCALATION", "RISING PRESSURE", "PUNCHLINE"];
   if (!/word[- ]by[- ]word|each word|word for word/i.test(notes)) {
@@ -301,16 +301,16 @@ export function completeTaaftEditNotes(value, clipNumber, pack = {}, prompt = ""
   if (!/yellow/i.test(notes) || !/(?:punchline|highlight)/i.test(notes)) {
     sections.push("PUNCHLINE HIGHLIGHT: Highlight the punchline word “" + punchlineWord + "” in yellow; keep all other caption words white.");
   }
-  if (!/pill/i.test(notes) || !/\\b(?:0:\\d{2}|\\d+(?:\\.\\d+)?\\s*(?:s|sec|seconds?))\\b/i.test(notes)) {
+  if (!/pill/i.test(notes) || !/\b(?:0:\d{2}|\d+(?:\.\d+)?\s*(?:s|sec|seconds?))\b/i.test(notes)) {
     sections.push("PILL LABEL: Show a small pill-shaped “" + labels[Math.max(0, Math.min(4, Number(clipNumber) - 1))] + "” tag from 0:00 to 0:02, then remove it cleanly.");
   }
-  if (!/(?:sound effect|cartoon sfx|sfx)/i.test(notes) || !/\\b(?:0:\\d{2}|\\d+(?:\\.\\d+)?\\s*(?:s|sec|seconds?))\\b/i.test(notes)) {
+  if (!/(?:sound effect|cartoon sfx|sfx)/i.test(notes) || !/\b(?:0:\d{2}|\d+(?:\.\d+)?\s*(?:s|sec|seconds?))\b/i.test(notes)) {
     sections.push("TIMED CARTOON SOUND EFFECTS: 0:01 soft pop on the opening visual; 0:06 springy boing on the reaction, mixed below dialogue.");
   }
   if (Number(clipNumber) === 5 && !/hard cut/i.test(notes)) {
     sections.push("ENDING: Hard cut on the final frame immediately after the punchline.");
   }
-  return [notes, ...sections].filter(Boolean).join("\\n");
+  return [notes, ...sections].filter(Boolean).join("\n");
 }
 
 export function validateTaaftPackage(pack) {
@@ -352,7 +352,7 @@ export function validateTaaftPackage(pack) {
     }
     const labels = [...clip.prompt.matchAll(/\((S[0-9]+)\)/g)].map(match => match[1]);
     if (labels.some(label => !["S1","S2"].includes(label))) return "Clip " + number + " may use only S1 and S2 speakers.";
-    const timedEditNotes = /\\b(?:0:\\d{2}|\\d+(?:\\.\\d+)?\\s*(?:s|sec|seconds?))\\b/i;
+    const timedEditNotes = /\b(?:0:\d{2}|\d+(?:\.\d+)?\s*(?:s|sec|seconds?))\b/i;
     if (typeof clip.edit_notes !== "string" || !clip.edit_notes.trim() ||
         !/word[- ]by[- ]word|each word|word for word/i.test(clip.edit_notes) ||
         !/yellow/i.test(clip.edit_notes) || !/punchline|highlight/i.test(clip.edit_notes) ||
