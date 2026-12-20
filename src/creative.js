@@ -329,7 +329,7 @@ export function validateTaaftPackage(pack) {
     if (/(?:photorealistic|live action|flat 2d|nature documentary|real fur|real animals)/i.test(clip.prompt)) {
       return "Clip " + number + " violates the locked stylized 3D art direction.";
     }
-    if (/(?:\\bfuck\\b|\\bshit\\b|\\bbitch\\b|\\basshole\\b)/i.test(clip.prompt + " " + clip.edit_notes)) {
+    if (/(?:\bfuck\b|\bshit\b|\bbitch\b|\basshole\b)/i.test(clip.prompt + " " + clip.edit_notes)) {
       return "Clip " + number + " violates the profanity-off setting.";
     }
     if (/(?:caption|subtitle|on-screen text|readable text)/i.test(clip.prompt)) {
