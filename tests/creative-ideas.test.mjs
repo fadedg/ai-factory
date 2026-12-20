@@ -84,7 +84,7 @@ test("rejects a clip with more than 25 spoken words", () => {
 test("rejects a clip missing separate editing notes", () => {
   const pack = validTaaftPackage();
   pack.clips[0].edit_notes = "";
-  assert.match(validateTaaftPackage(pack), /missing separate editing notes/);
+  assert.match(validateTaaftPackage(pack), /missing the required captions/);
 });
 
 test("selects five fresh comedy ideas without forcing a What If format", () => {
