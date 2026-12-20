@@ -48,6 +48,20 @@ test("accepts exactly five 10-second TAAFT clip prompts in the locked style", ()
   assert.equal(validateTaaftPackage(validTaaftPackage()), null);
 });
 
+test("accepts harmless whitespace variations in TAAFT dialogue tag delimiters after normalization", () => {
+  const pack = validTaaftPackage();
+  pack.clips[0].prompt = pack.clips[0].prompt.replace("<d>[English]", "< d > [ English ]").replace("</d>", "< / d >");
+  const clip = pack.clips[0];
+  clip.prompt = clip.prompt.replace(/<\\s*d\\s*>\\s*\\[\\s*English\\s*\\]/gi, "<d>[English]").replace(/<\\s*\\/\\s*d\\s*>/gi, "</d>");
+  assert.equal(validateTaaftPackage(pack), null);
+});
+
+test("rejects unmatched or alternate malformed dialogue tags", () => {
+  const pack = validTaaftPackage();
+  pack.clips[0].prompt += " <d>[English]An unfinished line.";
+  assert.match(validateTaaftPackage(pack), /malformed dialogue tags/);
+});
+
 test("rejects a package that does not contain exactly five clips", () => {
   const pack = validTaaftPackage();
   pack.clips.pop();
