@@ -39,7 +39,7 @@ function validTaaftPackage() {
       character_description: character,
       setting_description: setting,
       prompt: lockedRenderStyle + " " + character + " " + setting + " Quick cuts from a medium shot to an extreme close-up as the worker calmly presses the elevator button. The worker (S1) says: <d>[English]I have made a terrible professional decision.</d>",
-      edit_notes: "Word-by-word captions; highlight TERRIBLE in yellow. Add a small pill label at four seconds: OFFICE POLICY. Add a soft CLICK sound effect at the button press."
+      edit_notes: "Word-by-word captions; highlight the punchline word TERRIBLE in yellow. Add a small pill label OFFICE POLICY from 0:03 to 0:05. Add a soft cartoon CLICK sound effect at 0:04." + (index === 4 ? " Hard cut on the final frame." : "")
     }))
   };
 }
@@ -145,3 +145,28 @@ test("TAAFT packages can use different original characters, locations, and camer
   assert.equal(validateTaaftPackage(second), null);
 });
 
+
+
+test("completes missing TAAFT editing-note requirements deterministically", async () => {
+  const { completeTaaftEditNotes } = await import("../src/creative.js");
+  const pack = validTaaftPackage();
+  const clip = pack.clips[0];
+  const notes = completeTaaftEditNotes("", 1, { punchline: "The elevator is closed." }, clip.prompt);
+  assert.match(notes, /word-by-word captions/i);
+  assert.match(notes, /punchline word.*yellow/i);
+  assert.match(notes, /pill-shaped.*0:00/i);
+  assert.match(notes, /cartoon sound effects.*0:01.*0:06/i);
+  clip.edit_notes = notes;
+  assert.equal(validateTaaftPackage(pack), null);
+});
+
+test("adds a final-frame hard cut to clip five editing notes when absent", async () => {
+  const { completeTaaftEditNotes } = await import("../src/creative.js");
+  const pack = validTaaftPackage();
+  pack.clips[4].edit_notes = completeTaaftEditNotes(
+    pack.clips[4].edit_notes.replace(/hard cut[^.]*/ig, ""),
+    5, { punchline: "The elevator is closed." }, pack.clips[4].prompt
+  );
+  assert.match(pack.clips[4].edit_notes, /hard cut on the final frame/i);
+  assert.equal(validateTaaftPackage(pack), null);
+});
