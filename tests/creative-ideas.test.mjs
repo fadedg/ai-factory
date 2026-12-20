@@ -28,45 +28,64 @@ test("does not classify an empty or underspecified concept as a duplicate", () =
 });
 
 
-const lockedNegative = "photorealistic, live action, nature documentary, flat 2D, anime, realistic human proportions, plastic-looking low-detail CGI, deformed anatomy, deformed hands, misspelled text, watermark, logo, blurry, low quality";
-const lockedPrefix = "high-quality stylized 3D animated cartoon, premium game-cutscene quality, tactile clay and vinyl-toy materials, chunky exaggerated proportions, expressive original character design, soft cinematic lighting, shallow depth of field, vertical 9:16,";
+const lockedRenderStyle = "Stylized 3D animated comedy, soft cinematic lighting, shallow depth of field, glossy materials, warm moody color grading, vertical 9:16.";
 function validTaaftPackage() {
-  const narration = "The dinosaur opened a vape shop inside the volcano. The volcano immediately filed a complaint.";
+  const character = "A tired office worker with an oversized square head, tiny body, drooping eyelids, thick eyebrows, and a wrinkled green suit.";
+  const setting = "A cramped office elevator with brushed steel walls, flickering ceiling light, and a tiny potted fern.";
   return {
-    narration_script: narration,
-    scenes: Array.from({ length: 10 }, (_, i) => ({
-      shot_type: i % 2 === 0 ? "wide establishing shot" : "close-up",
-      duration_seconds: 3.5,
-      spoken_line: i === 0 ? narration : "",
-      narration_excerpt: i === 0 ? narration : "",
-      visual_prompt: lockedPrefix + " " + (i % 2 === 0 ? "wide establishing shot" : "close-up") + ", an adult cartoon dinosaur in a tiny volcanic vape shop. The dinosaur looks at an erupting volcano. Molten rock glows behind the counter." + (i === 0 ? " The dinosaur (S1) says: <d>[English]" + narration + "</d>" : ""),
-      negative_prompt: lockedNegative
+    clips: Array.from({ length: 5 }, (_, index) => ({
+      clip_number: index + 1,
+      duration_seconds: 10,
+      character_description: character,
+      setting_description: setting,
+      prompt: lockedRenderStyle + " " + character + " " + setting + " Quick cuts from a medium shot to an extreme close-up as the worker calmly presses the elevator button. The worker (S1) says: <d>[English]I have made a terrible professional decision.</d>",
+      edit_notes: "Word-by-word captions; highlight TERRIBLE in yellow. Add a small pill label at four seconds: OFFICE POLICY. Add a soft CLICK sound at the button press."
     }))
   };
 }
 
-test("accepts a TAAFT package with locked 3D style, varied original world, and embedded spoken code", () => {
+test("accepts exactly five 10-second TAAFT clip prompts in the locked style", () => {
   assert.equal(validateTaaftPackage(validTaaftPackage()), null);
 });
 
-test("rejects a TAAFT scene when spoken code is missing", () => {
+test("rejects a package that does not contain exactly five clips", () => {
   const pack = validTaaftPackage();
-  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(" The dinosaur (S1) says: <d>[English]" + pack.scenes[0].spoken_line + "</d>", "");
-  assert.match(validateTaaftPackage(pack), /embed its exact spoken line/);
+  pack.clips.pop();
+  assert.match(validateTaaftPackage(pack), /exactly five TAAFT clips/);
 });
 
-test("rejects a TAAFT scene when the locked 3D art-style prefix changes", () => {
+test("rejects a clip that is not exactly ten seconds", () => {
   const pack = validTaaftPackage();
-  pack.scenes[0].visual_prompt = pack.scenes[0].visual_prompt.replace(lockedPrefix, "photorealistic live action");
-  assert.match(validateTaaftPackage(pack), /locked 3D art style/);
+  pack.clips[2].duration_seconds = 8;
+  assert.match(validateTaaftPackage(pack), /exactly 10 seconds/);
 });
 
-test("rejects a TAAFT scene with a changed negative prompt", () => {
+test("rejects a clip when the render-style opening changes", () => {
   const pack = validTaaftPackage();
-  pack.scenes[0].negative_prompt = "low quality, blurry";
-  assert.match(validateTaaftPackage(pack), /exact required negative prompt/);
+  pack.clips[0].prompt = pack.clips[0].prompt.replace(lockedRenderStyle, "photorealistic live action.");
+  assert.match(validateTaaftPackage(pack), /locked render-style opening/);
 });
 
+test("rejects a clip without the repeated character or setting description", () => {
+  const pack = validTaaftPackage();
+  pack.clips[0].prompt = pack.clips[0].prompt.replace(pack.clips[0].character_description, "A different character.");
+  assert.match(validateTaaftPackage(pack), /repeat the full character and setting/);
+});
+
+test("rejects a clip with more than 25 spoken words", () => {
+  const pack = validTaaftPackage();
+  pack.clips[0].prompt = pack.clips[0].prompt.replace(
+    "<d>[English]I have made a terrible professional decision.</d>",
+    "<d>[English]I have made a terrible professional decision and now I am going to explain every single detail of the situation to everyone in this elevator.</d>"
+  );
+  assert.match(validateTaaftPackage(pack), /25 spoken-word limit/);
+});
+
+test("rejects a clip missing separate editing notes", () => {
+  const pack = validTaaftPackage();
+  pack.clips[0].edit_notes = "";
+  assert.match(validateTaaftPackage(pack), /missing separate editing notes/);
+});
 
 test("selects a mixed slate with two What If ideas and one original comedy idea", () => {
   const selected = chooseIdeaSlate([
