@@ -372,18 +372,19 @@ async function loadCreativeIdeas(){
 }
 async function generateCreativeBatch(){
  if(W.creativeBusy)return;
- W.creativeBusy=true;W.msg='Bot 001 is creating five complete episodes. Keep this screen open while it finishes…';render();
+ W.creativeBusy=true;W.creativeGenerating=true;W.msg='Bot 001 is creating five complete episodes. Keep this screen open while it finishes…';render();
  try{
   const response=await fetch('/api/creative/generate-batch',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error(data.error||'The episode batch could not be completed.');
+  if(!response.ok)throw new Error((data.error||'The episode batch could not be completed.')+(data.completed_count?' '+data.completed_count+' completed package(s) were saved and will appear in the queue.':''));
   await loadCreativeIdeas();
   W.msg='Finished: '+data.count+' complete episodes are now in Ready for TAAFT. Each has five validated ten-second TAAFT prompts.';
  }catch(error){
-  W.msg=error.message||'Episode generation failed.';
+  const failure=error.message||'Episode generation failed.';
   try{await loadCreativeIdeas()}catch(e){}
+  W.msg=failure;
  }
- W.creativeBusy=false;render();
+ W.creativeGenerating=false;W.creativeBusy=false;render();
 }
 async function developCreativeIdea(id){
  W.creativeBusy=true;W.msg='Developing the selected idea…';render();
@@ -493,8 +494,8 @@ function render(){
  if(W.msg)h+='<div class="card">'+esc(W.msg)+'</div>';
  if(W.tab==='Overview')h+='<div class="card">'+r[1]+'</div><div class="card"><strong>Factory status</strong><div class="dim">'+vis.length+' video'+(vis.length===1?'':'s')+' available · '+jobs.filter(f=>f.job.status!=='Completed').length+' media task(s) still open</div></div><div class="card"><strong>Production Manager workspace</strong><div class="row"><button class="b" data-k="open-ideas">View ideas & proposals</button><a class="b" href="/factory-tasks.html" style="display:inline-block;text-decoration:none">Open Task Workshop</a></div></div><div class="card"><strong>Chat with Production Manager</strong><div id="managerChat" aria-live="polite">'+(W.chat.length?W.chat.map(m=>'<div class="card"><strong>'+ (m.role==='user'?'You':'Production Manager') +'</strong><div>'+esc(m.content)+'</div></div>').join(''):'<div class="dim">Your connected factory AI is ready. Ask it to plan work, organize a project, or help with your next video.</div>')+'</div><textarea id="managerInput" rows="3" placeholder="Message the Production Manager…"></textarea><div class="row"><button class="b" data-k="manager-send">Send message</button></div><div class="dim">Connected to the existing factory AI endpoint. Video jobs remain pending until you approve them.</div></div>';
  if(W.tab==='Ready for TAAFT'){
- h+='<div class="card"><strong>Bot 001 · One-button episode generation</strong><div class="dim">Press Generate once. Bot 001 creates five original episodes and completes all five TAAFT clips for each, validates the prompts, and saves the finished packages to Ready for TAAFT and Factory Memory. No separate idea approval or package-development steps.</div><div class="row"><button class="b" data-k="creative-generate-batch" '+(W.creativeBusy?'disabled':'')+'>'+(W.creativeBusy?'Generating…':'Generate')+'</button></div></div>';
- if(W.creativeBusy)h+='<div class="card">Bot 001 is generating the five complete episodes…</div>';
+ h+='<div class="card"><strong>Bot 001 · One-button episode generation</strong><div class="dim">Press Generate once. Bot 001 creates five original episodes and completes all five TAAFT clips for each, validates the prompts, and saves the finished packages to Ready for TAAFT and Factory Memory. No separate idea approval or package-development steps.</div><div class="row"><button class="b" data-k="creative-generate-batch" '+(W.creativeBusy?'disabled':'')+'>'+(W.creativeGenerating?'Generating…':'Generate')+'</button></div></div>';
+ if(W.creativeBusy)h+='<div class="card">'+(W.creativeGenerating?'Bot 001 is generating the five complete episodes…':'Loading saved episodes…')+'</div>';
  const ready=(W.creativeMemories||[]).filter(m=>Array.isArray(m.snapshot?.development?.clips)&&m.snapshot.development.clips.length===5);
  if(!ready.length&&!W.creativeBusy)h+='<div class="card dim">No completed episodes yet. Press Generate to create five complete episodes in one run.</div>';
  h+=ready.map(creativeMemoryCard).join('');
