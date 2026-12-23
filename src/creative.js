@@ -77,6 +77,13 @@ export async function ensureCreativeTables(db) {
     )
   `).run();
   await db.prepare(`
+    CREATE TABLE IF NOT EXISTS creative_batch_step_locks (
+      run_id TEXT PRIMARY KEY,
+      episode_index INTEGER NOT NULL,
+      started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  await db.prepare(`
     CREATE TABLE IF NOT EXISTS creative_ideas (
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,
@@ -631,6 +638,11 @@ export async function handleCreative(request, env) {
       return json({ error: "The saved batch is incomplete. Press Generate to start a fresh batch.", completed_count: Number(state.next_index || 0) }, 409);
     }
     const index = Math.max(0, Math.min(4, Number(state.next_index || 0)));
+    await env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ? AND started_at < datetime('now', '-3 minutes')").bind(runId).run();
+    const claim = await env.DB.prepare("INSERT OR IGNORE INTO creative_batch_step_locks (run_id, episode_index) VALUES (?, ?)").bind(runId, index).run();
+    if (!Number(claim.meta?.changes || 0)) {
+      return json({ ok: true, in_progress: true, completed_count: index, total: 5 }, 202);
+    }
     try {
       const idea = await env.DB.prepare("SELECT * FROM creative_ideas WHERE id = ?").bind(state.idea_ids[index]).first();
       if (!idea) throw new Error("Episode " + (index + 1) + " could not be found in Factory Memory.");
@@ -668,7 +680,8 @@ export async function handleCreative(request, env) {
           JSON.stringify({ run_id: runId, idea_id: idea.id, development_id: developmentId, title: idea.title, clip_count: 5, duration_seconds: 50 })
         ),
         env.DB.prepare("UPDATE autonomous_runs SET summary = ?, status = ?, completed_at = CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE id = ?")
-          .bind(JSON.stringify(nextState), index + 1 === 5 ? "completed" : "running", index + 1 === 5 ? 1 : 0, runId)
+          .bind(JSON.stringify(nextState), index + 1 === 5 ? "completed" : "running", index + 1 === 5 ? 1 : 0, runId),
+        env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ?").bind(runId)
       ];
       if (index + 1 === 5) {
         statements.push(env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)")
@@ -680,6 +693,7 @@ export async function handleCreative(request, env) {
         total: 5, current_title: idea.title, titles: state.titles
       });
     } catch (error) {
+      await env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ?").bind(runId).run().catch(() => {});
       console.error("Bot 001 episode step failed:", { runId, episode: index + 1, error });
       return json({
         error: "Episode " + (index + 1) + " could not be completed: " + String(error.message || "Unknown error").slice(0, 220),
