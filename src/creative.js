@@ -266,7 +266,7 @@ async function createIdeas(env, direction, research) {
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt }
     ],
-    max_completion_tokens: 3600,
+    max_completion_tokens: 2200,
     temperature: 0.65,
     chat_template_kwargs: { enable_thinking: false }
   });
@@ -408,7 +408,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
   const research = sources.map(source => ({ video_id: source.video_id, title: source.title, channel: source.channel_title, views: source.view_count, url: source.video_url }));
   const systemPrompt = [
     "You are Bot 001, the head writer and director. Follow the authoritative video_style_prompt 2.md specification exactly. Its art style AND comedy style are locked and must not drift.",
-    "Create one complete original episode divided into exactly five independent TAAFT clips, each exactly ten seconds. EPISODES_PER_RUN is five; this call creates one episode in that five-episode batch.",
+    "Create one complete original episode divided into exactly five independent TAAFT clips, each exactly ten seconds. EPISODES_PER_RUN is two; this call creates one episode in that two-episode batch.",
     "ART STYLE DNA — MATCH THE FIRST USER REFERENCE VIDEO: premium stylized 3D animated comedy with chunky rounded toy-like characters, expressive oversized heads and compact bodies, distinctive sculpted hair and facial features, readable eyes, eyelids, brows and mouth shapes, slightly glossy clay/vinyl-like materials with dimensional detail, fluid facial and body acting, polished cinematic environments, soft directional lighting, shallow depth of field, warm moody grading, and deliberate cinematic camera movement. This is a consistent visual universe for humans, stylized animals, creatures, objects and unusual characters. Never use photorealism, live action, flat 2D cartoon, or nature-documentary realism. Do not imitate the exact characters or story from the reference; transfer its visual quality and performance language only.",
     MATURE_COMEDY_GUIDANCE,
     "VISUAL DIRECTION: visual-first joke that reads with sound off. Use quick punch-ins on faces, close-up inserts of objects/screens as visual jokes, reaction shots, and one quick gross/random cutaway when it fits. Treat relatable stakes seriously; characters deliver calmly and deadpan even during panic. The audience should see the flawed logic before the confident character does. The final line is the shortest and funniest.",
@@ -572,7 +572,11 @@ export async function handleCreative(request, env) {
       let expiredIdeaPreparation = false;
       try { activeState = JSON.parse(activeRun.summary || "null"); } catch {}
       if (activeState?.workflow === "resumable-v1") {
-        if (activeState.phase === "ideas") {
+        if (activeState.phase === "episodes" && Array.isArray(activeState.idea_ids) && activeState.idea_ids.length !== IDEAS_PER_RUN) {
+          await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
+            .bind("An older five-episode batch was retired after the batch size changed to two.", activeRun.id).run();
+          expiredIdeaPreparation = true;
+        } else if (activeState.phase === "ideas") {
           const startedAt = Date.parse(String(activeRun.started_at || "").replace(" ", "T") + "Z");
           if (Number.isFinite(startedAt) && Date.now() - startedAt > 180000) {
             await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
@@ -706,7 +710,7 @@ export async function handleCreative(request, env) {
       await env.DB.batch(statements);
       return json({
         ok: true, done: index + 1 === IDEAS_PER_RUN, completed_count: index + 1,
-        total: 5, current_title: idea.title, titles: state.titles
+        total: IDEAS_PER_RUN, current_title: idea.title, titles: state.titles
       });
     } catch (error) {
       await env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ?").bind(runId).run().catch(() => {});
