@@ -563,17 +563,27 @@ export async function handleCreative(request, env) {
       if (!limit.success) return json({ error: "Bot 001 is taking a short break. Try again in about a minute." }, 429);
     }
     const activeRun = await env.DB.prepare(
-      "SELECT id, summary FROM autonomous_runs WHERE status = 'running' AND started_at >= datetime('now', '-20 minutes') LIMIT 1"
+      "SELECT id, summary, started_at FROM autonomous_runs WHERE status = 'running' AND started_at >= datetime('now', '-20 minutes') LIMIT 1"
     ).first();
     if (activeRun) {
       let activeState = null;
       try { activeState = JSON.parse(activeRun.summary || "null"); } catch {}
       if (activeState?.workflow === "resumable-v1") {
-        return json({
-          ok: true, run_id: activeRun.id, total: 5,
-          completed_count: Number(activeState.next_index || 0),
-          phase: activeState.phase || "episodes", resumed: true
-        });
+        if (activeState.phase === "ideas") {
+          const startedAt = Date.parse(String(activeRun.started_at || "").replace(" ", "T") + "Z");
+          if (Number.isFinite(startedAt) && Date.now() - startedAt > 180000) {
+            await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
+              .bind("Batch idea preparation timed out before it could be resumed.", activeRun.id).run();
+          } else {
+            return json({ ok: true, pending: true, run_id: activeRun.id, total: 5, completed_count: 0, phase: "ideas", resumed: true }, 202);
+          }
+        } else {
+          return json({
+            ok: true, run_id: activeRun.id, total: 5,
+            completed_count: Number(activeState.next_index || 0),
+            phase: activeState.phase || "episodes", resumed: true
+          });
+        }
       }
       return json({ error: "Bot 001 is already running another production batch. Wait for it to finish, then refresh the queue." }, 409);
     }
