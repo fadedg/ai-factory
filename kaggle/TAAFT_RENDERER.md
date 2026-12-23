@@ -1,69 +1,58 @@
 # Render a TAAFT edit bundle in Kaggle
 
-The renderer assembles the owner-approved clips into an MP4, preserves source-clip audio, generates narration from the approved scene script using the free online Edge TTS service, creates an SRT caption file and burns captions into the MP4. Optional background music and per-scene sound effects can be supplied in the factory ZIP; use only audio you created or are licensed to use. It does not synthesize sound effects, perform semantic visual review, upload the result, or publish it.
+This is the existing free post-production path for clips generated manually with TAAFT. AI Factory prepares the edit plan and a local ZIP; the Kaggle notebook uses FFmpeg to assemble the clips into a vertical MP4.
 
-A ready-to-run Kaggle notebook is included at `kaggle/taaft_video_editor.ipynb`. Use that notebook as the starting point; it installs the renderer dependencies, locates your attached ZIP, runs the render, and previews the output.\n\n## 1. Prepare the bundle
+**No R2 bucket, paid storage, Resend account, email secret, or Worker bridge token is required for this direct-render workflow.** The private Kaggle Dataset is only a temporary input source. The finished MP4 stays in the Kaggle notebook session for you to review and download.
 
-In the AI Factory Video Studio:
+## 1. Prepare the edit bundle
 
-1. Import your TAAFT clips.
-2. Describe what is visibly happening in each clip.
-3. Generate and review the AI editing proposal.
-4. Reorder or exclude scenes as needed.
-5. Approve the plan.
-6. Choose **Export clips + edit plan (.zip)**.
+In the AI Factory TAAFT Production Studio:
 
-The ZIP is assembled on your device. This renderer accepts bundles up to 300 MB, but the factory's current browser ZIP exporter has a stricter 60 MB source-clip limit to reduce iPhone Safari memory pressure.
+1. Import your downloaded TAAFT clips.
+2. Add the episode brief.
+3. Tap **Auto-edit my YouTube Short** to analyze the clips and build a first-cut proposal, or build the plan manually.
+4. Review the scene order, trim points, narration, text, and sound design. Edit or exclude scenes if needed.
+5. Approve the editing plan.
+6. Tap **Export clips + edit plan (.zip)**. The ZIP is assembled on your device and is not uploaded by AI Factory.
 
-## 2. Make the ZIP available to a Kaggle notebook
+The browser ZIP exporter currently limits the combined source clips and audio to 60 MB to reduce iPhone Safari memory pressure. If the export fails, use smaller clips or export the edit instructions separately.
 
-Upload the ZIP as a **private Kaggle Dataset**, then attach that dataset to a Kaggle Notebook using the notebook's Add Input control. Keep the dataset private; it contains your original video clips.
+## 2. Add the ZIP to a private Kaggle Dataset
 
-In a notebook cell, locate the ZIP:
+1. Open Kaggle and create a **private** Dataset.
+2. Upload the exported `*-clips-and-edit-plan.zip` file.
+3. Keep the Dataset private.
+4. Open the notebook at `kaggle/taaft_video_production.ipynb` in Kaggle and attach that private Dataset with **Add Input**.
 
-```python
-from pathlib import Path
-zips = list(Path("/kaggle/input").rglob("*-clips-and-edit-plan.zip"))
-print("\n".join(str(path) for path in zips) if zips else "ZIP not found")
-```
+The notebook expects exactly one matching ZIP in `/kaggle/input`.
 
-If no ZIP is listed, check that the private dataset is attached to this notebook.
+## 3. Run the renderer
 
-## 3. Get the renderer
+Run the notebook cells in order. It installs FFmpeg and the free `edge-tts` package, locates the ZIP, and runs `kaggle/taaft_ffmpeg_renderer.py`.
 
-Run this in a notebook cell:
+The renderer:
+- trims and assembles the selected clips in the approved order;
+- exports a 1080×1920, 30 FPS H.264 MP4;
+- preserves source-clip audio;
+- optionally generates narration from the approved scene script using the free online Edge TTS service;
+- mixes owner-supplied music and sound-effect files when included in the ZIP;
+- creates an SRT caption file and burns captions into the MP4 by default;
+- checks the final video/audio streams and scans for long black frames, frozen frames, and extended audio silence.
 
-```bash
-!git clone --depth 1 --branch feature/taaft-manual-handoff https://github.com/fadedg/ai-factory.git /kaggle/working/ai-factory
-!apt-get -qq update && apt-get -qq install -y ffmpeg
-!pip -q install edge-tts
-```
+If you want an offline render without generated narration, run the renderer with `--no-narration`. The original clip audio and captions remain available. Edge TTS requires Kaggle Internet access and sends the approved narration text to that free online service; it is not an offline voice model.
 
-## 4. Render
+## 4. Review and download
 
-Replace the example ZIP path with the exact path printed in step 2:
+The notebook previews the finished MP4 and prints the path to the MP4, SRT captions, and `render-report.json`. Download the MP4 from the Kaggle Files panel to your device.
 
-```bash
-!python /kaggle/working/ai-factory/kaggle/taaft_ffmpeg_renderer.py "/kaggle/input/YOUR-PRIVATE-DATASET/your-clips-and-edit-plan.zip"
-```
+## Safety and current limitations
 
-The output folder is:
-
-- MP4: `/kaggle/working/ai_factory_render/`
-- Report: `/kaggle/working/ai_factory_render/render-report.json`
-
-The renderer creates a 30 FPS H.264 MP4 in the approved 9:16 or 16:9 format. It retains source audio, mixes generated scene narration over it, optionally mixes your supplied per-scene sound effects, and mixes background music at a reduced level. It creates `captions.srt` and burns captions into the MP4 by default. Use `--no-narration` for an offline render without generated voice, or `--no-burn-captions` to keep captions as a sidecar only. Edge TTS requires Kaggle notebook internet access; it is a free online service, not an offline model. The narration text is sent to that external TTS service to synthesize speech. Dissolve and match-cut requests are currently rendered as hard cuts and listed as warnings in the report. Sound-design suggestions remain editorial notes and are not synthesized as effects.
-
-## 5. Download the result
-
-Use Kaggle's notebook output/file panel to download the MP4 from `/kaggle/working/ai_factory_render/`. Save the render report too.
-
-## Safety and limitations
-
-- The script checks ZIP paths, rejects path traversal and special files, limits archive size, and validates scene IDs and trim points.
-- It only processes the clip paths named in the approved edit package.
-- It does not run commands supplied by the ZIP. Narration text is treated as text, not executable instructions.
-- FFprobe verifies that the final MP4 has both video and audio streams and checks the rendered duration. FFmpeg also scans for long black frames, frozen-picture segments and extended audio silence. These are technical warnings, not semantic visual review.
-- The renderer runs only when you manually start the notebook cell; approving an edit plan in the factory does not start rendering.
-- Kaggle sessions are temporary and may stop. Download important outputs before ending the session.
-- Test with a small bundle first. Generated voice requires Kaggle internet access and `edge-tts`; source audio and captions can still be rendered with `--no-narration`.
+- The ZIP is assembled locally in the browser. It is not uploaded to an AI Factory storage bucket.
+- The private Kaggle Dataset is used only to provide the source clips to the notebook.
+- The renderer validates ZIP paths, scene IDs, trim points, and output streams.
+- Dissolve and match-cut requests are currently rendered as hard cuts and listed as warnings.
+- Sound-design suggestions are not automatically synthesized. Supply sound-effect audio you own or are licensed to use.
+- Captions are generated from the approved scene text, not transcribed from the final audio. Review timing and spelling.
+- Automated checks cannot judge story quality, visual continuity, or copyright. Review the finished MP4 manually.
+- Kaggle sessions are temporary. Download the finished MP4 before ending the session.
+- This is a manual Kaggle render step, not a one-click render inside the website. The site does not store or publish the finished MP4.
