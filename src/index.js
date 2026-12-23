@@ -56,7 +56,7 @@ async function runAutonomousCycle(controller, env) {
       research = { status: "research_error", query: "short form comedy concepts", sources: [], note: "Research unavailable; concepts are original and not research-backed." };
     }
     const completed = await runCreativeProductionBatch(env, research, runId);
-    if (completed.length !== 2) throw new Error("Only " + completed.length + " of five episode packages completed.");
+    if (completed.length !== 2) throw new Error("Only " + completed.length + " of two episode packages completed.");
     const titles = completed.map(item => item.idea.title);
     await env.DB.batch([
       env.DB.prepare("UPDATE autonomous_runs SET status = 'completed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
