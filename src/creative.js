@@ -758,3 +758,27 @@ export async function handleCreative(request, env) {
         motion_notes: String(scene.motion_notes || "").slice(0, 800), sound_design: String(scene.sound_design || "").slice(0, 500),
         narration_excerpt: String(scene.narration_excerpt || "").slice(0, 1000), spoken_line: String(scene.spoken_line || "").slice(0, 1000)
       }))
+    };
+    await env.DB.prepare(
+      "INSERT INTO kaggle_jobs (id, job_type, prompt, parameters, status, requested_by) VALUES (?, 'short_production', ?, ?, 'pending_approval', 'bot001')"
+    ).bind(id, pack.clips.map(clip => clip.prompt).join(" ").slice(0, 1200), JSON.stringify(parameters)).run();
+    await env.DB.prepare(
+      "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, 'short_production', ?, ?)"
+    ).bind(crypto.randomUUID(), "Bot 001 prepared a complete multi-scene Short production job for owner approval.", JSON.stringify({ job_id: id, development_id: development.id, scene_count: parameters.scenes.length, status: "pending_approval" })).run();
+    return json({ ok: true, job_id: id, status: "pending_approval", scene_count: parameters.scenes.length, note: "Production request created. Approve it in Video Jobs to release it to Kaggle." }, 201);
+  }
+
+  const decisionMatch = url.pathname.match(/^\/api\/creative\/developments\/([a-f0-9-]+)\/decision$/i);
+  if (decisionMatch && request.method === "POST") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
+    if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Invalid decision." }, 400); }
+    if (!["approved", "rejected", "changes_requested"].includes(body.decision)) return json({ error: "Choose approved, rejected, or changes_requested." }, 400);
+    const result = await env.DB.prepare("UPDATE idea_developments SET status = ?, decision_note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'awaiting_review'").bind(body.decision, String(body.note || "").slice(0, 1000), decisionMatch[1]).run();
+    if (!result.meta?.changes) return json({ error: "This package was not found or has already been reviewed." }, 404);
+    await env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), "creative_review", "Owner recorded a " + body.decision + " decision on an episode package.", JSON.stringify({ development_id: decisionMatch[1], decision: body.decision })).run();
+    return json({ ok: true, status: body.decision, note: "This records your review decision only. It does not generate video, publish content, or launch an external action." });  }
+
+  return json({ error: "Creative workflow route not found." }, 404);
+}
