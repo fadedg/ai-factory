@@ -57,10 +57,11 @@ jobs:
           path = Path("kaggle/taaft_video_production.ipynb")
           notebook = json.loads(path.read_text(encoding="utf-8"))
           source = "\\n".join("".join(cell.get("source", [])) for cell in notebook.get("cells", []))
-          assert "taaft_ffmpeg_renderer.py" in source, "Notebook must call the FFmpeg clip renderer."
-          assert "KAGGLE_BRIDGE_TOKEN" not in source, "Direct local render must not require a Worker token."
-          assert "RESEND_API_KEY" not in source and "R2" not in source, "Direct render must not depend on paid storage or email."
-          assert "ai_factory_render" in source, "Notebook must locate the finished MP4 output."
+          code_source = "\\n".join("".join(cell.get("source", [])) for cell in notebook.get("cells", []) if cell.get("cell_type") == "code")
+          assert "taaft_ffmpeg_renderer.py" in code_source, "Notebook must call the FFmpeg clip renderer."
+          assert "KAGGLE_BRIDGE_TOKEN" not in code_source, "Direct local render must not require a Worker token."
+          assert "RESEND_API_KEY" not in code_source and "R2" not in code_source, "Direct render code must not depend on paid storage or email."
+          assert "ai_factory_render" in code_source, "Notebook must locate the finished MP4 output."
           print("TAAFT render notebook wiring is valid.")
           PY
 
