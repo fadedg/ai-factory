@@ -77,6 +77,13 @@ export async function ensureCreativeTables(db) {
     )
   `).run();
   await db.prepare(`
+    CREATE TABLE IF NOT EXISTS creative_batch_step_locks (
+      run_id TEXT PRIMARY KEY,
+      episode_index INTEGER NOT NULL,
+      started_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP
+    )
+  `).run();
+  await db.prepare(`
     CREATE TABLE IF NOT EXISTS creative_ideas (
       id TEXT PRIMARY KEY,
       title TEXT NOT NULL,
@@ -556,46 +563,155 @@ export async function handleCreative(request, env) {
       if (!limit.success) return json({ error: "Bot 001 is taking a short break. Try again in about a minute." }, 429);
     }
     const activeRun = await env.DB.prepare(
-      "SELECT id FROM autonomous_runs WHERE status = 'running' AND started_at >= datetime('now', '-20 minutes') LIMIT 1"
+      "SELECT id, summary, started_at FROM autonomous_runs WHERE status = 'running' AND started_at >= datetime('now', '-20 minutes') LIMIT 1"
     ).first();
-    if (activeRun) return json({ error: "Bot 001 is already generating an episode batch. Wait for that run to finish, then refresh the queue." }, 409);
-
-    const runId = "manual-" + crypto.randomUUID();
-    await env.DB.prepare(
-      "INSERT INTO autonomous_runs (id, status, summary) VALUES (?, 'running', ?)"
-    ).bind(runId, "Owner started Bot 001's one-button five-episode production batch.").run();
-
-    let research;
-    try {
-      research = await collectYoutubeResearch(env, "short form comedy sketches");
-    } catch (researchError) {
-      console.error("Optional YouTube research unavailable; continuing without it:", researchError);
-      const savedSources = await recentResearch(env.DB).catch(() => []);
-      research = savedSources.length
-        ? { status: "researched", query: "Previously collected: short form comedy sketches", sources: savedSources, note: "Live research refresh failed; using the latest saved research snapshot." }
-        : { status: "research_error", query: "short form comedy sketches", sources: [], note: "Research unavailable; generating original concepts without research." };
+    if (activeRun) {
+      let activeState = null;
+      let expiredIdeaPreparation = false;
+      try { activeState = JSON.parse(activeRun.summary || "null"); } catch {}
+      if (activeState?.workflow === "resumable-v1") {
+        if (activeState.phase === "ideas") {
+          const startedAt = Date.parse(String(activeRun.started_at || "").replace(" ", "T") + "Z");
+          if (Number.isFinite(startedAt) && Date.now() - startedAt > 180000) {
+            await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
+              .bind("Batch idea preparation timed out before it could be resumed.", activeRun.id).run();
+            expiredIdeaPreparation = true;
+          } else {
+            return json({ ok: true, pending: true, run_id: activeRun.id, total: 5, completed_count: 0, phase: "ideas", resumed: true }, 202);
+          }
+        } else {
+          return json({
+            ok: true, run_id: activeRun.id, total: 5,
+            completed_count: Number(activeState.next_index || 0),
+            phase: activeState.phase || "episodes", resumed: true
+          });
+        }
+      }
+      if (!expiredIdeaPreparation) {
+        return json({ error: "Bot 001 is already running another production batch. Wait for it to finish, then refresh the queue." }, 409);
+      }
     }
 
+    const runId = "manual-" + crypto.randomUUID();
+    const initialState = {
+      workflow: "resumable-v1", phase: "ideas", next_index: 0,
+      idea_ids: [], titles: [], batch_context: [], research: null
+    };
+    await env.DB.prepare(
+      "INSERT INTO autonomous_runs (id, status, summary) VALUES (?, 'running', ?)"
+    ).bind(runId, JSON.stringify(initialState)).run();
+
     try {
-      const completed = await runCreativeProductionBatch(env, research, runId);
-      const titles = completed.map(item => item.idea.title);
-      await env.DB.batch([
-        env.DB.prepare("UPDATE autonomous_runs SET status = 'completed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
-          .bind("Generated, validated, and saved five complete TAAFT-ready episodes from one owner action. Research status: " + research.status + ".", runId),
-        env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)")
-          .bind(crypto.randomUUID(), "manual_production_batch", "Bot 001 completed the one-button five-episode batch and placed it in Ready for TAAFT.", JSON.stringify({ run_id: runId, count: completed.length, titles, research_status: research.status }))
-      ]);
-      return json({ ok: true, count: completed.length, titles, research_status: research.status });
+      let research;
+      try {
+        research = await collectYoutubeResearch(env, "short form comedy sketches");
+      } catch (researchError) {
+        console.error("Optional YouTube research unavailable; continuing without it:", researchError);
+        const savedSources = await recentResearch(env.DB).catch(() => []);
+        research = savedSources.length
+          ? { status: "researched", query: "Previously collected: short form comedy sketches", sources: savedSources, note: "Live research refresh failed; using the latest saved research snapshot." }
+          : { status: "research_error", query: "short form comedy sketches", sources: [], note: "Research unavailable; generating original concepts without research." };
+      }
+      const ideas = await createIdeas(env, "Generate five fresh episodes that follow the first reference video's visual quality and animation language. Vary characters, settings, comedy engines, dialogue modes, stakes, and endings. Avoid repeating previous episodes.", research);
+      if (ideas.length !== 5) throw new Error("The production run must generate exactly five fresh episode concepts.");
+      const state = {
+        workflow: "resumable-v1", phase: "episodes", next_index: 0,
+        idea_ids: ideas.map(idea => idea.id),
+        titles: ideas.map(idea => idea.title),
+        batch_context: [],
+        research: { status: research.status, query: research.query, note: research.note, sources: research.sources || [] }
+      };
+      await env.DB.prepare("UPDATE autonomous_runs SET summary = ? WHERE id = ?")
+        .bind(JSON.stringify(state), runId).run();
+      return json({ ok: true, run_id: runId, total: 5, completed_count: 0, phase: "episodes", titles: state.titles });
     } catch (error) {
-      console.error("Bot 001 one-button production batch failed:", error);
+      console.error("Bot 001 could not start the resumable batch:", error);
       await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
-        .bind("The one-button batch did not finish all five episodes. Any packages completed before the error remain saved in Ready for TAAFT.", runId).run().catch(updateError => console.error("Could not mark manual batch failed:", updateError));
-      const partial = await env.DB.prepare(
-        "SELECT COUNT(*) AS count FROM activity_log WHERE activity_type = 'taaft_package_ready' AND json_extract(details, '$.run_id') = ?"
-      ).bind(runId).first().catch(() => null);
+        .bind("Batch setup failed: " + String(error.message || "Unknown error").slice(0, 220), runId).run().catch(() => {});
+      return json({ error: "Bot 001 could not start the episode batch: " + String(error.message || "Unknown error").slice(0, 220) }, 503);
+    }
+  }
+
+  if (url.pathname === "/api/creative/generate-batch/step" && request.method === "POST") {
+    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required. Sign in before generating episodes." }, 401);
+    if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
+    if (!request.headers.get("content-type")?.includes("application/json")) return json({ error: "Send a JSON request." }, 415);
+    let body;
+    try { body = await request.json(); } catch { return json({ error: "Invalid batch-step request." }, 400); }
+    const runId = typeof body.run_id === "string" ? body.run_id : "";
+    if (!/^manual-[a-f0-9-]{20,}$/i.test(runId)) return json({ error: "A valid production run ID is required." }, 400);
+    const run = await env.DB.prepare("SELECT id, status, summary FROM autonomous_runs WHERE id = ?").bind(runId).first();
+    if (!run) return json({ error: "That production run could not be found. Press Generate to start a new batch." }, 404);
+    let state;
+    try { state = JSON.parse(run.summary || "{}"); } catch { state = null; }
+    if (!state || state.workflow !== "resumable-v1") return json({ error: "That production run cannot be resumed. Press Generate to start a new batch." }, 409);
+    if (run.status === "completed" || state.phase === "completed") {
+      return json({ ok: true, done: true, completed_count: 5, total: 5, titles: state.titles || [] });
+    }
+    if (!Array.isArray(state.idea_ids) || state.idea_ids.length !== 5) {
+      return json({ error: "The saved batch is incomplete. Press Generate to start a fresh batch.", completed_count: Number(state.next_index || 0) }, 409);
+    }
+    const index = Math.max(0, Math.min(4, Number(state.next_index || 0)));
+    await env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ? AND started_at < datetime('now', '-3 minutes')").bind(runId).run();
+    const claim = await env.DB.prepare("INSERT OR IGNORE INTO creative_batch_step_locks (run_id, episode_index) VALUES (?, ?)").bind(runId, index).run();
+    if (!Number(claim.meta?.changes || 0)) {
+      return json({ ok: true, in_progress: true, completed_count: index, total: 5 }, 202);
+    }
+    try {
+      const idea = await env.DB.prepare("SELECT * FROM creative_ideas WHERE id = ?").bind(state.idea_ids[index]).first();
+      if (!idea) throw new Error("Episode " + (index + 1) + " could not be found in Factory Memory.");
+      const research = state.research || { sources: [] };
+      const sourceIds = JSON.parse(idea.source_ids || "[]");
+      const sources = (research.sources || []).filter(source => sourceIds.includes(source.video_id));
+      const development = await developIdea(env, idea, sources, state.batch_context || []);
+      const developmentId = crypto.randomUUID();
+      const memorySnapshot = {
+        idea: { id: idea.id, title: idea.title, hook: idea.hook, concept: idea.concept, format: idea.format,
+          why_promising: idea.why_promising, originality_angle: idea.originality_angle },
+        development
+      };
+      const nextState = {
+        ...state,
+        next_index: index + 1,
+        phase: index + 1 === 5 ? "completed" : "episodes",
+        batch_context: [...(state.batch_context || []), {
+          title: idea.title,
+          character_type: development.character_type || development.character_description,
+          character_design: development.character_description,
+          setting: development.setting_description,
+          comedy_type: development.comedy_type,
+          dialogue_mode: development.dialogue_mode,
+          ending_type: development.ending_type,
+          punchline: development.punchline
+        }]
+      };
+      const statements = [
+        env.DB.prepare("INSERT INTO idea_developments (id, idea_id, development, status) VALUES (?, ?, ?, 'ready_for_taaft')").bind(developmentId, idea.id, JSON.stringify(development)),
+        env.DB.prepare("INSERT OR REPLACE INTO creative_memories (idea_id, development_id, snapshot) VALUES (?, ?, ?)").bind(idea.id, developmentId, JSON.stringify(memorySnapshot)),
+        env.DB.prepare("UPDATE creative_ideas SET status = 'archived' WHERE id = ?").bind(idea.id),
+        env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)").bind(
+          crypto.randomUUID(), "taaft_package_ready", "Bot 001 completed and validated an episode package for the Ready for TAAFT queue.",
+          JSON.stringify({ run_id: runId, idea_id: idea.id, development_id: developmentId, title: idea.title, clip_count: 5, duration_seconds: 50 })
+        ),
+        env.DB.prepare("UPDATE autonomous_runs SET summary = ?, status = ?, completed_at = CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE id = ?")
+          .bind(JSON.stringify(nextState), index + 1 === 5 ? "completed" : "running", index + 1 === 5 ? 1 : 0, runId),
+        env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ?").bind(runId)
+      ];
+      if (index + 1 === 5) {
+        statements.push(env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)")
+          .bind(crypto.randomUUID(), "manual_production_batch", "Bot 001 completed the one-button five-episode production batch and placed all packages in Ready for TAAFT.", JSON.stringify({ run_id: runId, count: 5, titles: state.titles, research_status: research.status })));
+      }
+      await env.DB.batch(statements);
       return json({
-        error: "Bot 001 could not finish the full batch: " + String(error.message || "Unknown error").slice(0, 220),
-        completed_count: Number(partial?.count || 0)
+        ok: true, done: index + 1 === 5, completed_count: index + 1,
+        total: 5, current_title: idea.title, titles: state.titles
+      });
+    } catch (error) {
+      await env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ?").bind(runId).run().catch(() => {});
+      console.error("Bot 001 episode step failed:", { runId, episode: index + 1, error });
+      return json({
+        error: "Episode " + (index + 1) + " could not be completed: " + String(error.message || "Unknown error").slice(0, 220),
+        completed_count: index, total: 5, retryable: true
       }, 503);
     }
   }
