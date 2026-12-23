@@ -338,7 +338,6 @@ export async function createIdeas(env, direction, research) {
 
 const CLIP_LENGTH_SECONDS = 10;
 const CLIPS_PER_EPISODE = 5;
-const MAX_SPOKEN_WORDS_PER_CLIP = 25;
 const LOCKED_RENDER_STYLE = "Premium stylized 3D animated comedy, chunky rounded toy-like character design, expressive oversized heads and compact bodies, sculpted facial features, slightly glossy clay-vinyl materials, soft cinematic lighting, shallow depth of field, warm moody color grading, vertical 9:16.";
 
 export function completeTaaftEditNotes(value, clipNumber, pack = {}, prompt = "") {
@@ -450,7 +449,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     duration_seconds: Number(clip.duration_seconds) || 10,
     character_description: String(clip.character_description || pack.character_description || "").trim().slice(0, 1200),
     setting_description: String(clip.setting_description || pack.setting_description || "").trim().slice(0, 1200),
-    prompt: String(clip.prompt || "").trim().replace(/<\s*d\s*>\s*\[\s*English\s*\]/gi, "<d>[English]").replace(/<\s*\/\s*d\s*>/gi, "</d>").slice(0, 2200),
+    prompt: String(clip.prompt || "").trim().slice(0, 2200),
     edit_notes: completeTaaftEditNotes(clip.edit_notes, index + 1, pack, String(clip.prompt || "").trim()).slice(0, 2600)
   }));
   const normalized = {
