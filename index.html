@@ -403,7 +403,7 @@ async function generateCreativeBatch(){
   const runId=startData.run_id;
   if(!runId)throw new Error('Bot 001 did not return a production run ID. Refresh and try again.');
   let completed=Number(startData.completed_count||0);
-  let attempts=0;
+  let attempts=0,stepFailures=0;
   while(completed<5&&attempts<180){
    attempts++;
    W.msg='Bot 001 is building episode '+Math.min(5,completed+1)+' of 5. Completed '+completed+' of 5. Keep this screen open; progress is saved after each episode.';
@@ -420,11 +420,14 @@ async function generateCreativeBatch(){
     }
    }catch(error){
     if(error.retryable===false)throw error;
-    W.msg='Bot 001 is reconnecting to the saved batch. Your completed episodes are safe…';
+    stepFailures++;
+    if(stepFailures>2)throw new Error('Episode '+Math.min(5,completed+1)+' could not be completed after three attempts. Your earlier completed episodes are saved; press Generate again to resume.');
+    W.msg='Bot 001 is retrying episode '+Math.min(5,completed+1)+'. Your completed episodes are safe…';
     render();
     await wait(6000);
     continue;
    }
+   stepFailures=0;
    completed=Number(data.completed_count??(completed+1));
    if(data.done)break;
   }
