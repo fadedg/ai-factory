@@ -5,7 +5,7 @@ const DB="ai-factory-taaft-clips", STORE="clips", studio=document.getElementById
 if(!studio||document.getElementById("videoEditorAgent"))return;
 const panel=document.createElement("section");panel.id="videoEditorAgent";panel.className="editor-agent-panel";
 panel.innerHTML=`<div class="editor-agent-status">AGENT 02 · AI VIDEO EDITOR</div><h2>Video Editor Agent</h2>
-<p class="editor-agent-lead">Automatically analyze imported footage, build a vertical YouTube Short, prepare narration and captions, and package the finished edit for Kaggle. You review the rendered video at the end.</p>
+<p class="editor-agent-lead">Analyze imported footage, prepare a vertical 9:16 edit plan with narration and captions, and package the clips for the free Kaggle FFmpeg renderer. You review the rendered MP4 at the end.</p>
 <div class="editor-agent-notice"><strong>Privacy and limits:</strong> Clips stay in this device’s library unless you tap <em>Analyze video + sound</em>. That action sends the selected clip to Cloudflare Workers AI for processing. This first version accepts MP4/WebM clips up to 16 MB and 60 seconds. AI observations can be wrong, so review the generated description. No clips are uploaded during ordinary browsing, and analysis does not render or publish.</div>
 <div class="editor-brief-grid">
 <label class="editor-field editor-field-wide">Episode story and goal<textarea id="editorEpisodeBrief" rows="3" maxlength="700" placeholder="Example: An ordinary person discovers they can see five seconds into the future. Build suspense, show the first consequences, and end on a strong twist."></textarea></label>
@@ -19,7 +19,7 @@ panel.innerHTML=`<div class="editor-agent-status">AGENT 02 · AI VIDEO EDITOR</d
 <div id="editorTimelineList" class="editor-timeline-list"><div class="editor-agent-empty">Describe your clips, then generate an AI editing plan.</div></div>
 <div id="editorPlanExtras" class="editor-plan-extras"></div>
 <div class="editor-approval-row"><p id="editorApprovalNote">Review the proposed edit. Approval records your decision only; it does not render a video.</p><button class="editor-agent-button primary" id="editorApprovePlan" type="button" disabled>Approve editing plan</button></div>
-<label class="editor-field editor-field-wide">Optional background music (use only audio you created or are licensed to use)<input id="editorBackgroundMusic" type="file" accept="audio/*"></label><div class="editor-export-row"><button class="editor-agent-button" id="editorExportPackage" type="button" disabled>Export edit instructions (.json)</button><button class="editor-agent-button" id="editorExportBundle" type="button" disabled>Export clips + edit plan (.zip)</button><button class="editor-agent-button primary" id="editorSubmitRender" type="button" disabled>Submit approved edit to Video Jobs</button><span>The ZIP is assembled locally and is not uploaded. Submit the render job only after approving this edit; then upload the ZIP as a private Kaggle Dataset. Rendering runs separately in Kaggle; generated narration sends the approved script text to the free online Edge TTS service. Use only music you own or have rights to use.</span><a href="https://github.com/fadedg/ai-factory/blob/feature/taaft-manual-handoff/kaggle/TAAFT_RENDERER.md" target="_blank" rel="noopener">Open Kaggle rendering guide</a></div>
+<label class="editor-field editor-field-wide">Optional background music (use only audio you created or are licensed to use)<input id="editorBackgroundMusic" type="file" accept="audio/*"></label><div class="editor-export-row"><button class="editor-agent-button" id="editorExportPackage" type="button" disabled>Export edit instructions (.json)</button><button class="editor-agent-button" id="editorExportBundle" type="button" disabled>Export clips + edit plan (.zip)</button><button class="editor-agent-button primary" id="editorSubmitRender" type="button" disabled>Open Kaggle render guide</button><span>The ZIP is assembled locally and is not uploaded. After approving the edit, export the ZIP, add it to a private Kaggle Dataset, and run the FFmpeg notebook. No R2 bucket, paid storage, email service, or Worker token is used. Free online Edge TTS is optional; use only music and sound effects you own or have rights to use.</span><a href="https://github.com/fadedg/ai-factory/blob/main/kaggle/TAAFT_RENDERER.md" target="_blank" rel="noopener">Open Kaggle rendering guide</a></div>
 <p id="editorAgentMessage" class="editor-agent-message" role="status" aria-live="polite"></p></section>`;
 const handoff=document.getElementById("taaftManualHandoff");if(handoff)handoff.after(panel);else studio.append(panel);
 const $=s=>panel.querySelector(s),clipEl=$("#editorClipList"),timelineEl=$("#editorTimelineList"),count=$("#editorClipCount"),state=$("#editorPlanState"),timelineCount=$("#editorTimelineCount"),build=$("#editorBuildPlan"),approve=$("#editorApprovePlan"),note=$("#editorApprovalNote"),message=$("#editorAgentMessage");
@@ -152,7 +152,7 @@ build.addEventListener("click",()=>generatePlan(false));
 $("#editorEpisodeBrief").addEventListener("input",markDirty);
 $("#editorFormat").addEventListener("change",markDirty);
 $("#editorTarget").addEventListener("change",markDirty);
-approve.addEventListener("click",()=>{if(!plan||planDirty||!timeline.some(x=>x.include)){message.textContent="Generate a current plan and include at least one scene before approval.";return;}approved=true;approve.disabled=true;exportButton.disabled=false;bundleButton.disabled=false;submitRenderButton.disabled=false;approve.textContent="Editing plan approved";state.textContent="Owner-approved proposal · not rendered";note.textContent="You approved this edit proposal in the browser. No clip was uploaded, changed, or rendered.";message.textContent="Editing proposal approved locally. You can now submit a separate render request for approval in Video Jobs." ;});
+approve.addEventListener("click",()=>{if(!plan||planDirty||!timeline.some(x=>x.include)){message.textContent="Generate a current plan and include at least one scene before approval.";return;}approved=true;approve.disabled=true;exportButton.disabled=false;bundleButton.disabled=false;submitRenderButton.disabled=false;approve.textContent="Editing plan approved";state.textContent="Owner-approved proposal · not rendered";note.textContent="You approved this edit proposal in the browser. No clip was uploaded, changed, or rendered.";message.textContent="Editing proposal approved locally. Export the clips + edit plan ZIP, then use the Kaggle render notebook to create the MP4." ;});
 const exportButton=$("#editorExportPackage");
 function safeFilePart(value){return String(value||"episode").normalize("NFKD").replace(/[^a-zA-Z0-9_-]+/g,"-").replace(/^-+|-+$/g,"").slice(0,60)||"episode";}
 function buildApprovedPayload(bundlePaths=null,musicPath=null,sfxPaths=null){
@@ -238,25 +238,10 @@ async function exportApprovedBundle(){
 }
 const bundleButton=$("#editorExportBundle");
 const submitRenderButton=$("#editorSubmitRender");
-submitRenderButton.addEventListener("click",async()=>{
- try{
-  if(!approved||planDirty)throw Error("Approve the current edit plan before submitting a render job.");
-  const payload=buildApprovedPayload();
-  const scenes=payload.scenes.map((scene,index)=>({
-   title:"Scene "+(index+1),
-   duration_seconds:scene.planned_duration_seconds,
-   narration:scene.narration||"",
-   visual_prompt:[scene.source_file_name,scene.clip_analysis_summary,scene.editorial_reason].filter(Boolean).join(". ").slice(0,5000)||"Owner-approved imported TAAFT video clip.",
-   motion_notes:scene.transition||"",
-   sound_design:scene.sound_design||""
-  }));
-  const pack={episode_title:payload.episode.title,narration_full:scenes.map(scene=>scene.narration).filter(Boolean).join("\\n")||payload.scenes.map(scene=>scene.editorial_reason||"").join("\\n"),target_duration_seconds:payload.episode.target_duration_seconds,scenes,editing_notes:"Owner-approved edit plan. Export the matching clips-and-edit-plan ZIP from this Studio and attach it as a private Kaggle Dataset Input.",thumbnail_prompt:"Create a clean vertical thumbnail for "+payload.episode.title};
-  submitRenderButton.disabled=true;submitRenderButton.textContent="Submitting…";
-  const response=await fetch("/api/taaft/jobs/request",{method:"POST",credentials:"same-origin",headers:{"Content-Type":"application/json"},body:JSON.stringify({package:pack})});
-  const data=await response.json();if(!response.ok)throw Error(data.error||"Could not submit render job.");
-  submitRenderButton.textContent="Render job submitted · open Video Jobs";
-  message.textContent="Render job "+data.job_id+" is waiting for your separate approval in the existing Video Jobs area. Export the clips + edit plan ZIP and attach it to the Kaggle notebook.";
- }catch(error){message.textContent=error.message||"Could not submit render job.";submitRenderButton.disabled=false;submitRenderButton.textContent="Submit approved edit to Video Jobs";}
+submitRenderButton.addEventListener("click",()=>{
+ if(!approved||planDirty){message.textContent="Approve the current edit plan before opening the render guide.";return;}
+ window.open("https://github.com/fadedg/ai-factory/blob/main/kaggle/TAAFT_RENDERER.md","_blank","noopener");
+ message.textContent="The Kaggle render guide is open. Export the ZIP, add it to a private Kaggle Dataset, and run the FFmpeg notebook.";
 });
 exportButton.addEventListener("click",()=>{try{exportApprovedPackage();}catch(error){message.textContent=error.message||"Could not export the edit package.";}});
 bundleButton.addEventListener("click",()=>{exportApprovedBundle().catch(error=>{message.textContent=error.message||"Could not create the local ZIP bundle.";bundleButton.disabled=!approved||planDirty;bundleButton.textContent="Export clips + edit plan (.zip)";});});
