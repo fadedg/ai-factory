@@ -28,7 +28,7 @@ test("does not classify an empty or underspecified concept as a duplicate", () =
 });
 
 
-const lockedRenderStyle = "Stylized 3D animated comedy, soft cinematic lighting, shallow depth of field, glossy materials, warm moody color grading, vertical 9:16.";
+const lockedRenderStyle = "Premium stylized 3D animated comedy, chunky rounded toy-like character design, expressive oversized heads and compact bodies, sculpted facial features, slightly glossy clay-vinyl materials, soft cinematic lighting, shallow depth of field, warm moody color grading, vertical 9:16.";
 function validTaaftPackage() {
   const character = "A tired office worker with an oversized square head, tiny body, drooping eyelids, thick eyebrows, and a wrinkled green suit.";
   const setting = "A cramped office elevator with brushed steel walls, flickering ceiling light, and a tiny potted fern.";
@@ -125,10 +125,12 @@ test("removes previous concepts and keeps the remaining fresh ideas", () => {
   assert.equal(selected.some(item => item.title === "The Ocean Disappears"), false);
 });
 
-test("Bot 001's comedy guidance follows the locked deadpan visual-first style", () => {
-  assert.match(MATURE_COMEDY_GUIDANCE, /deadpan, visual-first comedy/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /flawed logic/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /PROFANITY is off/i);
+test("Bot 001's comedy guidance matches the reference animation and allows uncensored profanity", () => {
+  assert.match(MATURE_COMEDY_GUIDANCE, /uncensored short-form animated comedy/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /must not be censored/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /chunky, rounded, toy-like characters/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /one coherent visual universe/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /distinct comedy engine/i);
 });
 
 test("TAAFT packages can use different original characters, locations, and camera angles across episodes", () => {
@@ -146,6 +148,26 @@ test("TAAFT packages can use different original characters, locations, and camer
 });
 
 
+
+
+test("allows natural uncensored profanity in dialogue", () => {
+  const pack = validTaaftPackage();
+  pack.clips[0].prompt = pack.clips[0].prompt.replace(
+    "<d>[English]I have made a terrible professional decision.</d>",
+    "<d>[English]This is fucking ridiculous.</d>"
+  );
+  assert.equal(validateTaaftPackage(pack), null);
+});
+
+test("allows stylized animal characters in the shared animation universe", () => {
+  const pack = validTaaftPackage();
+  const animal = "A chunky stylized fox character with an oversized rounded head, expressive amber eyes, sculpted russet fur-like surfaces, and a tiny blue jacket.";
+  for (const clip of pack.clips) {
+    clip.character_description = animal;
+    clip.prompt = lockedRenderStyle + " " + animal + " " + clip.setting_description + " A quick close-up catches the fox blinking and shrugging. The fox (S1) says: <d>[English]That was not my finest moment.</d>";
+  }
+  assert.equal(validateTaaftPackage(pack), null);
+});
 
 test("completes missing TAAFT editing-note requirements deterministically", async () => {
   const { completeTaaftEditNotes } = await import("../src/creative.js");
