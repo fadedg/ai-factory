@@ -49,6 +49,21 @@ jobs:
       - name: Install FFmpeg for renderer integration tests
         run: sudo apt-get update -qq && sudo apt-get install -y -qq ffmpeg
 
+      - name: Validate TAAFT render notebook wiring
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          path = Path("kaggle/taaft_video_production.ipynb")
+          notebook = json.loads(path.read_text(encoding="utf-8"))
+          source = "\\n".join("".join(cell.get("source", [])) for cell in notebook.get("cells", []))
+          assert "taaft_ffmpeg_renderer.py" in source, "Notebook must call the FFmpeg clip renderer."
+          assert "KAGGLE_BRIDGE_TOKEN" not in source, "Direct local render must not require a Worker token."
+          assert "RESEND_API_KEY" not in source and "R2" not in source, "Direct render must not depend on paid storage or email."
+          assert "ai_factory_render" in source, "Notebook must locate the finished MP4 output."
+          print("TAAFT render notebook wiring is valid.")
+          PY
+
       - name: Check Kaggle runners and test TAAFT renderer
         run: |
           python -m py_compile kaggle/kaggle_worker.py kaggle/assemble_short.py kaggle/shorts_worker.py kaggle/taaft_ffmpeg_renderer.py kaggle/taaft_worker.py
