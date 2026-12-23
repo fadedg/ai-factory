@@ -12,7 +12,7 @@ function validTaaftPackage() {
       duration_seconds: 10,
       character_description: character,
       setting_description: setting,
-      prompt: lockedRenderStyle + " " + character + " " + setting + " Quick cuts from a medium shot to an extreme close-up as the worker calmly presses the elevator button. The worker says, \\"I have made a terrible professional decision.\\"",
+      prompt: lockedRenderStyle + " " + character + " " + setting + " Quick cuts from a medium shot to an extreme close-up as the worker calmly presses the elevator button. The worker says, \"I have made a terrible professional decision.\"",
       edit_notes: "Word-by-word captions; highlight the punchline word TERRIBLE in yellow. Add a small pill label OFFICE POLICY from 0:03 to 0:05. Add a soft cartoon CLICK sound effect at 0:04." + (index === 4 ? " Hard cut on the final frame." : "")
     }))
   };
@@ -24,7 +24,7 @@ test("accepts five ten-second clips with ordinary quoted dialogue", () => {
 
 test("does not require TAAFT dialogue tags, language markers, or speaker IDs", () => {
   const pack = validTaaftPackage();
-  pack.clips[0].prompt = pack.clips[0].prompt.replace("The worker says, \\"I have made a terrible professional decision.\\"", "The worker says, \\"No more special syntax.\\"");
+  pack.clips[0].prompt = pack.clips[0].prompt.replace("The worker says, \"I have made a terrible professional decision.\"", "The worker says, \"No more special syntax.\"");
   assert.equal(validateTaaftPackage(pack), null);
 });
 
