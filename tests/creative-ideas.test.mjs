@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chooseIdeaSlate, isDuplicateIdea, MATURE_COMEDY_GUIDANCE, validateTaaftPackage } from "../src/creative.js";
+import { chooseIdeaSlate, createIdeas, isDuplicateIdea, MATURE_COMEDY_GUIDANCE, validateTaaftPackage } from "../src/creative.js";
 
 test("rejects an exact title duplicate", () => {
   assert.equal(isDuplicateIdea(
@@ -191,4 +191,37 @@ test("adds a final-frame hard cut to clip five editing notes when absent", async
   );
   assert.match(pack.clips[4].edit_notes, /hard cut on the final frame/i);
   assert.equal(validateTaaftPackage(pack), null);
+});
+
+
+test("recovers a malformed first AI response inside the same idea-generation request", async () => {
+  let calls = 0;
+  const ideas = [
+    { title: "The Pigeon Auditor", hook: "A pigeon audits a city park.", concept: "A pigeon discovers the city has been miscounting crumbs and launches a hostile audit of the park's accounting system.", format: "role reversal", why_promising: "A clear visual authority mismatch.", originality_angle: "The pigeon treats crumbs as public funds.", source_ids: [] },
+    { title: "The Haunted Printer Union", hook: "A printer demands workplace rights.", concept: "An office printer becomes sentient, forms a union with the staplers, and negotiates increasingly ridiculous workplace protections before refusing to print its own resignation.", format: "object betrayal", why_promising: "Physical office comedy with escalating demands.", originality_angle: "The machines behave like an over-organized labor committee.", source_ids: [] }
+  ];
+  const db = {
+    prepare() {
+      return {
+        all: async () => ({ results: [] }),
+        bind() { return this; },
+        run: async () => ({ meta: { changes: 1 } })
+      };
+    },
+    batch: async () => ({ success: true })
+  };
+  const env = {
+    DB: db,
+    AI: {
+      async run() {
+        calls++;
+        if (calls === 1) return { response: "The first response was truncated and is not valid JSON." };
+        return { response: JSON.stringify({ ideas }) };
+      }
+    }
+  };
+  const result = await createIdeas(env, "Original visual-first comedy.", { status: "not_configured", note: "No research.", sources: [] });
+  assert.equal(calls, 2);
+  assert.equal(result.length, 2);
+  assert.deepEqual(result.map(item => item.title), ideas.map(item => item.title));
 });
