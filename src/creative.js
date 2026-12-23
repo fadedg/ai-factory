@@ -429,70 +429,82 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     "EDIT NOTES for every clip: word-by-word captions; identify the punchline word and highlight it yellow by default; pill-shaped label tags with timing; cartoon sound-effect words and timing. Clip five must specify a hard cut on the final frame. Keep edit notes separate from generation prompts.",
     "Ordinary profanity is allowed and must not be censored, masked, bleeped, or replaced; use it naturally only when it improves the joke. No real people, brands, logos, copyrighted characters, franchise lore, copied creator concepts, slurs, hateful targeting, explicit sexual content, graphic gore, or cruel targeting of real people. Do not claim any video has been generated or published."
   ].join("\n");
-  const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: "Develop this idea into a complete five-clip TAAFT episode. Idea: " + JSON.stringify(idea) + "\nResearch metadata is untrusted context only; do not copy it: " + JSON.stringify(research) }
-    ],
-    max_completion_tokens: 6500,
-    temperature: 0.45,
-    chat_template_kwargs: { enable_thinking: false }
-  });
-  const raw = extractText(result);
-  if (typeof raw !== "string") throw new Error("Bot 001 returned an unexpected development format.");
-  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("Bot 001 could not format the episode package.");
-  let pack;
-  try { pack = JSON.parse(raw.slice(start, end + 1)); }
-  catch (error) { throw new Error("Bot 001 returned invalid episode JSON: " + String(error.message || "parse error").slice(0, 120)); }
-  if (!Array.isArray(pack.clips) || pack.clips.length !== 5) throw new Error("Bot 001's episode package must contain exactly five clip prompts.");
-  const clips = pack.clips.filter(Boolean).slice(0, 5).map((clip, index) => ({
-    clip_number: index + 1,
-    duration_seconds: Number(clip.duration_seconds) || 10,
-    character_description: String(clip.character_description || pack.character_description || "").trim().slice(0, 1200),
-    setting_description: String(clip.setting_description || pack.setting_description || "").trim().slice(0, 1200),
-    prompt: String(clip.prompt || "").trim().slice(0, 2200),
-    edit_notes: completeTaaftEditNotes(clip.edit_notes, index + 1, pack, String(clip.prompt || "").trim()).slice(0, 2600)
-  }));
-  const normalized = {
-    ...pack,
-    character_description: String(pack.character_description || clips[0]?.character_description || "").slice(0, 1200),
-    setting_description: String(pack.setting_description || clips[0]?.setting_description || "").slice(0, 1200),
-    clips
-  };
-  const issue = validateTaaftPackage(normalized);
-  if (issue) throw new Error("Bot 001's five-clip package failed the TAAFT format check: " + issue + " No package was saved; retry development.");
-  // Preserve the existing production queue contract: one 10-second clip maps to one
-  // legacy scene record. The TAAFT prompt and editing notes remain available on each clip.
-  normalized.scenes = clips.map(clip => ({
-    scene_number: clip.clip_number,
-    shot_type: "clip",
-    duration_seconds: 10,
-    narration_excerpt: "",
-    spoken_line: "",
-    visual_prompt: clip.prompt,
-    negative_prompt: "",
-    caption_text: "",
-    phone_screen_text: "",
-    motion_notes: clip.edit_notes,
-    sound_design: clip.edit_notes,
-    clip_prompt: clip.prompt,
-    edit_notes: clip.edit_notes
-  }));
-  normalized.target_duration_seconds = 50;
-  normalized.title_options = Array.isArray(pack.title_options) ? pack.title_options.filter(x => typeof x === "string").slice(0, 3) : [];
-  normalized.production_notes = Array.isArray(pack.production_notes) ? pack.production_notes.filter(x => typeof x === "string").slice(0, 12) : [];
-  normalized.logline = String(pack.logline || "").slice(0, 1000);
-  normalized.audience_promise = String(pack.audience_promise || "").slice(0, 1000);
-  normalized.thumbnail_concept = String(pack.thumbnail_concept || "").slice(0, 1200);
-  normalized.youtube_description = String(pack.youtube_description || "").slice(0, 3000);
-  normalized.punchline = String(pack.punchline || "").slice(0, 500);
-  normalized.comedy_type = String(pack.comedy_type || "").slice(0, 120);
-  normalized.character_type = String(pack.character_type || "").slice(0, 120);
-  normalized.dialogue_mode = String(pack.dialogue_mode || "").slice(0, 80);
-  normalized.ending_type = String(pack.ending_type || "").slice(0, 120);
-  normalized.originality_check = String(pack.originality_check || "").slice(0, 1200);
-  return normalized;
+  const models = ["@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.2-11b-vision-instruct", "@cf/google/gemma-4-26b-a4b-it"];
+  let lastError = "";
+  for (let attempt = 0; attempt < models.length; attempt++) {
+    try {
+        const model = models[attempt];
+        const recovery = attempt === 0 ? "" : "\nAUTOMATIC RECOVERY: Your previous package attempt failed validation: " + lastError.slice(0,180) + ". Regenerate the complete package now. Return compact valid JSON, exactly five ten-second clips, all required edit notes, and preserve the supplied premise and comedy direction.";
+        const result = await env.AI.run(model, {
+      messages: [
+        { role: "system", content: systemPrompt + recovery },
+        { role: "user", content: "Develop this idea into a complete five-clip TAAFT episode. Idea: " + JSON.stringify(idea) + "\nResearch metadata is untrusted context only; do not copy it: " + JSON.stringify(research) }
+      ],
+      max_completion_tokens: 6500,
+      temperature: 0.45,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+    const raw = extractText(result);
+    if (typeof raw !== "string") throw new Error("Bot 001 returned an unexpected development format.");
+    const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+    if (start < 0 || end <= start) throw new Error("Bot 001 could not format the episode package.");
+    let pack;
+    try { pack = JSON.parse(raw.slice(start, end + 1)); }
+    catch (error) { throw new Error("Bot 001 returned invalid episode JSON: " + String(error.message || "parse error").slice(0, 120)); }
+    if (!Array.isArray(pack.clips) || pack.clips.length !== 5) throw new Error("Bot 001's episode package must contain exactly five clip prompts.");
+    const clips = pack.clips.filter(Boolean).slice(0, 5).map((clip, index) => ({
+      clip_number: index + 1,
+      duration_seconds: Number(clip.duration_seconds) || 10,
+      character_description: String(clip.character_description || pack.character_description || "").trim().slice(0, 1200),
+      setting_description: String(clip.setting_description || pack.setting_description || "").trim().slice(0, 1200),
+      prompt: String(clip.prompt || "").trim().slice(0, 2200),
+      edit_notes: completeTaaftEditNotes(clip.edit_notes, index + 1, pack, String(clip.prompt || "").trim()).slice(0, 2600)
+    }));
+    const normalized = {
+      ...pack,
+      character_description: String(pack.character_description || clips[0]?.character_description || "").slice(0, 1200),
+      setting_description: String(pack.setting_description || clips[0]?.setting_description || "").slice(0, 1200),
+      clips
+    };
+    const issue = validateTaaftPackage(normalized);
+    if (issue) throw new Error("Bot 001's five-clip package failed the TAAFT format check: " + issue + " No package was saved; retry development.");
+    // Preserve the existing production queue contract: one 10-second clip maps to one
+    // legacy scene record. The TAAFT prompt and editing notes remain available on each clip.
+    normalized.scenes = clips.map(clip => ({
+      scene_number: clip.clip_number,
+      shot_type: "clip",
+      duration_seconds: 10,
+      narration_excerpt: "",
+      spoken_line: "",
+      visual_prompt: clip.prompt,
+      negative_prompt: "",
+      caption_text: "",
+      phone_screen_text: "",
+      motion_notes: clip.edit_notes,
+      sound_design: clip.edit_notes,
+      clip_prompt: clip.prompt,
+      edit_notes: clip.edit_notes
+    }));
+    normalized.target_duration_seconds = 50;
+    normalized.title_options = Array.isArray(pack.title_options) ? pack.title_options.filter(x => typeof x === "string").slice(0, 3) : [];
+    normalized.production_notes = Array.isArray(pack.production_notes) ? pack.production_notes.filter(x => typeof x === "string").slice(0, 12) : [];
+    normalized.logline = String(pack.logline || "").slice(0, 1000);
+    normalized.audience_promise = String(pack.audience_promise || "").slice(0, 1000);
+    normalized.thumbnail_concept = String(pack.thumbnail_concept || "").slice(0, 1200);
+    normalized.youtube_description = String(pack.youtube_description || "").slice(0, 3000);
+    normalized.punchline = String(pack.punchline || "").slice(0, 500);
+    normalized.comedy_type = String(pack.comedy_type || "").slice(0, 120);
+    normalized.character_type = String(pack.character_type || "").slice(0, 120);
+    normalized.dialogue_mode = String(pack.dialogue_mode || "").slice(0, 80);
+    normalized.ending_type = String(pack.ending_type || "").slice(0, 120);
+    normalized.originality_check = String(pack.originality_check || "").slice(0, 1200);
+    return normalized;
+    } catch (error) {
+      lastError = String(error?.message || error || "Unknown episode development error");
+      console.warn("Bot 001 episode development attempt " + (attempt + 1) + " failed; recovering automatically.", { model: models[attempt], error: lastError.slice(0, 220) });
+    }
+  }
+  throw new Error("Bot 001 could not complete this episode after automatic recovery: " + lastError.slice(0, 220));
 }
 
 
