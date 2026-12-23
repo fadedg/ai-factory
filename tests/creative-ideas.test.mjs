@@ -1,6 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chooseIdeaSlate, createIdeas, isDuplicateIdea, MATURE_COMEDY_GUIDANCE, validateTaaftPackage, completeTaaftEditNotes } from "../src/creative.js";
+import { chooseIdeaSlate, createIdeas, developIdea, isDuplicateIdea, MATURE_COMEDY_GUIDANCE, validateTaaftPackage, completeTaaftEditNotes } from "../src/creative.js";
 
 const lockedRenderStyle = "Premium stylized 3D animated comedy, chunky rounded toy-like character design, expressive oversized heads and compact bodies, sculpted facial features, slightly glossy clay-vinyl materials, soft cinematic lighting, shallow depth of field, warm moody color grading, vertical 9:16.";
 function validTaaftPackage() {
@@ -91,6 +91,33 @@ test("Bot 001's creative guidance matches the reference animation and allows unc
   assert.match(MATURE_COMEDY_GUIDANCE, /Grim Reaper being fired/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /HARD REJECTIONS/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /water-droplet setups/i);
+});
+
+test("automatically retries a failed episode package using the fallback model", async () => {
+  const pack = validTaaftPackage();
+  Object.assign(pack, {
+    title_options: ["The Last Bad Decision"],
+    thumbnail_concept: "A character frozen in disbelief.",
+    youtube_description: "An absurd adult comedy sketch.",
+    character_type: "Exhausted office worker",
+    character_description: pack.clips[0].character_description,
+    setting_description: pack.clips[0].setting_description,
+    comedy_type: "dark absurdist satire",
+    dialogue_mode: "deadpan",
+    ending_type: "hard-cut reversal",
+    punchline: "Absolutely not.",
+    production_notes: [],
+    originality_check: "Original premise and punchline."
+  });
+  const models = [];
+  const env = { AI: { async run(model) {
+    models.push(model);
+    if (models.length === 1) return { response: "not valid JSON" };
+    return { response: JSON.stringify(pack) };
+  } } };
+  const result = await developIdea(env, { title: "A Bad Decision", concept: "A strange adult comedy premise." }, []);
+  assert.equal(result.clips.length, 5);
+  assert.deepEqual(models, ["@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.2-11b-vision-instruct"]);
 });
 
 test("creates missing D1 tables before the first idea-history query and falls back to the second AI model", async () => {
