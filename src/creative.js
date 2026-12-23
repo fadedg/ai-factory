@@ -406,7 +406,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     "VARIETY AND ORIGINALITY: invent a completely original character type and full visual design, setting, comedy engine, dialogue mode, problem scale, and ending mechanism. Keep the SAME character and setting within this episode; repeat both descriptions word-for-word in all five clip prompts. Across the batch, every episode must have a different character type and silhouette, setting, comedy engine, dialogue mode where possible, central visual gag, escalation pattern, and ending mechanism. Do not recycle a premise with a new character skin. Avoid these completed episode dimensions: " + JSON.stringify(batchContext),
     "EPISODE ARC: clip 1 hook starts mid-story/mid-thought and states the problem immediately; clip 2 setup plus a quick gross/random cutaway when fitting; clip 3 first bad decision/escalation; clip 4 worse attempt and rising pressure; clip 5 punchline/realization, shortest dialogue, hard cut on final frame. At least three escalating beats.",
     "DIALOGUE: every spoken line must be inside exact TAAFT tags <d>[English] spoken words here</d>. Type the opening and closing tags exactly as shown, with no spaces inside the tag names or between <d> and [English]. Never use alternate tag spellings, markdown, or HTML-escaped angle brackets. Attribute each line to visible on-screen speaker (S1) or (S2) in the sentence immediately before it. Maximum two speakers, consistent labels, no S3, no off-screen narrator or voiceover. Spoken words only inside tags; no stage directions, SFX, emojis, hashtags or other bracketed text inside. Numbers written as words, abbreviations spelled out, simple punctuation, max 25 spoken words per clip. Voice style in prose before tag.",
-    "OUTPUT: return only compact valid JSON with exactly these top-level keys: title_options, thumbnail_concept, youtube_description, character_description, setting_description, comedy_type, dialogue_mode, punchline, clips, production_notes, originality_check. clips is exactly five objects, each with clip_number, duration_seconds (10), character_description, setting_description, prompt, edit_notes.",
+    "OUTPUT: return only compact valid JSON with exactly these top-level keys: title_options, thumbnail_concept, youtube_description, character_type, character_description, setting_description, comedy_type, dialogue_mode, ending_type, punchline, clips, production_notes, originality_check. clips is exactly five objects, each with clip_number, duration_seconds (10), character_description, setting_description, prompt, edit_notes.",
     "EACH prompt is one flowing paragraph under 150 words and begins exactly: " + JSON.stringify(LOCKED_RENDER_STYLE) + " Then repeat full character design and full setting descriptions word-for-word, followed by one clear action with cinematic camera direction, quick cuts/punch-ins/inserts/reaction shots, then correctly tagged dialogue if present. Every clip prompt stands alone. Do not refer to previous clips by number. No on-screen text in the prompt.",
     "EDIT NOTES for every clip: word-by-word captions; identify the punchline word and highlight it yellow by default; pill-shaped label tags with timing; cartoon sound-effect words and timing. Clip five must specify a hard cut on the final frame. Keep edit notes separate from generation prompts.",
     "Ordinary profanity is allowed and must not be censored, masked, bleeped, or replaced; use it naturally only when it improves the joke. No real people, brands, logos, copyrighted characters, franchise lore, copied creator concepts, slurs, hateful targeting, explicit sexual content, graphic gore, or cruel targeting of real people. Do not claim any video has been generated or published."
@@ -758,27 +758,3 @@ export async function handleCreative(request, env) {
         motion_notes: String(scene.motion_notes || "").slice(0, 800), sound_design: String(scene.sound_design || "").slice(0, 500),
         narration_excerpt: String(scene.narration_excerpt || "").slice(0, 1000), spoken_line: String(scene.spoken_line || "").slice(0, 1000)
       }))
-    };
-    await env.DB.prepare(
-      "INSERT INTO kaggle_jobs (id, job_type, prompt, parameters, status, requested_by) VALUES (?, 'short_production', ?, ?, 'pending_approval', 'bot001')"
-    ).bind(id, pack.clips.map(clip => clip.prompt).join(" ").slice(0, 1200), JSON.stringify(parameters)).run();
-    await env.DB.prepare(
-      "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, 'short_production', ?, ?)"
-    ).bind(crypto.randomUUID(), "Bot 001 prepared a complete multi-scene Short production job for owner approval.", JSON.stringify({ job_id: id, development_id: development.id, scene_count: parameters.scenes.length, status: "pending_approval" })).run();
-    return json({ ok: true, job_id: id, status: "pending_approval", scene_count: parameters.scenes.length, note: "Production request created. Approve it in Video Jobs to release it to Kaggle." }, 201);
-  }
-
-  const decisionMatch = url.pathname.match(/^\/api\/creative\/developments\/([a-f0-9-]+)\/decision$/i);
-  if (decisionMatch && request.method === "POST") {
-    if (!(await isOwnerAuthenticated(request, env))) return json({ error: "Owner login required." }, 401);
-    if (!sameOrigin(request, url)) return json({ error: "This request is not allowed." }, 403);
-    let body;
-    try { body = await request.json(); } catch { return json({ error: "Invalid decision." }, 400); }
-    if (!["approved", "rejected", "changes_requested"].includes(body.decision)) return json({ error: "Choose approved, rejected, or changes_requested." }, 400);
-    const result = await env.DB.prepare("UPDATE idea_developments SET status = ?, decision_note = ?, updated_at = CURRENT_TIMESTAMP WHERE id = ? AND status = 'awaiting_review'").bind(body.decision, String(body.note || "").slice(0, 1000), decisionMatch[1]).run();
-    if (!result.meta?.changes) return json({ error: "This package was not found or has already been reviewed." }, 404);
-    await env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)").bind(crypto.randomUUID(), "creative_review", "Owner recorded a " + body.decision + " decision on an episode package.", JSON.stringify({ development_id: decisionMatch[1], decision: body.decision })).run();
-    return json({ ok: true, status: body.decision, note: "This records your review decision only. It does not generate video, publish content, or launch an external action." });  }
-
-  return json({ error: "Creative workflow route not found." }, 404);
-}
