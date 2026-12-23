@@ -68,6 +68,48 @@ function extractText(result) {
     result?.result?.response ?? result?.result?.choices?.[0]?.message?.content;
 }
 
+export function parseIdeaResponse(raw) {
+  if (typeof raw !== "string") return null;
+  const text = raw.replace(/\u0000/g, "").trim();
+  const start = text.indexOf("{");
+  if (start < 0) return null;
+  let depth = 0, inString = false, escaped = false;
+  for (let index = start; index < text.length; index++) {
+    const char = text[index];
+    if (inString) {
+      if (escaped) escaped = false;
+      else if (char === "\\\\") escaped = true;
+      else if (char === '"') inString = false;
+      continue;
+    }
+    if (char === '"') inString = true;
+    else if (char === "{") depth++;
+    else if (char === "}") {
+      depth--;
+      if (depth === 0) {
+        try { return JSON.parse(text.slice(start, index + 1)); }
+        catch { return null; }
+      }
+    }
+  }
+  return null;
+}
+
+function normalizeIdeaCandidates(parsed, validIds) {
+  if (!Array.isArray(parsed?.ideas)) return [];
+  return parsed.ideas.filter(item => item && ["title", "hook", "concept", "format"].every(key => typeof item[key] === "string"))
+    .map(item => ({
+      title: item.title.trim().slice(0, 120),
+      hook: item.hook.trim().slice(0, 400),
+      concept: item.concept.trim().slice(0, 1800),
+      format: item.format.trim().slice(0, 120),
+      why_promising: typeof item.why_promising === "string" ? item.why_promising.trim().slice(0, 700) : "A clear visual hook and an original comedic payoff.",
+      originality_angle: typeof item.originality_angle === "string" ? item.originality_angle.trim().slice(0, 700) : "Built around a distinct premise and comedy engine.",
+      source_ids: Array.isArray(item.source_ids) ? item.source_ids.filter(id => typeof id === "string" && validIds.has(id)).slice(0, 8) : []
+    }))
+    .filter(item => item.title && item.hook && item.concept && item.format);
+}
+
 export async function ensureCreativeTables(db) {
   await db.prepare(`
     CREATE TABLE IF NOT EXISTS autonomous_runs (
@@ -261,44 +303,55 @@ async function createIdeas(env, direction, research) {
     "Previously completed episode DNA to avoid repeating (character, setting, comedy engine, dialogue mode, ending and punchline): " + JSON.stringify(previousEpisodes),
     "Research data: " + JSON.stringify(researchContext)
   ].join("\n");
-  const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: userPrompt }
-    ],
-    max_completion_tokens: 2200,
-    temperature: 0.65,
-    chat_template_kwargs: { enable_thinking: false }
-  });
-  const raw = extractText(result);
-  if (typeof raw !== "string") throw new Error("Bot 001 returned an unexpected idea format.");
-  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("Bot 001 could not format its ideas.");
-  let parsed;
-  try {
-    parsed = JSON.parse(raw.slice(start, end + 1));
-  } catch (error) {
-    throw new Error("Bot 001 returned invalid idea JSON. The idea prompt now requests a compact two-item JSON response; please retry. (" + String(error.message || "JSON parse error").slice(0, 100) + ")");
-  }
-  if (!Array.isArray(parsed.ideas)) throw new Error("Bot 001's response did not include an ideas list.");
   const validIds = new Set(research.sources.map(source => source.video_id));
-  const ideas = parsed.ideas.filter(item => item && ["title","hook","concept","format","why_promising","originality_angle"].every(key => typeof item[key] === "string"))
-    .slice(0, IDEAS_PER_RUN).map(item => ({
-      title: item.title.trim().slice(0, 120),
-      hook: item.hook.trim().slice(0, 400),
-      concept: item.concept.trim().slice(0, 1800),
-      format: item.format.trim().slice(0, 120),
-      why_promising: item.why_promising.trim().slice(0, 700),
-      originality_angle: item.originality_angle.trim().slice(0, 700),
-      source_ids: Array.isArray(item.source_ids) ? item.source_ids.filter(id => typeof id === "string" && validIds.has(id)).slice(0, 8) : []
-    }));
-  if (ideas.length !== IDEAS_PER_RUN || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than two complete idea candidates.");
+  const runIdeaModel = async (prompt, tokenBudget, temperature = 0.55) => {
+    const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+      messages: [
+        { role: "system", content: systemPrompt },
+        { role: "user", content: prompt }
+      ],
+      max_completion_tokens: tokenBudget,
+      temperature,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+    return parseIdeaResponse(extractText(result));
+  };
+
+  const parsed = await runIdeaModel(userPrompt, 3000, 0.6);
+  const initialCandidates = normalizeIdeaCandidates(parsed, validIds);
   const freshIdeas = [];
-  for (const idea of ideas) {
+  for (const idea of initialCandidates) {
     if (!isDuplicateIdea(idea, [...previousIdeas, ...freshIdeas])) freshIdeas.push(idea);
     if (freshIdeas.length === IDEAS_PER_RUN) break;
   }
-  if (freshIdeas.length !== IDEAS_PER_RUN) throw new Error("Bot 001 could not produce two fresh, distinct comedy ideas after checking recent history. No incomplete batch was saved; retry the cycle.");
+
+  // A single imperfect model response must not make the owner press Generate again.
+  // Ask for only the missing candidates in a compact recovery pass, excluding all
+  // previous ideas and anything already returned by the first response.
+  if (freshIdeas.length < IDEAS_PER_RUN) {
+    const missing = IDEAS_PER_RUN - freshIdeas.length;
+    const excluded = [...previousIdeas, ...initialCandidates, ...freshIdeas]
+      .slice(-120)
+      .map(item => ({ title: String(item.title || "").slice(0, 100), concept: String(item.concept || "").slice(0, 180) }));
+    const recoveryPrompt = [
+      "Return exactly " + missing + " additional, fully original short-form animated comedy idea(s) as compact valid JSON.",
+      "Schema: {\"ideas\":[{\"title\":\"...\",\"hook\":\"...\",\"concept\":\"...\",\"format\":\"...\",\"why_promising\":\"...\",\"originality_angle\":\"...\",\"source_ids\":[]}]}",
+      "Do not use Markdown, code fences, commentary, or trailing text. Keep each field concise.",
+      "Use the supplied Bot 001 style and comedy guidance. Do not force a What If premise. Vary the comedy engine and visual situation.",
+      "Channel direction: " + direction.slice(0, 500),
+      "Exclude these previous or already proposed concepts: " + JSON.stringify(excluded),
+      "Research context: " + JSON.stringify(researchContext)
+    ].join("\\n");
+    const recovered = await runIdeaModel(recoveryPrompt, 1600, 0.5);
+    for (const idea of normalizeIdeaCandidates(recovered, validIds)) {
+      if (!isDuplicateIdea(idea, [...previousIdeas, ...freshIdeas])) freshIdeas.push(idea);
+      if (freshIdeas.length === IDEAS_PER_RUN) break;
+    }
+  }
+  if (freshIdeas.length !== IDEAS_PER_RUN) {
+    throw new Error("Bot 001 could not produce two valid, original ideas after its automatic recovery pass. No incomplete batch was saved.");
+  }
+  const savedIdeas = freshIdeas.map(idea => ({ ...idea, id: crypto.randomUUID() }));
   await ensureCreativeTables(env.DB);
   const savedIdeas = freshIdeas.map(idea => ({ ...idea, id: crypto.randomUUID() }));
   const statements = savedIdeas.map(idea => env.DB.prepare(`
