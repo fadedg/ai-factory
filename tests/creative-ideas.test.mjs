@@ -81,7 +81,7 @@ test("selects two fresh comedy ideas without forcing a What If format", () => {
 });
 
 test("Bot 001's creative guidance matches the reference animation and allows uncensored profanity", () => {
-  assert.match(MATURE_COMEDY_GUIDANCE, /uncensored short-form animated comedy/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /uncensored ADULT animated comedy/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /must not be censored/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /chunky, rounded, toy-like characters/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /one coherent visual universe/i);
