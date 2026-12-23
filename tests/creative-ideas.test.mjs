@@ -1,6 +1,21 @@
 import test from "node:test";
 import assert from "node:assert/strict";
-import { chooseIdeaSlate, isDuplicateIdea, MATURE_COMEDY_GUIDANCE, validateTaaftPackage } from "../src/creative.js";
+import { chooseIdeaSlate, isDuplicateIdea, MATURE_COMEDY_GUIDANCE, parseIdeaResponse, validateTaaftPackage } from "../src/creative.js";
+
+test("parses idea JSON wrapped in Markdown or a short preamble", () => {
+  const raw = 'Here is the result:\n```json\n{"ideas":[{"title":"The Pigeon Auditor","hook":"A pigeon audits a park bench.","concept":"A pigeon issues citations to humans who sit incorrectly.","format":"role reversal"}]}\n```';
+  assert.equal(parseIdeaResponse(raw).ideas[0].title, "The Pigeon Auditor");
+});
+
+test("parses braces inside JSON string values without ending the object early", () => {
+  const raw = '{"ideas":[{"title":"The {Unpaid} Intern","hook":"A strange office ritual.","concept":"A worker discovers that every task is billed as a separate universe.","format":"absurd rule"}]}';
+  assert.equal(parseIdeaResponse(raw).ideas[0].title, "The {Unpaid} Intern");
+});
+
+test("returns null for truncated or invalid idea JSON", () => {
+  assert.equal(parseIdeaResponse('{"ideas":[{"title":"unfinished"'), null);
+  assert.equal(parseIdeaResponse("no JSON returned"), null);
+});
 
 test("rejects an exact title duplicate", () => {
   assert.equal(isDuplicateIdea(
