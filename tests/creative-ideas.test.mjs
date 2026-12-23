@@ -130,7 +130,7 @@ test("Bot 001's comedy guidance matches the reference animation and allows uncen
   assert.match(MATURE_COMEDY_GUIDANCE, /must not be censored/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /chunky, rounded, toy-like characters/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /one coherent visual universe/i);
-  assert.match(MATURE_COMEDY_GUIDANCE, /different.*comedy engine/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /distinct comedy engine/i);
 });
 
 test("TAAFT packages can use different original characters, locations, and camera angles across episodes", () => {
