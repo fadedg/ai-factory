@@ -86,6 +86,11 @@ test("Bot 001's creative guidance matches the reference animation and allows unc
   assert.match(MATURE_COMEDY_GUIDANCE, /chunky, rounded, toy-like characters/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /one coherent visual universe/i);
   assert.match(MATURE_COMEDY_GUIDANCE, /distinct comedy engine/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /ADULT animated comedy/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /dark, cynical, absurd/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /Grim Reaper being fired/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /HARD REJECTIONS/i);
+  assert.match(MATURE_COMEDY_GUIDANCE, /water-droplet setups/i);
 });
 
 test("creates missing D1 tables before the first idea-history query and falls back to the second AI model", async () => {
