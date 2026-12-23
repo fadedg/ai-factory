@@ -101,7 +101,7 @@ test("rejects a clip missing separate editing notes", () => {
   assert.match(validateTaaftPackage(pack), /missing the required captions/);
 });
 
-test("selects five fresh comedy ideas without forcing a What If format", () => {
+test("selects two fresh comedy ideas without forcing a What If format", () => {
   const candidates = [
     { title: "Gravity's Lunch Break", format: "absurd rule", concept: "Gravity takes a scheduled lunch break and office workers must file incident reports." },
     { title: "The Elevator Applause", format: "social awkwardness", concept: "A man enters an elevator where every floor expects a different performance." },
@@ -109,8 +109,8 @@ test("selects five fresh comedy ideas without forcing a What If format", () => {
     { title: "The Reaper's Review", format: "anti-climax", concept: "The Grim Reaper receives a performance review from a nervous middle manager." },
     { title: "The Pigeon Lawyer", format: "role reversal", concept: "A pigeon sues a city for taking away its favorite bench." }
   ];
-  assert.equal(chooseIdeaSlate(candidates).length, 5);
-  assert.deepEqual(chooseIdeaSlate(candidates).map(item => item.format), candidates.map(item => item.format));
+  assert.equal(chooseIdeaSlate(candidates).length, 2);
+  assert.deepEqual(chooseIdeaSlate(candidates).map(item => item.format), candidates.slice(0, 2).map(item => item.format));
 });
 
 test("removes previous concepts and keeps the remaining fresh ideas", () => {

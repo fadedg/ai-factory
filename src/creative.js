@@ -11,6 +11,8 @@ export const MATURE_COMEDY_GUIDANCE = [
   "Avoid slurs, hateful targeting, explicit sexual content, graphic gore, real-person cruelty, brands, copyrighted characters, franchise lore, and copied creator concepts. Ordinary profanity is allowed and must not be censored."
 ].join(" ");
 
+const IDEAS_PER_RUN = 2;
+
 // Creative workflow: optional YouTube Data API research, original idea generation,
 // short-form Shorts development, and owner-only review decisions. No publishing or
 // production job is launched by this module.
@@ -57,8 +59,8 @@ export function isDuplicateIdea(candidate, previousIdeas) {
   return false;
 }
 
-export function chooseIdeaSlate(ideas, previousIdeas = []) {
-  return (ideas || []).filter(idea => idea && !isDuplicateIdea(idea, previousIdeas)).slice(0, 5);
+export function chooseIdeaSlate(ideas, previousIdeas = [], limit = IDEAS_PER_RUN) {
+  return (ideas || []).filter(idea => idea && !isDuplicateIdea(idea, previousIdeas)).slice(0, limit);
 }
 
 function extractText(result) {
@@ -240,12 +242,12 @@ async function createIdeas(env, direction, research) {
     : "No verified YouTube research is available. Use general storytelling principles only and return an empty source_ids array. Do not claim the ideas are research-backed.";
   const systemPrompt = [
     "You are Bot 001, creative director and head writer for an original short-form comedy channel.",
-    "Generate exactly FIVE distinct, fully original comedy episode concepts. These are immediately sent to complete package development; do not write scripts or shot lists in this response.",
+    "Generate exactly TWO distinct, fully original comedy episode concepts. These are immediately sent to complete package development; do not write scripts or shot lists in this response.",
     MATURE_COMEDY_GUIDANCE,
     "Use the full authoritative Bot 001 comedy DNA, not a default What If format. Mix comedy structures across the batch: self-own, flawed logic, object betrayal, technically correct, social awkwardness, escalating lie, anti-climax, absurd rule, gross-out/cringe when fitting, overthinking, role reversal, mundane-versus-epic, callback, relatable confession, and light existential dread. Choose the best structure for each fresh premise. Do not force every premise into a hypothetical.",
-    "NO-REPETITION RULE: Every episode must have a genuinely different premise, character type and visual design, setting, comedy engine, problem scale, dialogue mode, and ending mechanism. Within this batch of five, do not repeat any character type, setting, or comedy type. Use at least three different dialogue modes when natural. Do not reuse a character archetype with a cosmetic change, the same central prop gag, the same escalation pattern, or the same punchline mechanism. Across the supplied history, avoid not only similar titles and wording but also recycled premises, character silhouettes, settings, joke engines, scene rhythms, visual gags, and endings. If an idea feels like a variation of a previous episode, discard it and invent a genuinely different one. No recurring lead or default character.",
+    "NO-REPETITION RULE: Every episode must have a genuinely different premise, character type and visual design, setting, comedy engine, problem scale, dialogue mode, and ending mechanism. Within this batch of two, do not repeat any character type, setting, or comedy type. Use at least three different dialogue modes when natural. Do not reuse a character archetype with a cosmetic change, the same central prop gag, the same escalation pattern, or the same punchline mechanism. Across the supplied history, avoid not only similar titles and wording but also recycled premises, character silhouettes, settings, joke engines, scene rhythms, visual gags, and endings. If an idea feels like a variation of a previous episode, discard it and invent a genuinely different one. No recurring lead or default character.",
     "Make each premise visually funny with sound off, start with a clear hook, escalate through at least three beats, and end on a surprising short punchline. Avoid generic everyday inconvenience premises and stale 'what if your luck was a battery' type concepts.",
-    "Return only valid JSON with one top-level property ideas, an array of exactly five objects. Each object has title, hook, concept, format, why_promising, originality_angle, source_ids. The first six are strings; source_ids is an array. format must be a concise label for the actual comedy premise, not a forced WHAT IF / ORIGINAL COMEDY category.",
+    "Return only valid JSON with one top-level property ideas, an array of exactly two objects. Each object has title, hook, concept, format, why_promising, originality_angle, source_ids. The first six are strings; source_ids is an array. format must be a concise label for the actual comedy premise, not a forced WHAT IF / ORIGINAL COMEDY category.",
     "No brands, real people, protected characters, franchise lore, copied creator concepts, slurs, hateful targeting, explicit sexual content, or graphic gore. Ordinary profanity is allowed and must not be censored. No text outside JSON."
   ].join("\n");
   const userPrompt = [
@@ -264,7 +266,7 @@ async function createIdeas(env, direction, research) {
       { role: "system", content: systemPrompt },
       { role: "user", content: userPrompt }
     ],
-    max_completion_tokens: 3600,
+    max_completion_tokens: 2200,
     temperature: 0.65,
     chat_template_kwargs: { enable_thinking: false }
   });
@@ -276,12 +278,12 @@ async function createIdeas(env, direction, research) {
   try {
     parsed = JSON.parse(raw.slice(start, end + 1));
   } catch (error) {
-    throw new Error("Bot 001 returned invalid idea JSON. The idea prompt now requests a compact five-item JSON response; please retry. (" + String(error.message || "JSON parse error").slice(0, 100) + ")");
+    throw new Error("Bot 001 returned invalid idea JSON. The idea prompt now requests a compact two-item JSON response; please retry. (" + String(error.message || "JSON parse error").slice(0, 100) + ")");
   }
   if (!Array.isArray(parsed.ideas)) throw new Error("Bot 001's response did not include an ideas list.");
   const validIds = new Set(research.sources.map(source => source.video_id));
   const ideas = parsed.ideas.filter(item => item && ["title","hook","concept","format","why_promising","originality_angle"].every(key => typeof item[key] === "string"))
-    .slice(0, 5).map(item => ({
+    .slice(0, IDEAS_PER_RUN).map(item => ({
       title: item.title.trim().slice(0, 120),
       hook: item.hook.trim().slice(0, 400),
       concept: item.concept.trim().slice(0, 1800),
@@ -290,13 +292,13 @@ async function createIdeas(env, direction, research) {
       originality_angle: item.originality_angle.trim().slice(0, 700),
       source_ids: Array.isArray(item.source_ids) ? item.source_ids.filter(id => typeof id === "string" && validIds.has(id)).slice(0, 8) : []
     }));
-  if (ideas.length !== 5 || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than five complete idea candidates.");
+  if (ideas.length !== IDEAS_PER_RUN || ideas.some(item => !item.title || !item.concept)) throw new Error("Bot 001 returned fewer than two complete idea candidates.");
   const freshIdeas = [];
   for (const idea of ideas) {
     if (!isDuplicateIdea(idea, [...previousIdeas, ...freshIdeas])) freshIdeas.push(idea);
-    if (freshIdeas.length === 5) break;
+    if (freshIdeas.length === IDEAS_PER_RUN) break;
   }
-  if (freshIdeas.length !== 5) throw new Error("Bot 001 could not produce five fresh, distinct comedy ideas after checking recent history. No incomplete batch was saved; retry the cycle.");
+  if (freshIdeas.length !== IDEAS_PER_RUN) throw new Error("Bot 001 could not produce two fresh, distinct comedy ideas after checking recent history. No incomplete batch was saved; retry the cycle.");
   await ensureCreativeTables(env.DB);
   const savedIdeas = freshIdeas.map(idea => ({ ...idea, id: crypto.randomUUID() }));
   const statements = savedIdeas.map(idea => env.DB.prepare(`
@@ -306,7 +308,7 @@ async function createIdeas(env, direction, research) {
     research.status, research.note, JSON.stringify(idea.source_ids)));
   statements.push(env.DB.prepare(
     "INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)"
-  ).bind(crypto.randomUUID(), "creative_ideas", "Bot 001 generated five original comedy episode ideas after checking recent history" + (research.status === "researched" ? " using YouTube research." : " without YouTube research."), JSON.stringify({ research_status: research.status, source_count: research.sources.length, titles: freshIdeas.map(item => item.title) })));
+  ).bind(crypto.randomUUID(), "creative_ideas", "Bot 001 generated two original comedy episode ideas after checking recent history" + (research.status === "researched" ? " using YouTube research." : " without YouTube research."), JSON.stringify({ research_status: research.status, source_count: research.sources.length, titles: freshIdeas.map(item => item.title) })));
   await env.DB.batch(statements);
   return savedIdeas.map(idea => ({ ...idea, research_status: research.status, sources: research.sources.filter(source => idea.source_ids.includes(source.video_id)) }));
 }
@@ -406,7 +408,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
   const research = sources.map(source => ({ video_id: source.video_id, title: source.title, channel: source.channel_title, views: source.view_count, url: source.video_url }));
   const systemPrompt = [
     "You are Bot 001, the head writer and director. Follow the authoritative video_style_prompt 2.md specification exactly. Its art style AND comedy style are locked and must not drift.",
-    "Create one complete original episode divided into exactly five independent TAAFT clips, each exactly ten seconds. EPISODES_PER_RUN is five; this call creates one episode in that five-episode batch.",
+    "Create one complete original episode divided into exactly five independent TAAFT clips, each exactly ten seconds. EPISODES_PER_RUN is two; this call creates one episode in that two-episode batch.",
     "ART STYLE DNA — MATCH THE FIRST USER REFERENCE VIDEO: premium stylized 3D animated comedy with chunky rounded toy-like characters, expressive oversized heads and compact bodies, distinctive sculpted hair and facial features, readable eyes, eyelids, brows and mouth shapes, slightly glossy clay/vinyl-like materials with dimensional detail, fluid facial and body acting, polished cinematic environments, soft directional lighting, shallow depth of field, warm moody grading, and deliberate cinematic camera movement. This is a consistent visual universe for humans, stylized animals, creatures, objects and unusual characters. Never use photorealism, live action, flat 2D cartoon, or nature-documentary realism. Do not imitate the exact characters or story from the reference; transfer its visual quality and performance language only.",
     MATURE_COMEDY_GUIDANCE,
     "VISUAL DIRECTION: visual-first joke that reads with sound off. Use quick punch-ins on faces, close-up inserts of objects/screens as visual jokes, reaction shots, and one quick gross/random cutaway when it fits. Treat relatable stakes seriously; characters deliver calmly and deadpan even during panic. The audience should see the flawed logic before the confident character does. The final line is the shortest and funniest.",
@@ -486,8 +488,8 @@ export async function developIdea(env, idea, sources, batchContext = []) {
 
 
 export async function runCreativeProductionBatch(env, research, runId) {
-  const ideas = await createIdeas(env, "Generate five fresh episodes that follow the exact Bot 001 art and comedy style in video_style_prompt 2.md. Vary characters, settings, comedy engines, dialogue modes, stakes, and endings.", research);
-  if (ideas.length !== 5) throw new Error("The autonomous run must generate exactly five fresh episode concepts.");
+  const ideas = await createIdeas(env, "Generate two fresh episodes that follow the exact Bot 001 art and comedy style in video_style_prompt 2.md. Vary characters, settings, comedy engines, dialogue modes, stakes, and endings.", research);
+  if (ideas.length !== IDEAS_PER_RUN) throw new Error("The autonomous run must generate exactly two fresh episode concepts.");
   const completed = [];
   for (const idea of ideas) {
     const sources = (research.sources || []).filter(source => (idea.source_ids || []).includes(source.video_id));
@@ -570,18 +572,22 @@ export async function handleCreative(request, env) {
       let expiredIdeaPreparation = false;
       try { activeState = JSON.parse(activeRun.summary || "null"); } catch {}
       if (activeState?.workflow === "resumable-v1") {
-        if (activeState.phase === "ideas") {
+        if (activeState.phase === "episodes" && Array.isArray(activeState.idea_ids) && activeState.idea_ids.length !== IDEAS_PER_RUN) {
+          await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
+            .bind("An older five-episode batch was retired after the batch size changed to two.", activeRun.id).run();
+          expiredIdeaPreparation = true;
+        } else if (activeState.phase === "ideas") {
           const startedAt = Date.parse(String(activeRun.started_at || "").replace(" ", "T") + "Z");
           if (Number.isFinite(startedAt) && Date.now() - startedAt > 180000) {
             await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
               .bind("Batch idea preparation timed out before it could be resumed.", activeRun.id).run();
             expiredIdeaPreparation = true;
           } else {
-            return json({ ok: true, pending: true, run_id: activeRun.id, total: 5, completed_count: 0, phase: "ideas", resumed: true }, 202);
+            return json({ ok: true, pending: true, run_id: activeRun.id, total: IDEAS_PER_RUN, completed_count: 0, phase: "ideas", resumed: true }, 202);
           }
         } else {
           return json({
-            ok: true, run_id: activeRun.id, total: 5,
+            ok: true, run_id: activeRun.id, total: IDEAS_PER_RUN,
             completed_count: Number(activeState.next_index || 0),
             phase: activeState.phase || "episodes", resumed: true
           });
@@ -612,8 +618,8 @@ export async function handleCreative(request, env) {
           ? { status: "researched", query: "Previously collected: short form comedy sketches", sources: savedSources, note: "Live research refresh failed; using the latest saved research snapshot." }
           : { status: "research_error", query: "short form comedy sketches", sources: [], note: "Research unavailable; generating original concepts without research." };
       }
-      const ideas = await createIdeas(env, "Generate five fresh episodes that follow the first reference video's visual quality and animation language. Vary characters, settings, comedy engines, dialogue modes, stakes, and endings. Avoid repeating previous episodes.", research);
-      if (ideas.length !== 5) throw new Error("The production run must generate exactly five fresh episode concepts.");
+      const ideas = await createIdeas(env, "Generate two fresh episodes that follow the first reference video's visual quality and animation language. Vary characters, settings, comedy engines, dialogue modes, stakes, and endings. Avoid repeating previous episodes.", research);
+      if (ideas.length !== IDEAS_PER_RUN) throw new Error("The production run must generate exactly two fresh episode concepts.");
       const state = {
         workflow: "resumable-v1", phase: "episodes", next_index: 0,
         idea_ids: ideas.map(idea => idea.id),
@@ -623,7 +629,7 @@ export async function handleCreative(request, env) {
       };
       await env.DB.prepare("UPDATE autonomous_runs SET summary = ? WHERE id = ?")
         .bind(JSON.stringify(state), runId).run();
-      return json({ ok: true, run_id: runId, total: 5, completed_count: 0, phase: "episodes", titles: state.titles });
+      return json({ ok: true, run_id: runId, total: IDEAS_PER_RUN, completed_count: 0, phase: "episodes", titles: state.titles });
     } catch (error) {
       console.error("Bot 001 could not start the resumable batch:", error);
       await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
@@ -646,16 +652,16 @@ export async function handleCreative(request, env) {
     try { state = JSON.parse(run.summary || "{}"); } catch { state = null; }
     if (!state || state.workflow !== "resumable-v1") return json({ error: "That production run cannot be resumed. Press Generate to start a new batch." }, 409);
     if (run.status === "completed" || state.phase === "completed") {
-      return json({ ok: true, done: true, completed_count: 5, total: 5, titles: state.titles || [] });
+      return json({ ok: true, done: true, completed_count: IDEAS_PER_RUN, total: IDEAS_PER_RUN, titles: state.titles || [] });
     }
-    if (!Array.isArray(state.idea_ids) || state.idea_ids.length !== 5) {
+    if (!Array.isArray(state.idea_ids) || state.idea_ids.length !== IDEAS_PER_RUN) {
       return json({ error: "The saved batch is incomplete. Press Generate to start a fresh batch.", completed_count: Number(state.next_index || 0) }, 409);
     }
-    const index = Math.max(0, Math.min(4, Number(state.next_index || 0)));
+    const index = Math.max(0, Math.min(IDEAS_PER_RUN - 1, Number(state.next_index || 0)));
     await env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ? AND started_at < datetime('now', '-3 minutes')").bind(runId).run();
     const claim = await env.DB.prepare("INSERT OR IGNORE INTO creative_batch_step_locks (run_id, episode_index) VALUES (?, ?)").bind(runId, index).run();
     if (!Number(claim.meta?.changes || 0)) {
-      return json({ ok: true, in_progress: true, completed_count: index, total: 5 }, 202);
+      return json({ ok: true, in_progress: true, completed_count: index, total: IDEAS_PER_RUN }, 202);
     }
     try {
       const idea = await env.DB.prepare("SELECT * FROM creative_ideas WHERE id = ?").bind(state.idea_ids[index]).first();
@@ -673,7 +679,7 @@ export async function handleCreative(request, env) {
       const nextState = {
         ...state,
         next_index: index + 1,
-        phase: index + 1 === 5 ? "completed" : "episodes",
+        phase: index + 1 === IDEAS_PER_RUN ? "completed" : "episodes",
         batch_context: [...(state.batch_context || []), {
           title: idea.title,
           character_type: development.character_type || development.character_description,
@@ -694,24 +700,24 @@ export async function handleCreative(request, env) {
           JSON.stringify({ run_id: runId, idea_id: idea.id, development_id: developmentId, title: idea.title, clip_count: 5, duration_seconds: 50 })
         ),
         env.DB.prepare("UPDATE autonomous_runs SET summary = ?, status = ?, completed_at = CASE WHEN ? = 1 THEN CURRENT_TIMESTAMP ELSE completed_at END WHERE id = ?")
-          .bind(JSON.stringify(nextState), index + 1 === 5 ? "completed" : "running", index + 1 === 5 ? 1 : 0, runId),
+          .bind(JSON.stringify(nextState), index + 1 === IDEAS_PER_RUN ? "completed" : "running", index + 1 === IDEAS_PER_RUN ? 1 : 0, runId),
         env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ?").bind(runId)
       ];
-      if (index + 1 === 5) {
+      if (index + 1 === IDEAS_PER_RUN) {
         statements.push(env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)")
-          .bind(crypto.randomUUID(), "manual_production_batch", "Bot 001 completed the one-button five-episode production batch and placed all packages in Ready for TAAFT.", JSON.stringify({ run_id: runId, count: 5, titles: state.titles, research_status: research.status })));
+          .bind(crypto.randomUUID(), "manual_production_batch", "Bot 001 completed the one-button two-episode production batch and placed all packages in Ready for TAAFT.", JSON.stringify({ run_id: runId, count: IDEAS_PER_RUN, titles: state.titles, research_status: research.status })));
       }
       await env.DB.batch(statements);
       return json({
-        ok: true, done: index + 1 === 5, completed_count: index + 1,
-        total: 5, current_title: idea.title, titles: state.titles
+        ok: true, done: index + 1 === IDEAS_PER_RUN, completed_count: index + 1,
+        total: IDEAS_PER_RUN, current_title: idea.title, titles: state.titles
       });
     } catch (error) {
       await env.DB.prepare("DELETE FROM creative_batch_step_locks WHERE run_id = ?").bind(runId).run().catch(() => {});
       console.error("Bot 001 episode step failed:", { runId, episode: index + 1, error });
       return json({
         error: "Episode " + (index + 1) + " could not be completed: " + String(error.message || "Unknown error").slice(0, 220),
-        completed_count: index, total: 5, retryable: true
+        completed_count: index, total: IDEAS_PER_RUN, retryable: true
       }, 503);
     }
   }
