@@ -119,7 +119,7 @@ test("creates missing D1 tables before the first idea-history query and falls ba
   const result = await createIdeas(env, "Original visual-first comedy.", { status: "not_configured", note: "No research.", sources: [] });
   assert.equal(result.length, 2);
   assert.deepEqual(models, ["@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.2-11b-vision-instruct"]);
-  const firstSelect = calls.findIndex(sql => sql.startsWith("SELECT title, concept"));
-  const firstCreate = calls.findIndex(sql => sql.startsWith("CREATE TABLE IF NOT EXISTS autonomous_runs"));
+  const firstSelect = calls.findIndex(sql => sql.trim().startsWith("SELECT title, concept"));
+  const firstCreate = calls.findIndex(sql => sql.trim().startsWith("CREATE TABLE IF NOT EXISTS autonomous_runs"));
   assert.ok(firstCreate >= 0 && firstCreate < firstSelect, "D1 schema must be initialized before reading idea history");
 });
