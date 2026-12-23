@@ -46,7 +46,7 @@ async function runAutonomousCycle(controller, env) {
   const runId = "scheduled-" + String(controller.scheduledTime || Date.now());
   const started = await env.DB.prepare(
     "INSERT OR IGNORE INTO autonomous_runs (id, status, summary) VALUES (?, 'running', ?)"
-  ).bind(runId, "Bot 001 started a fully automated five-episode production-package run.").run();
+  ).bind(runId, "Bot 001 started a fully automated two-episode production-package run.").run();
   if (!started.meta || started.meta.changes === 0) return;
   try {
     let research;
@@ -56,20 +56,20 @@ async function runAutonomousCycle(controller, env) {
       research = { status: "research_error", query: "short form comedy concepts", sources: [], note: "Research unavailable; concepts are original and not research-backed." };
     }
     const completed = await runCreativeProductionBatch(env, research, runId);
-    if (completed.length !== 5) throw new Error("Only " + completed.length + " of five episode packages completed.");
+    if (completed.length !== 2) throw new Error("Only " + completed.length + " of five episode packages completed.");
     const titles = completed.map(item => item.idea.title);
     await env.DB.batch([
       env.DB.prepare("UPDATE autonomous_runs SET status = 'completed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
-        .bind("Generated, validated, and saved five complete 50-second TAAFT-ready episodes. No user idea-by-idea approval or package approval is required. Research status: " + research.status + ".", runId),
+        .bind("Generated, validated, and saved two complete 50-second TAAFT-ready episodes. No user idea-by-idea approval or package approval is required. Research status: " + research.status + ".", runId),
       env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)")
-        .bind(crypto.randomUUID(), "autonomous_production_batch", "Bot 001 completed five episodes and placed them in Ready for TAAFT.", JSON.stringify({ run_id: runId, count: 5, titles, research_status: research.status }))
+        .bind(crypto.randomUUID(), "autonomous_production_batch", "Bot 001 completed two episodes and placed them in Ready for TAAFT.", JSON.stringify({ run_id: runId, count: 5, titles, research_status: research.status }))
     ]);
   } catch (error) {
     console.error("Bot 001 automated production batch failed:", error);
     await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
-      .bind("The automated batch did not finish all five episode packages. Successfully completed packages remain safely in Ready for TAAFT; the failed items remain available for a later retry.", runId).run();
+      .bind("The automated batch did not finish both episode packages. Successfully completed packages remain safely in Ready for TAAFT; the failed items remain available for a later retry.", runId).run();
     await env.DB.prepare("INSERT INTO activity_log (id, activity_type, message, details) VALUES (?, ?, ?, ?)")
-      .bind(crypto.randomUUID(), "autonomous_error", "Bot 001 could not finish the full five-episode package batch.", JSON.stringify({ runId, error: String(error).slice(0, 500) })).run();
+      .bind(crypto.randomUUID(), "autonomous_error", "Bot 001 could not finish the two-episode package batch.", JSON.stringify({ runId, error: String(error).slice(0, 500) })).run();
   }
 }
 
