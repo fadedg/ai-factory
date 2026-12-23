@@ -210,6 +210,8 @@ async function recentResearch(db) {
 }
 
 export async function createIdeas(env, direction, research) {
+  // Initialize D1 before querying it; fresh installs otherwise fail before AI is called.
+  await ensureCreativeTables(env.DB);
   const previousResult = await env.DB.prepare("SELECT title, concept, format FROM creative_ideas ORDER BY created_at DESC LIMIT 100").all();
   const previousIdeas = previousResult.results || [];
   const memoryResult = await env.DB.prepare("SELECT snapshot FROM creative_memories ORDER BY archived_at DESC LIMIT 100").all();
@@ -264,6 +266,7 @@ export async function createIdeas(env, direction, research) {
   let freshIdeas = [];
   let lastError = "";
   const validIds = new Set(researchContext.map(source => source.video_id));
+  const ideaModels = ["@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.2-11b-vision-instruct"];
   // Recover inside the same Generate action. A malformed/truncated model response,
   // transient AI error, or duplicate candidate must not force the owner to press Retry.
   for (let attempt = 0; attempt < 2 && freshIdeas.length !== IDEAS_PER_RUN; attempt++) {
@@ -273,14 +276,14 @@ export async function createIdeas(env, direction, research) {
         "Return a fresh, compact, complete JSON object now. Do not repeat any previous idea or any title/concept in the history.",
         "Keep each field concise enough that the complete JSON fits in the response. Return exactly two ideas and no surrounding text."
       ].join(" ");
-      const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
+      const model = ideaModels[Math.min(attempt, ideaModels.length - 1)];
+      const result = await env.AI.run(model, {
         messages: [
           { role: "system", content: systemPrompt + (recoveryInstruction ? "\n" + recoveryInstruction : "") },
           { role: "user", content: userPrompt }
         ],
         max_completion_tokens: 3000,
         temperature: attempt === 0 ? 0.6 : 0.45,
-        chat_template_kwargs: { enable_thinking: false }
       });
       const raw = extractText(result);
       if (typeof raw !== "string" || !raw.trim()) throw new Error("Bot 001 returned an empty or unexpected idea response.");
@@ -314,13 +317,12 @@ export async function createIdeas(env, direction, research) {
       freshIdeas = selected;
     } catch (error) {
       lastError = String(error?.message || error || "Unknown idea-generation error");
-      console.warn("Bot 001 idea generation attempt " + (attempt + 1) + " did not validate; recovering automatically.", lastError);
+      console.warn("Bot 001 idea generation attempt " + (attempt + 1) + " with " + ideaModels[Math.min(attempt, ideaModels.length - 1)] + " did not validate; recovering automatically.", lastError);
     }
   }
   if (freshIdeas.length !== IDEAS_PER_RUN) {
     throw new Error("Bot 001 could not produce two valid fresh ideas after automatic recovery: " + lastError.slice(0, 180));
   }
-  await ensureCreativeTables(env.DB);
   const savedIdeas = freshIdeas.map(idea => ({ ...idea, id: crypto.randomUUID() }));
   const statements = savedIdeas.map(idea => env.DB.prepare(`
     INSERT INTO creative_ideas (id, title, hook, concept, format, why_promising, originality_angle, research_status, research_summary, source_ids, status)
@@ -336,13 +338,12 @@ export async function createIdeas(env, direction, research) {
 
 const CLIP_LENGTH_SECONDS = 10;
 const CLIPS_PER_EPISODE = 5;
-const MAX_SPOKEN_WORDS_PER_CLIP = 25;
 const LOCKED_RENDER_STYLE = "Premium stylized 3D animated comedy, chunky rounded toy-like character design, expressive oversized heads and compact bodies, sculpted facial features, slightly glossy clay-vinyl materials, soft cinematic lighting, shallow depth of field, warm moody color grading, vertical 9:16.";
 
 export function completeTaaftEditNotes(value, clipNumber, pack = {}, prompt = "") {
   const notes = String(value || "").trim();
   const sections = [];
-  const dialogue = [...String(prompt).matchAll(/<d>\[English\]([\s\S]*?)<\/d>/g)]
+  const dialogue = [...String(prompt).matchAll(/(?:says|replies|asks|shouts|whispers|mutters)\s*[:,]?\s*["“]([^"”]+)["”]/gi)]
     .map(match => match[1].trim()).filter(Boolean).join(" ");
   const punchlineSource = String(pack.punchline || dialogue || "").trim();
   const punchlineWords = punchlineSource.replace(/[^a-z0-9' -]/gi, " ").trim().split(/\s+/).filter(Boolean);
@@ -389,22 +390,7 @@ export function validateTaaftPackage(pack) {
     if (!clip.prompt.includes(clip.character_description) || !clip.prompt.includes(clip.setting_description)) {
       return "Clip " + number + " must repeat the full character and setting descriptions.";
     }
-    const tags = [...clip.prompt.matchAll(/<d>\[English\]\s*([\s\S]*?)<\/d>/g)];
-    const spokenWords = tags.reduce((total, tag) => total + words(tag[1]), 0);
-    if (spokenWords > MAX_SPOKEN_WORDS_PER_CLIP) {
-      return "Clip " + number + " exceeds the 25 spoken-word limit.";
-    }
-    const dialogueRemainder = clip.prompt.replace(/<d>\[English\][\s\S]*?<\/d>/g, "");
-    if (/<\/?d\b/i.test(dialogueRemainder) ||
-        (clip.prompt.match(/<d>/g) || []).length !== (clip.prompt.match(/<\/d>/g) || []).length) {
-      return "Clip " + number + " contains malformed dialogue tags.";
-    }
-    if (/<d>\[English\][\s\S]*?<\/d>/.test(clip.prompt) &&
-        !/\(S1\)|\(S2\)/.test(clip.prompt)) {
-      return "Clip " + number + " dialogue must identify a visible speaker as S1 or S2.";
-    }
-    const labels = [...clip.prompt.matchAll(/\((S[0-9]+)\)/g)].map(match => match[1]);
-    if (labels.some(label => !["S1","S2"].includes(label))) return "Clip " + number + " may use only S1 and S2 speakers.";
+    // Dialogue is ordinary readable text; no TAAFT speech tags or speaker IDs are required.
     if (typeof clip.edit_notes !== "string" || !clip.edit_notes.trim() ||
         !/word[- ]by[- ]word|each word|word for word/i.test(clip.edit_notes) ||
         !/yellow/i.test(clip.edit_notes) || !/punchline|highlight/i.test(clip.edit_notes) ||
@@ -435,9 +421,9 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     "VISUAL DIRECTION: visual-first joke that reads with sound off. Use quick punch-ins on faces, close-up inserts of objects/screens as visual jokes, reaction shots, and one quick gross/random cutaway when it fits. Treat relatable stakes seriously; characters deliver calmly and deadpan even during panic. The audience should see the flawed logic before the confident character does. The final line is the shortest and funniest.",
     "VARIETY AND ORIGINALITY: invent a completely original character type and full visual design, setting, comedy engine, dialogue mode, problem scale, and ending mechanism. Keep the SAME character and setting within this episode; repeat both descriptions word-for-word in all five clip prompts. Across the batch, every episode must have a different character type and silhouette, setting, comedy engine, dialogue mode where possible, central visual gag, escalation pattern, and ending mechanism. Do not recycle a premise with a new character skin. Avoid these completed episode dimensions: " + JSON.stringify(batchContext),
     "EPISODE ARC: clip 1 hook starts mid-story/mid-thought and states the problem immediately; clip 2 setup plus a quick gross/random cutaway when fitting; clip 3 first bad decision/escalation; clip 4 worse attempt and rising pressure; clip 5 punchline/realization, shortest dialogue, hard cut on final frame. At least three escalating beats.",
-    "DIALOGUE: every spoken line must be inside exact TAAFT tags <d>[English] spoken words here</d>. Type the opening and closing tags exactly as shown, with no spaces inside the tag names or between <d> and [English]. Never use alternate tag spellings, markdown, or HTML-escaped angle brackets. Attribute each line to visible on-screen speaker (S1) or (S2) in the sentence immediately before it. Maximum two speakers, consistent labels, no S3, no off-screen narrator or voiceover. Spoken words only inside tags; no stage directions, SFX, emojis, hashtags or other bracketed text inside. Numbers written as words, abbreviations spelled out, simple punctuation, max 25 spoken words per clip. Voice style in prose before tag.",
+    "DIALOGUE: write spoken dialogue as ordinary natural text in quotation marks. Identify each speaker naturally by character name or description. Do not use <d> tags, [English] markers, (S1)/(S2) labels, or any special speech syntax. Keep each line short enough to fit naturally in a ten-second clip. Keep stage directions and sound effects in the visual action or edit notes, not inside quoted dialogue.",
     "OUTPUT: return only compact valid JSON with exactly these top-level keys: title_options, thumbnail_concept, youtube_description, character_type, character_description, setting_description, comedy_type, dialogue_mode, ending_type, punchline, clips, production_notes, originality_check. clips is exactly five objects, each with clip_number, duration_seconds (10), character_description, setting_description, prompt, edit_notes.",
-    "EACH prompt is one flowing paragraph under 150 words and begins exactly: " + JSON.stringify(LOCKED_RENDER_STYLE) + " Then repeat full character design and full setting descriptions word-for-word, followed by one clear action with cinematic camera direction, quick cuts/punch-ins/inserts/reaction shots, then correctly tagged dialogue if present. Every clip prompt stands alone. Do not refer to previous clips by number. No on-screen text in the prompt.",
+    "EACH prompt is one flowing paragraph under 150 words and begins exactly: " + JSON.stringify(LOCKED_RENDER_STYLE) + " Then repeat full character design and full setting descriptions word-for-word, followed by one clear action with cinematic camera direction, quick cuts/punch-ins/inserts/reaction shots, then natural quoted dialogue if present, attributed by the character's name in ordinary prose; no special tags or speaker IDs. Every clip prompt stands alone. Do not refer to previous clips by number. No on-screen text in the prompt.",
     "EDIT NOTES for every clip: word-by-word captions; identify the punchline word and highlight it yellow by default; pill-shaped label tags with timing; cartoon sound-effect words and timing. Clip five must specify a hard cut on the final frame. Keep edit notes separate from generation prompts.",
     "Ordinary profanity is allowed and must not be censored, masked, bleeped, or replaced; use it naturally only when it improves the joke. No real people, brands, logos, copyrighted characters, franchise lore, copied creator concepts, slurs, hateful targeting, explicit sexual content, graphic gore, or cruel targeting of real people. Do not claim any video has been generated or published."
   ].join("\n");
@@ -463,7 +449,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     duration_seconds: Number(clip.duration_seconds) || 10,
     character_description: String(clip.character_description || pack.character_description || "").trim().slice(0, 1200),
     setting_description: String(clip.setting_description || pack.setting_description || "").trim().slice(0, 1200),
-    prompt: String(clip.prompt || "").trim().replace(/<\s*d\s*>\s*\[\s*English\s*\]/gi, "<d>[English]").replace(/<\s*\/\s*d\s*>/gi, "</d>").slice(0, 2200),
+    prompt: String(clip.prompt || "").trim().slice(0, 2200),
     edit_notes: completeTaaftEditNotes(clip.edit_notes, index + 1, pack, String(clip.prompt || "").trim()).slice(0, 2600)
   }));
   const normalized = {
