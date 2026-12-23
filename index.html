@@ -390,6 +390,16 @@ async function generateCreativeBatch(){
    const response=await fetch('/api/creative/generate-batch',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
    startData=await readJson(response);
   }
+  let ideaWait=0;
+  while(startData.pending&&ideaWait<15){
+   W.msg='Bot 001 is preparing the five original ideas. The run is saved; reconnecting…';
+   render();
+   await wait(13000);
+   const response=await fetch('/api/creative/generate-batch',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
+   startData=await readJson(response);
+   ideaWait++;
+  }
+  if(startData.pending)throw new Error('Idea preparation is still running and has been saved. Press Generate again shortly to resume.');
   const runId=startData.run_id;
   if(!runId)throw new Error('Bot 001 did not return a production run ID. Refresh and try again.');
   let completed=Number(startData.completed_count||0);
