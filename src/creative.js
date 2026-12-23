@@ -567,6 +567,7 @@ export async function handleCreative(request, env) {
     ).first();
     if (activeRun) {
       let activeState = null;
+      let expiredIdeaPreparation = false;
       try { activeState = JSON.parse(activeRun.summary || "null"); } catch {}
       if (activeState?.workflow === "resumable-v1") {
         if (activeState.phase === "ideas") {
@@ -574,6 +575,7 @@ export async function handleCreative(request, env) {
           if (Number.isFinite(startedAt) && Date.now() - startedAt > 180000) {
             await env.DB.prepare("UPDATE autonomous_runs SET status = 'failed', summary = ?, completed_at = CURRENT_TIMESTAMP WHERE id = ?")
               .bind("Batch idea preparation timed out before it could be resumed.", activeRun.id).run();
+            expiredIdeaPreparation = true;
           } else {
             return json({ ok: true, pending: true, run_id: activeRun.id, total: 5, completed_count: 0, phase: "ideas", resumed: true }, 202);
           }
@@ -585,7 +587,9 @@ export async function handleCreative(request, env) {
           });
         }
       }
-      return json({ error: "Bot 001 is already running another production batch. Wait for it to finish, then refresh the queue." }, 409);
+      if (!expiredIdeaPreparation) {
+        return json({ error: "Bot 001 is already running another production batch. Wait for it to finish, then refresh the queue." }, 409);
+      }
     }
 
     const runId = "manual-" + crypto.randomUUID();
