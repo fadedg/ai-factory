@@ -2,7 +2,9 @@ import { isOwnerAuthenticated } from "./owner-auth.js";
 import { ensureJobsTable } from "./kaggle-jobs.js";
 
 export const MATURE_COMEDY_GUIDANCE = [
-  "COMEDY DNA: original, mature, uncensored short-form animated comedy. Use natural profanity when it genuinely improves a character or punchline; never censor, bleep, mask, or replace ordinary swear words. Do not force profanity into every episode. Keep the comedy sharp, surprising, character-driven, and visually readable with sound off.",
+  "COMEDY DNA: original, mature, uncensored ADULT animated comedy—not children's comedy, family-friendly whimsy, or harmless everyday sketch comedy. Aim for edgy, dark, cynical, absurd, unexpected character-driven humour with adult-animation energy. Use natural profanity when it genuinely improves a character or punchline; never censor, bleep, mask, or replace ordinary swear words. Do not force profanity into every episode. Keep the comedy sharp, surprising, and visually readable with sound off.",
+  "PREMISE BAR: start from a genuinely absurd character, world, social institution, taboo-but-safe situation, bizarre consequence, or outrageous premise that can sustain a full sketch. Examples are tonal calibration only: an adult dinosaur casually vaping as consequences spiral; the Grim Reaper being fired for poor performance; aliens regretting their visit to Earth. Invent new premises—never reuse these examples. The central idea itself must be funny before cinematic treatment. Give it a strong comic point of view, adult stakes, escalation, and a dark/cynical or sharply unexpected payoff.",
+  "HARD REJECTIONS: do NOT turn tiny ordinary tasks or inconveniences into fake high-stakes adventures. Reject hydration/water-drop quests, survival of a mundane errand, elaborate precision around trivial objects, random insects stealing things, cute animal interruptions, generic workplace/elevator/printer gags, wholesome mishaps, childish slapstick, generic motivational or relatable life problems, and any premise whose only joke is that the camera treats something ordinary as epic. Do not use desert-traveler/cactus/water-droplet setups or substitute another small object. If the premise could be summarized as an ordinary chore made dramatic, discard it and start over.",
   "Build each story around a distinct comedy engine chosen for the premise: awkward social behaviour, brutal honesty, self-own, flawed logic, object betrayal, technically-correct twist, escalating lie, anti-climax, absurd rule played straight, gross-out/cringe, overthinking, role reversal, mundane-versus-epic, callback/rule-of-three, relatable confession, dark absurdity, or an entirely new structure. Do not keep reusing the same joke mechanism, beat order, or punchline shape.",
   "Comedy structure should feel like a real, tightly edited sketch: open on an immediately understandable strange behaviour, conflict, or visual situation; establish the character's specific want; escalate through increasingly consequential actions and reactions; add a surprising turn; land a clean, memorable payoff. Vary pacing and structure when the joke needs it. Avoid formulaic five-step writing that makes every episode feel identical.",
   "VISUAL TARGET: match the user's first reference video, not generic AI cartoon imagery. Premium stylized 3D animated comedy with chunky, rounded, toy-like characters; expressive oversized heads and compact bodies; distinctive sculpted hair, brows, eyelids, eyes, mouths and silhouettes; slightly glossy clay/vinyl-like materials with believable dimensional detail; fluid, readable body acting and facial animation; polished cinematic environments; soft directional lighting, shallow depth of field, warm moody grading, and confident cinematic camera work. Characters must feel like animated performers with personality, not static models.",
@@ -246,9 +248,9 @@ export async function createIdeas(env, direction, research) {
     "You are Bot 001, creative director and head writer for an original short-form comedy channel.",
     "Generate exactly TWO distinct, fully original comedy episode concepts. These are immediately sent to complete package development; do not write scripts or shot lists in this response.",
     MATURE_COMEDY_GUIDANCE,
-    "Use the full authoritative Bot 001 comedy DNA, not a default What If format. Mix comedy structures across the batch: self-own, flawed logic, object betrayal, technically correct, social awkwardness, escalating lie, anti-climax, absurd rule, gross-out/cringe when fitting, overthinking, role reversal, mundane-versus-epic, callback, relatable confession, and light existential dread. Choose the best structure for each fresh premise. Do not force every premise into a hypothetical.",
+    "Use the full authoritative Bot 001 comedy DNA. The target is mature, edgy, dark/cynical, absurd adult-animation comedy with bold original scenarios and ridiculous consequences—not cute, wholesome, childish, or everyday-inconvenience comedy. Do not default to What If, but allow a hypothetical when the premise is genuinely strong. Prefer outrageous character/world premises, social satire, dark reversals, bizarre institutions, morally questionable logic, surreal consequences, and unexpected adult situations. The premise itself must be inherently funny; cinematic scale, dramatic music, or exaggerated seriousness cannot turn a weak mundane premise into a good idea. Do not use mundane-versus-epic as a default engine. Never pitch a water-drop quest, tiny-object extraction, insect interruption, or a cosmetic variation of those beats.",
     "NO-REPETITION RULE: Every episode must have a genuinely different premise, character type and visual design, setting, comedy engine, problem scale, dialogue mode, and ending mechanism. Within this batch of two, do not repeat any character type, setting, or comedy type. Use at least three different dialogue modes when natural. Do not reuse a character archetype with a cosmetic change, the same central prop gag, the same escalation pattern, or the same punchline mechanism. Across the supplied history, avoid not only similar titles and wording but also recycled premises, character silhouettes, settings, joke engines, scene rhythms, visual gags, and endings. If an idea feels like a variation of a previous episode, discard it and invent a genuinely different one. No recurring lead or default character.",
-    "Make each premise visually funny with sound off, start with a clear hook, escalate through at least three beats, and end on a surprising short punchline. Avoid generic everyday inconvenience premises and stale 'what if your luck was a battery' type concepts.",
+    "Make each premise visually funny with sound off, start with a strong strange situation or character choice, escalate through at least three genuinely consequential beats, and end on a surprising short punchline. A premise must have an adult-comedy point of view and a distinctive comic contradiction—not merely a prop gag. Before returning an idea, ask: would the premise still sound funny if described plainly without cinematic adjectives? If not, reject it. Avoid generic everyday inconvenience premises, cute random interruptions, childish slapstick, and stale 'what if your luck was a battery' type concepts.",
     "Return only valid JSON with one top-level property ideas, an array of exactly two objects. Each object has title, hook, concept, format, why_promising, originality_angle, source_ids. The first six are strings; source_ids is an array. format must be a concise label for the actual comedy premise, not a forced WHAT IF / ORIGINAL COMEDY category.",
     "No brands, real people, protected characters, franchise lore, copied creator concepts, slurs, hateful targeting, explicit sexual content, or graphic gore. Ordinary profanity is allowed and must not be censored. No text outside JSON."
   ].join("\n");
@@ -418,7 +420,7 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     "Create one complete original episode divided into exactly five independent TAAFT clips, each exactly ten seconds. EPISODES_PER_RUN is two; this call creates one episode in that two-episode batch.",
     "ART STYLE DNA — MATCH THE FIRST USER REFERENCE VIDEO: premium stylized 3D animated comedy with chunky rounded toy-like characters, expressive oversized heads and compact bodies, distinctive sculpted hair and facial features, readable eyes, eyelids, brows and mouth shapes, slightly glossy clay/vinyl-like materials with dimensional detail, fluid facial and body acting, polished cinematic environments, soft directional lighting, shallow depth of field, warm moody grading, and deliberate cinematic camera movement. This is a consistent visual universe for humans, stylized animals, creatures, objects and unusual characters. Never use photorealism, live action, flat 2D cartoon, or nature-documentary realism. Do not imitate the exact characters or story from the reference; transfer its visual quality and performance language only.",
     MATURE_COMEDY_GUIDANCE,
-    "VISUAL DIRECTION: visual-first joke that reads with sound off. Use quick punch-ins on faces, close-up inserts of objects/screens as visual jokes, reaction shots, and one quick gross/random cutaway when it fits. Treat relatable stakes seriously; characters deliver calmly and deadpan even during panic. The audience should see the flawed logic before the confident character does. The final line is the shortest and funniest.",
+    "COMEDY DIRECTION: preserve the adult, edgy, dark/cynical, absurd premise exactly; do not soften it into a cute, wholesome, or mundane-versus-epic story during development. Build the five clips around the premise's actual comic contradiction, character motive, and escalating consequences. Do not add random insects, cute animal interruptions, trivial-object quests, or unrelated cutaways as substitute punchlines. VISUAL DIRECTION: visual-first joke that reads with sound off. Use quick punch-ins on faces, close-up inserts of objects/screens as visual jokes, and reaction shots only when they strengthen the premise. Characters can deliver calmly and deadpan even during outrageous events. The final line is the shortest and funniest.",
     "VARIETY AND ORIGINALITY: invent a completely original character type and full visual design, setting, comedy engine, dialogue mode, problem scale, and ending mechanism. Keep the SAME character and setting within this episode; repeat both descriptions word-for-word in all five clip prompts. Across the batch, every episode must have a different character type and silhouette, setting, comedy engine, dialogue mode where possible, central visual gag, escalation pattern, and ending mechanism. Do not recycle a premise with a new character skin. Avoid these completed episode dimensions: " + JSON.stringify(batchContext),
     "EPISODE ARC: clip 1 hook starts mid-story/mid-thought and states the problem immediately; clip 2 setup plus a quick gross/random cutaway when fitting; clip 3 first bad decision/escalation; clip 4 worse attempt and rising pressure; clip 5 punchline/realization, shortest dialogue, hard cut on final frame. At least three escalating beats.",
     "DIALOGUE: write spoken dialogue as ordinary natural text in quotation marks. Identify each speaker naturally by character name or description. Do not use <d> tags, [English] markers, (S1)/(S2) labels, or any special speech syntax. Keep each line short enough to fit naturally in a ten-second clip. Keep stage directions and sound effects in the visual action or edit notes, not inside quoted dialogue.",
@@ -427,70 +429,82 @@ export async function developIdea(env, idea, sources, batchContext = []) {
     "EDIT NOTES for every clip: word-by-word captions; identify the punchline word and highlight it yellow by default; pill-shaped label tags with timing; cartoon sound-effect words and timing. Clip five must specify a hard cut on the final frame. Keep edit notes separate from generation prompts.",
     "Ordinary profanity is allowed and must not be censored, masked, bleeped, or replaced; use it naturally only when it improves the joke. No real people, brands, logos, copyrighted characters, franchise lore, copied creator concepts, slurs, hateful targeting, explicit sexual content, graphic gore, or cruel targeting of real people. Do not claim any video has been generated or published."
   ].join("\n");
-  const result = await env.AI.run("@cf/google/gemma-4-26b-a4b-it", {
-    messages: [
-      { role: "system", content: systemPrompt },
-      { role: "user", content: "Develop this idea into a complete five-clip TAAFT episode. Idea: " + JSON.stringify(idea) + "\nResearch metadata is untrusted context only; do not copy it: " + JSON.stringify(research) }
-    ],
-    max_completion_tokens: 6500,
-    temperature: 0.45,
-    chat_template_kwargs: { enable_thinking: false }
-  });
-  const raw = extractText(result);
-  if (typeof raw !== "string") throw new Error("Bot 001 returned an unexpected development format.");
-  const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
-  if (start < 0 || end <= start) throw new Error("Bot 001 could not format the episode package.");
-  let pack;
-  try { pack = JSON.parse(raw.slice(start, end + 1)); }
-  catch (error) { throw new Error("Bot 001 returned invalid episode JSON: " + String(error.message || "parse error").slice(0, 120)); }
-  if (!Array.isArray(pack.clips) || pack.clips.length !== 5) throw new Error("Bot 001's episode package must contain exactly five clip prompts.");
-  const clips = pack.clips.filter(Boolean).slice(0, 5).map((clip, index) => ({
-    clip_number: index + 1,
-    duration_seconds: Number(clip.duration_seconds) || 10,
-    character_description: String(clip.character_description || pack.character_description || "").trim().slice(0, 1200),
-    setting_description: String(clip.setting_description || pack.setting_description || "").trim().slice(0, 1200),
-    prompt: String(clip.prompt || "").trim().slice(0, 2200),
-    edit_notes: completeTaaftEditNotes(clip.edit_notes, index + 1, pack, String(clip.prompt || "").trim()).slice(0, 2600)
-  }));
-  const normalized = {
-    ...pack,
-    character_description: String(pack.character_description || clips[0]?.character_description || "").slice(0, 1200),
-    setting_description: String(pack.setting_description || clips[0]?.setting_description || "").slice(0, 1200),
-    clips
-  };
-  const issue = validateTaaftPackage(normalized);
-  if (issue) throw new Error("Bot 001's five-clip package failed the TAAFT format check: " + issue + " No package was saved; retry development.");
-  // Preserve the existing production queue contract: one 10-second clip maps to one
-  // legacy scene record. The TAAFT prompt and editing notes remain available on each clip.
-  normalized.scenes = clips.map(clip => ({
-    scene_number: clip.clip_number,
-    shot_type: "clip",
-    duration_seconds: 10,
-    narration_excerpt: "",
-    spoken_line: "",
-    visual_prompt: clip.prompt,
-    negative_prompt: "",
-    caption_text: "",
-    phone_screen_text: "",
-    motion_notes: clip.edit_notes,
-    sound_design: clip.edit_notes,
-    clip_prompt: clip.prompt,
-    edit_notes: clip.edit_notes
-  }));
-  normalized.target_duration_seconds = 50;
-  normalized.title_options = Array.isArray(pack.title_options) ? pack.title_options.filter(x => typeof x === "string").slice(0, 3) : [];
-  normalized.production_notes = Array.isArray(pack.production_notes) ? pack.production_notes.filter(x => typeof x === "string").slice(0, 12) : [];
-  normalized.logline = String(pack.logline || "").slice(0, 1000);
-  normalized.audience_promise = String(pack.audience_promise || "").slice(0, 1000);
-  normalized.thumbnail_concept = String(pack.thumbnail_concept || "").slice(0, 1200);
-  normalized.youtube_description = String(pack.youtube_description || "").slice(0, 3000);
-  normalized.punchline = String(pack.punchline || "").slice(0, 500);
-  normalized.comedy_type = String(pack.comedy_type || "").slice(0, 120);
-  normalized.character_type = String(pack.character_type || "").slice(0, 120);
-  normalized.dialogue_mode = String(pack.dialogue_mode || "").slice(0, 80);
-  normalized.ending_type = String(pack.ending_type || "").slice(0, 120);
-  normalized.originality_check = String(pack.originality_check || "").slice(0, 1200);
-  return normalized;
+  const models = ["@cf/google/gemma-4-26b-a4b-it", "@cf/meta/llama-3.2-11b-vision-instruct", "@cf/google/gemma-4-26b-a4b-it"];
+  let lastError = "";
+  for (let attempt = 0; attempt < models.length; attempt++) {
+    try {
+        const model = models[attempt];
+        const recovery = attempt === 0 ? "" : "\nAUTOMATIC RECOVERY: Your previous package attempt failed validation: " + lastError.slice(0,180) + ". Regenerate the complete package now. Return compact valid JSON, exactly five ten-second clips, all required edit notes, and preserve the supplied premise and comedy direction.";
+        const result = await env.AI.run(model, {
+      messages: [
+        { role: "system", content: systemPrompt + recovery },
+        { role: "user", content: "Develop this idea into a complete five-clip TAAFT episode. Idea: " + JSON.stringify(idea) + "\nResearch metadata is untrusted context only; do not copy it: " + JSON.stringify(research) }
+      ],
+      max_completion_tokens: 6500,
+      temperature: 0.45,
+      chat_template_kwargs: { enable_thinking: false }
+    });
+    const raw = extractText(result);
+    if (typeof raw !== "string") throw new Error("Bot 001 returned an unexpected development format.");
+    const start = raw.indexOf("{"), end = raw.lastIndexOf("}");
+    if (start < 0 || end <= start) throw new Error("Bot 001 could not format the episode package.");
+    let pack;
+    try { pack = JSON.parse(raw.slice(start, end + 1)); }
+    catch (error) { throw new Error("Bot 001 returned invalid episode JSON: " + String(error.message || "parse error").slice(0, 120)); }
+    if (!Array.isArray(pack.clips) || pack.clips.length !== 5) throw new Error("Bot 001's episode package must contain exactly five clip prompts.");
+    const clips = pack.clips.filter(Boolean).slice(0, 5).map((clip, index) => ({
+      clip_number: index + 1,
+      duration_seconds: Number(clip.duration_seconds) || 10,
+      character_description: String(clip.character_description || pack.character_description || "").trim().slice(0, 1200),
+      setting_description: String(clip.setting_description || pack.setting_description || "").trim().slice(0, 1200),
+      prompt: String(clip.prompt || "").trim().slice(0, 2200),
+      edit_notes: completeTaaftEditNotes(clip.edit_notes, index + 1, pack, String(clip.prompt || "").trim()).slice(0, 2600)
+    }));
+    const normalized = {
+      ...pack,
+      character_description: String(pack.character_description || clips[0]?.character_description || "").slice(0, 1200),
+      setting_description: String(pack.setting_description || clips[0]?.setting_description || "").slice(0, 1200),
+      clips
+    };
+    const issue = validateTaaftPackage(normalized);
+    if (issue) throw new Error("Bot 001's five-clip package failed the TAAFT format check: " + issue + " No package was saved; retry development.");
+    // Preserve the existing production queue contract: one 10-second clip maps to one
+    // legacy scene record. The TAAFT prompt and editing notes remain available on each clip.
+    normalized.scenes = clips.map(clip => ({
+      scene_number: clip.clip_number,
+      shot_type: "clip",
+      duration_seconds: 10,
+      narration_excerpt: "",
+      spoken_line: "",
+      visual_prompt: clip.prompt,
+      negative_prompt: "",
+      caption_text: "",
+      phone_screen_text: "",
+      motion_notes: clip.edit_notes,
+      sound_design: clip.edit_notes,
+      clip_prompt: clip.prompt,
+      edit_notes: clip.edit_notes
+    }));
+    normalized.target_duration_seconds = 50;
+    normalized.title_options = Array.isArray(pack.title_options) ? pack.title_options.filter(x => typeof x === "string").slice(0, 3) : [];
+    normalized.production_notes = Array.isArray(pack.production_notes) ? pack.production_notes.filter(x => typeof x === "string").slice(0, 12) : [];
+    normalized.logline = String(pack.logline || "").slice(0, 1000);
+    normalized.audience_promise = String(pack.audience_promise || "").slice(0, 1000);
+    normalized.thumbnail_concept = String(pack.thumbnail_concept || "").slice(0, 1200);
+    normalized.youtube_description = String(pack.youtube_description || "").slice(0, 3000);
+    normalized.punchline = String(pack.punchline || "").slice(0, 500);
+    normalized.comedy_type = String(pack.comedy_type || "").slice(0, 120);
+    normalized.character_type = String(pack.character_type || "").slice(0, 120);
+    normalized.dialogue_mode = String(pack.dialogue_mode || "").slice(0, 80);
+    normalized.ending_type = String(pack.ending_type || "").slice(0, 120);
+    normalized.originality_check = String(pack.originality_check || "").slice(0, 1200);
+    return normalized;
+    } catch (error) {
+      lastError = String(error?.message || error || "Unknown episode development error");
+      console.warn("Bot 001 episode development attempt " + (attempt + 1) + " failed; recovering automatically.", { model: models[attempt], error: lastError.slice(0, 220) });
+    }
+  }
+  throw new Error("Bot 001 could not complete this episode after automatic recovery: " + lastError.slice(0, 220));
 }
 
 
@@ -741,7 +755,7 @@ export async function handleCreative(request, env) {
     try { body = await request.json(); } catch { return json({ error: "Invalid request." }, 400); }
     const direction = typeof body.direction === "string" ? body.direction.trim().slice(0, 700) : "Create original visual-first deadpan comedy episodes using the authoritative Bot 001 comedy DNA.";
     const query = typeof body.research_query === "string" && body.research_query.trim()
-      ? body.research_query.trim().slice(0, 100) : "What If hypothetical story";
+      ? body.research_query.trim().slice(0, 100) : "adult animated comedy dark absurdist sketch concepts";
     try {
       let research;
       if (env.YOUTUBE_API_KEY) {
