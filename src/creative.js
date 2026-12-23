@@ -209,7 +209,7 @@ async function recentResearch(db) {
   }));
 }
 
-async function createIdeas(env, direction, research) {
+export async function createIdeas(env, direction, research) {
   const previousResult = await env.DB.prepare("SELECT title, concept, format FROM creative_ideas ORDER BY created_at DESC LIMIT 100").all();
   const previousIdeas = previousResult.results || [];
   const memoryResult = await env.DB.prepare("SELECT snapshot FROM creative_memories ORDER BY archived_at DESC LIMIT 100").all();
