@@ -372,13 +372,55 @@ async function loadCreativeIdeas(){
 }
 async function generateCreativeBatch(){
  if(W.creativeBusy||W.creativeGenerating)return;
- W.creativeBusy=true;W.creativeGenerating=true;W.msg='Bot 001 is creating five complete episodes. Keep this screen open while it finishes…';render();
- try{
-  const response=await fetch('/api/creative/generate-batch',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
+ W.creativeBusy=true;W.creativeGenerating=true;W.msg='Bot 001 is preparing five original episodes…';render();
+ const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+ async function readJson(response){
   const data=await response.json().catch(()=>({}));
-  if(!response.ok)throw new Error((data.error||'The episode batch could not be completed.')+(data.completed_count?' '+data.completed_count+' completed package(s) were saved and will appear in the queue.':''));
+  if(!response.ok){const error=new Error(data.error||('Request failed ('+response.status+').'));error.retryable=!!data.retryable||response.status>=500;throw error}
+  return data;
+ }
+ try{
+  let startData;
+  try{
+   const response=await fetch('/api/creative/generate-batch',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
+   startData=await readJson(response);
+  }catch(error){
+   if(error.retryable===false)throw error;
+   await wait(3500);
+   const response=await fetch('/api/creative/generate-batch',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:'{}'});
+   startData=await readJson(response);
+  }
+  const runId=startData.run_id;
+  if(!runId)throw new Error('Bot 001 did not return a production run ID. Refresh and try again.');
+  let completed=Number(startData.completed_count||0);
+  let attempts=0;
+  while(completed<5&&attempts<180){
+   attempts++;
+   W.msg='Bot 001 is building episode '+Math.min(5,completed+1)+' of 5. Completed '+completed+' of 5. Keep this screen open; progress is saved after each episode.';
+   render();
+   let response,data;
+   try{
+    response=await fetch('/api/creative/generate-batch/step',{method:'POST',credentials:'same-origin',headers:{'Content-Type':'application/json'},body:JSON.stringify({run_id:runId})});
+    data=await response.json().catch(()=>({}));
+    if(response.status===202&&data.in_progress){await wait(5000);continue}
+    if(!response.ok){
+     const error=new Error(data.error||('Episode request failed ('+response.status+').'));
+     error.retryable=!!data.retryable||response.status>=500;
+     throw error;
+    }
+   }catch(error){
+    if(error.retryable===false)throw error;
+    W.msg='Bot 001 is reconnecting to the saved batch. Your completed episodes are safe…';
+    render();
+    await wait(6000);
+    continue;
+   }
+   completed=Number(data.completed_count??(completed+1));
+   if(data.done)break;
+  }
+  if(completed<5)throw new Error('The batch is still saved and can be resumed. Press Generate again to continue from the last completed episode.');
   await loadCreativeIdeas();
-  W.msg='Finished: '+data.count+' complete episodes are now in Ready for TAAFT. Each has five validated ten-second TAAFT prompts.';
+  W.msg='Finished: five complete episodes are now in Ready for TAAFT. Each has five validated ten-second prompts.';
  }catch(error){
   const failure=error.message||'Episode generation failed.';
   try{await loadCreativeIdeas()}catch(e){}
