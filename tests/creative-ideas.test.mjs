@@ -110,7 +110,7 @@ test("selects two fresh comedy ideas without forcing a What If format", () => {
     { title: "The Pigeon Lawyer", format: "role reversal", concept: "A pigeon sues a city for taking away its favorite bench." }
   ];
   assert.equal(chooseIdeaSlate(candidates).length, 2);
-  assert.deepEqual(chooseIdeaSlate(candidates).map(item => item.format), candidates.map(item => item.format));
+  assert.deepEqual(chooseIdeaSlate(candidates).map(item => item.format), candidates.slice(0, 2).map(item => item.format));
 });
 
 test("removes previous concepts and keeps the remaining fresh ideas", () => {
